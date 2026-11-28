@@ -1,6 +1,7 @@
 import { BookOpen, CaretLeft, CaretRight, Printer, SpeakerHigh } from '@phosphor-icons/react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Copy } from '../i18n'
+import { readerVoiceWaitMs, speakLocally } from '../speech/local-voices'
 import type { SpeechLanguage } from '../speech/types'
 import { GuideScene, InstallScene, type Platform } from './guide-scenes'
 import { LanguagePicker } from './guard-ui'
@@ -14,7 +15,7 @@ export default function HowToGuide({ copy, language, change }: {
   const [page, setPage] = useState(0)
   const [install, setInstall] = useState<Platform | null>(null)
   const [voiceError, setVoiceError] = useState(false)
-  const reading = useRef<SpeechSynthesisUtterance | null>(null)
+  const reading = useRef<(() => void) | null>(null)
   const title = useRef<HTMLHeadingElement>(null)
   const g = copy.guide
   const steps = install ? g.installSteps[install] : g.steps
@@ -42,10 +43,8 @@ export default function HowToGuide({ copy, language, change }: {
   }, [last])
 
   useEffect(() => () => {
-    if (reading.current) {
-      reading.current = null
-      window.speechSynthesis.cancel()
-    }
+    reading.current?.()
+    reading.current = null
   }, [page, install, language])
 
   function turn(next: number) {
@@ -61,35 +60,22 @@ export default function HowToGuide({ copy, language, change }: {
   }
 
   function speak() {
-    const synthesis = window.speechSynthesis
-    const voices = synthesis?.getVoices().filter(voice =>
-      voice.localService && voice.lang.toLowerCase().split('-')[0] === language)
-    const voice = voices?.find(voice => voice.lang.toLowerCase() === language + '-in') ?? voices?.[0]
-    if (!voice || !('SpeechSynthesisUtterance' in window)) {
-      setVoiceError(true)
-      return
-    }
+    reading.current?.()
     setVoiceError(false)
-    reading.current = null
-    synthesis.cancel()
-    const utterance = new SpeechSynthesisUtterance(caption)
-    utterance.voice = voice
-    utterance.lang = voice.lang
-    utterance.rate = 0.85
-    utterance.onend = () => { if (reading.current === utterance) reading.current = null }
-    utterance.onerror = () => {
-      if (reading.current !== utterance) return
-      reading.current = null
-      setVoiceError(true)
-    }
-    reading.current = utterance
-    synthesis.speak(utterance)
+    reading.current = speakLocally([caption], language, {
+      rate: 0.85,
+      waitMs: readerVoiceWaitMs,
+      complete: outcome => setVoiceError(outcome === 'unavailable'),
+    })
   }
 
   return <main className="picture-guide page-width">
     <header className="picture-header">
       <h1 ref={title} id="screen-title" tabIndex={-1}>{g.title}</h1>
-      <LanguagePicker copy={copy} language={language} change={change} />
+      <LanguagePicker copy={copy} language={language} change={next => {
+        setVoiceError(false)
+        change(next)
+      }} />
     </header>
     <div className="picture-interactive">
       {install && <div className="install-tabs" role="group" aria-label={g.install}>
