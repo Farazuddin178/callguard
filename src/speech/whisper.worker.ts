@@ -1,8 +1,10 @@
 import { env, pipeline, type AutomaticSpeechRecognitionPipeline } from '@huggingface/transformers'
 import { AUDIO_SAMPLE_RATE, WHISPER_MODEL_HOST, isSameOriginWhisper, whisperModelId, type WhisperLanguage, type WhisperRequest, type WhisperResponse } from './whisper-protocol'
 import type { SpeechMetrics } from './types'
+import { shouldRetryOnWasm, wasmThreadCount } from './whisper-backend'
 import { detectClipLanguage } from './whisper-language'
 import { transcribeWhisperChunk } from './whisper-script'
+import { filterWhisperText } from './whisper-text'
 
 // Transformers.js can include input tensors in diagnostics when inference fails.
 // This worker reports fixed error codes instead.
@@ -35,7 +37,7 @@ async function load(request: Extract<WhisperRequest, { type: 'load' }>) {
   try {
     const wasm = env.backends.onnx?.wasm
     if (wasm) {
-      wasm.numThreads = 1
+      wasm.numThreads = wasmThreadCount(self.crossOriginIsolated, navigator.hardwareConcurrency)
       wasm.proxy = false
       wasm.wasmPaths = {
         wasm: new URL(request.wasmPaths.wasm, self.location.origin).href,
@@ -76,25 +78,30 @@ async function load(request: Extract<WhisperRequest, { type: 'load' }>) {
 }
 
 async function transcribe(samples: Float32Array) {
-  if (!transcriber) return
   const started = performance.now()
+  let response: WhisperResponse
   try {
+    if (!transcriber) return
     if (language === 'auto') language = await detectClipLanguage(transcriber, samples)
     const text = await transcribeWhisperChunk(transcriber, samples, language)
-    send({
+    const timing = {
+      ...metrics,
+      audioSeconds: samples.length / AUDIO_SAMPLE_RATE,
+      transcriptionMs: performance.now() - started,
+    }
+    response = {
       type: 'result',
-      text,
-      metrics: {
-        ...metrics,
-        audioSeconds: samples.length / AUDIO_SAMPLE_RATE,
-        transcriptionMs: performance.now() - started,
-      },
-    })
+      text: filterWhisperText(text, samples),
+      language,
+      retryOnWasm: shouldRetryOnWasm(text, language, timing),
+      metrics: timing,
+    }
   } catch {
-    send({ type: 'error', phase: 'transcription', backend: metrics.backend })
+    response = { type: 'error', phase: 'transcription', backend: metrics.backend }
   } finally {
     samples.fill(0)
   }
+  send(response)
 }
 
 self.addEventListener('message', (event: MessageEvent<WhisperRequest>) => {

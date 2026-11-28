@@ -23,6 +23,7 @@ export function App() {
   const guidePage = route === '#/guide'
   const state = useSyncExternalStore(session.subscribe, session.getSnapshot)
   const copy = getCopy(settings.language)
+  const mock = import.meta.env.MODE === 'test' && new URLSearchParams(location.search).get('speech') === 'mock'
   const active = state.phase !== 'idle'
   const red = !checkPage && !clipPage && !guidePage && active && state.risk.level === 'scam-likely'
   const screen = checkPage ? 'check' : clipPage ? 'clip' : guidePage ? 'guide' : red ? 'alert' : active ? 'live' : 'home'
@@ -73,7 +74,6 @@ export function App() {
   }
 
   function guard() {
-    const mock = import.meta.env.MODE === 'test' && new URLSearchParams(location.search).get('speech') === 'mock'
     setTestMode(mock)
     session.start(mock ? new MockSpeechSource(copy.demoLines, true) : new WhisperSpeechSource(settings.language))
   }
@@ -84,12 +84,12 @@ export function App() {
     <div className={red ? 'app-shell alert-shell' : navigation ? 'app-shell landing' : 'app-shell'}>
       {screen !== 'home' && <TopBar copy={copy} microphone={state.microphoneActive} navigation={navigation} guidePage={guidePage} test={!navigation && !checkPage && active && testMode} />}
       {screen === 'check' ? <SpeechCheck {...screenProps} update={update} transcript={session.getTranscript()}
-        start={() => session.start(new WhisperSpeechSource(settings.language, settings.modelSize))} />
+        start={() => session.start(new WhisperSpeechSource(settings.language, { size: settings.modelSize }))} />
         : screen === 'clip' ? <CheckClip copy={copy} settings={settings} />
         : screen === 'guide' ? <Suspense fallback={null}><HowToGuide copy={copy} language={settings.language} change={language => update({ language })} /></Suspense>
         : screen === 'alert' ? <RedAlert {...screenProps} />
           : screen === 'live' ? <Listening {...screenProps} />
-            : <Home copy={copy} settings={settings} update={update} start={guard} practiceRoute={route === '#/practice'}
+            : <Home copy={copy} settings={settings} update={update} start={guard} mockSpeech={mock} practiceRoute={route === '#/practice'}
                 notice={notice} hasError={!!state.error} />}
     </div>
   )
