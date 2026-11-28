@@ -1,5 +1,5 @@
 import { vocabulary, type Cue } from './vocabulary.ts'
-import { indicComparisonKey, indicPhoneticKey, matchIndicPattern, normalizeIndicToken, tolerantIndicWord } from './indic-matching.ts'
+import { aksharaEditLimit, indicSoundWord, joinIndicWords, matchIndicPattern, normalizeIndicToken, type IndicSoundWord } from './indic-matching.ts'
 
 export { patternLanguages, type PatternLanguage } from './vocabulary.ts'
 
@@ -19,14 +19,15 @@ type Clause = {
   wordCount: number
 }
 type Scope = { clause: Clause; previous?: Clause; next?: Clause; earlier?: Clause; afterComma: boolean }
-type Pattern = { cue: Cue; words: string[]; phonetic?: (string | undefined)[] }
+type Pattern = { cue: Cue; words: string[]; phonetic: (IndicSoundWord | undefined)[] }
 
 // Allow a general spelling edit only for positive cues. A cue match still
 // needs the existing clause, proximity and speech-act checks to fire a rule.
 const tolerantCues = new Set<Cue>([
   'credential', 'request', 'digitalArrest', 'legalAction', 'pressure', 'software',
   'install', 'activate', 'transfer', 'protected', 'parcel', 'find', 'contraband',
-  'service', 'shutoff', 'benefit', 'fee',
+  'service', 'shutoff', 'benefit', 'fee', 'mobileContext', 'futureShutoff',
+  'callerResource', 'verificationTask', 'verificationDetails',
 ])
 
 function normalize(text: string): string {
@@ -41,8 +42,24 @@ function words(text: string): string[] {
 const literal = new Map<string, Pattern[]>()
 const inflected = new Map<string, Pattern[]>()
 const phonetic = new Map<string, Pattern[]>()
-const tolerantLiteral = new Map<number, Pattern[]>()
-const tolerantStem: Pattern[] = []
+const fuzzy = new Map<string, Pattern[]>()
+const fuzzyStems = new Map<string, Pattern[]>()
+let maxFuzzyWordLength = 0
+
+function sharedSoundPairs(aksharas: readonly string[]) {
+  const pairs = new Set<string>()
+  for (const [index, unit] of aksharas.entries()) {
+    for (let next = index + 1; next < aksharas.length; next++) pairs.add(`${unit}/${aksharas[next]}`)
+  }
+  return pairs
+}
+
+function indexPattern<K>(index: Map<K, Pattern[]>, key: K, pattern: Pattern) {
+  const group = index.get(key) ?? []
+  group.push(pattern)
+  index.set(key, group)
+}
+
 for (const cue of Object.keys(vocabulary) as Cue[]) {
   for (const entry of vocabulary[cue]) {
     const pattern = words(normalize(entry)).map(normalizeIndicToken)
@@ -51,65 +68,90 @@ for (const cue of Object.keys(vocabulary) as Cue[]) {
     const matchingStems = first.endsWith('*')
     const index = matchingStems ? inflected : literal
     const key = matchingStems ? first.charAt(0) : first
-    const existing = index.get(key) ?? []
-    const phoneticKeys = pattern.map(word => indicPhoneticKey(word.replace(/\*$/u, '')))
-    const rulePattern = { cue, words: pattern, phonetic: phoneticKeys.some(Boolean) ? phoneticKeys : undefined }
-    existing.push(rulePattern)
-    index.set(key, existing)
-    const phoneticInitial = phoneticKeys[0]?.charAt(0)
-    if (phoneticInitial) {
-      const similar = phonetic.get(phoneticInitial) ?? []
-      similar.push(rulePattern)
-      phonetic.set(phoneticInitial, similar)
-    }
-    const root = matchingStems ? first.slice(0, -1) : first
-    if (!tolerantCues.has(cue) || !indicComparisonKey(root)) continue
-    if (matchingStems) tolerantStem.push(rulePattern)
-    else {
-      const similar = tolerantLiteral.get(root.length) ?? []
-      similar.push(rulePattern)
-      tolerantLiteral.set(root.length, similar)
+    const sounds = pattern.map(word => {
+      const sound = indicSoundWord(word.replace(/\*$/u, ''))
+      // Short Hindi negation words need their own spelling, since PIN can sound like "without".
+      if (cue === 'negation' && sound?.script === 'hi' && sound.aksharas.length < 3) return undefined
+      return sound
+    })
+    const rulePattern = { cue, words: pattern, phonetic: sounds }
+    indexPattern(index, key, rulePattern)
+    const phoneticInitial = sounds[0]?.key.charAt(0)
+    if (phoneticInitial) indexPattern(phonetic, phoneticInitial, rulePattern)
+    if (!tolerantCues.has(cue)) continue
+
+    let sound = sounds[0]
+    for (let end = 0; end < 3 && sound; end++) {
+      const length = sound.aksharas.length
+      const limit = aksharaEditLimit(length)
+      const stem = pattern[end]?.endsWith('*')
+      if (limit) {
+        maxFuzzyWordLength = Math.max(maxFuzzyWordLength, length + limit)
+        // An allowed edit leaves at least two unchanged aksharas in order.
+        for (const pair of sharedSoundPairs(sound.aksharas)) {
+          if (stem) indexPattern(fuzzyStems, `${sound.script}:${pair}`, rulePattern)
+          else for (let size = length - limit; size <= length + limit; size++) {
+            indexPattern(fuzzy, `${sound.script}:${size}:${pair}`, rulePattern)
+          }
+        }
+      }
+      sound = stem ? undefined : joinIndicWords(sound, sounds[end + 1])
     }
   }
 }
 
+const urlPattern = /(?:https?:\/\/|www\.)[^\s<>"'“”‘’।॥]+(?<![.,!?;:)\]])|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|in|gov|edu)\b(?:\/[^\s<>"'“”‘’।॥]*[^\s<>"'“”‘’।॥.,!?;:)\]])?/giu
+const scanPattern = new RegExp(`${urlPattern.source}|[\\p{L}\\p{M}\\p{N}\\p{Pc}]+`, 'giu')
+const wholeUrl = new RegExp(`^(?:${urlPattern.source})$`, 'iu')
+
 function scan(text: string, offset: number): Clause {
   // An asterisk in a transcript is punctuation. Stems apply only in the vocabulary.
-  const matches = Array.from(text.matchAll(/[\p{L}\p{M}\p{N}\p{Pc}]+/gu))
+  const matches = Array.from(text.matchAll(scanPattern))
   // Comparison keys can change length. Evidence offsets use the original tokens.
   const tokens = matches.map(([word]) => normalizeIndicToken(word))
-  const keys = tokens.map(indicPhoneticKey)
+  const sounds = tokens.map(indicSoundWord)
   const offsets = matches.map(match => ({ start: offset + match.index, end: offset + match.index + match[0].length }))
   const cues = new Map<Cue, Span[]>()
+  const approximations: { cue: Cue; span: Span }[] = []
+  function record(cue: Cue, start: number, end: number) {
+    const group = cues.get(cue) ?? []
+    group.push({ start, end })
+    cues.set(cue, group)
+  }
   for (const [start, token] of tokens.entries()) {
-    const patterns = new Set([...(literal.get(token) ?? []), ...(inflected.get(token.charAt(0)) ?? [])])
-    const phoneticInitial = keys[start]?.charAt(0)
-    if (phoneticInitial) {
-      for (const pattern of phonetic.get(phoneticInitial) ?? []) patterns.add(pattern)
+    if (wholeUrl.test(token)) {
+      record('url', start, start + 1)
+      continue
     }
-    if (indicComparisonKey(token)) {
-      for (const length of [token.length - 1, token.length, token.length + 1]) {
-        for (const pattern of tolerantLiteral.get(length) ?? []) patterns.add(pattern)
+    if (/^\p{Nd}+$/u.test(token)) record('amount', start, start + 1)
+    let sound = sounds[start]
+    const direct = new Set([...(literal.get(token) ?? []), ...(inflected.get(token.charAt(0)) ?? []),
+      ...(phonetic.get(sound?.key.charAt(0) ?? '') ?? [])])
+    for (const { cue, words, phonetic } of direct) {
+      const end = matchIndicPattern(words, phonetic, tokens, sounds, start)
+      if (end !== undefined) record(cue, start, end)
+    }
+
+    const similar = new Set<Pattern>()
+    for (let end = start; end < start + 3 && sound; end++) {
+      for (const pair of sharedSoundPairs(sound.aksharas.slice(0, maxFuzzyWordLength))) {
+        for (const pattern of fuzzy.get(`${sound.script}:${sound.aksharas.length}:${pair}`) ?? []) similar.add(pattern)
+        for (const pattern of fuzzyStems.get(`${sound.script}:${pair}`) ?? []) similar.add(pattern)
       }
-      for (const pattern of tolerantStem) patterns.add(pattern)
+      sound = joinIndicWords(sound, sounds[end + 1])
     }
-    for (const { cue, words, phonetic } of patterns) {
-      let edits = 0
-      const isWordMatch = words.every((word, offset) => {
-        const heard = tokens[start + offset]
-        if (heard === undefined) return false
-        const exact = word.endsWith('*') ? heard.startsWith(word.slice(0, -1)) : heard === word
-        if (exact) return true
-        if (edits || !tolerantCues.has(cue) || !tolerantIndicWord(word, heard)) return false
-        edits++
-        return true
-      })
-      const end = isWordMatch ? start + words.length : phonetic && matchIndicPattern(words, phonetic, tokens, keys, start)
-      if (end === undefined) continue
-      const spans = cues.get(cue) ?? []
-      spans.push({ start, end })
-      cues.set(cue, spans)
+
+    for (const pattern of direct) {
+      if (tolerantCues.has(pattern.cue) && pattern.phonetic.some(Boolean)) similar.add(pattern)
     }
+    for (const { cue, words, phonetic } of similar) {
+      if (cues.get(cue)?.some(point => point.start <= start && start < point.end)) continue
+      const end = matchIndicPattern(words, phonetic, tokens, sounds, start, true)
+      if (end !== undefined) approximations.push({ cue, span: { start, end } })
+    }
+  }
+  for (const { cue, span } of approximations) {
+    if (!cues.get(cue)?.some(point => overlaps(point, span))) record(cue, span.start, span.end)
   }
   return { cues, wordCount: tokens.length, offsets, evidence: [] }
 }
@@ -154,16 +196,17 @@ function neighbor({ previous, next }: Scope, cue: Cue): boolean {
   return has(previous, cue) || has(next, cue)
 }
 
-function negated(clause: Clause, action: Span, subject = action): boolean {
+function negated(clause: Clause, action: Span, subject = action, allowInternal = false, followingGap = 1): boolean {
   const evidence = enclosing(action, subject)
-  return spans(clause, 'negation').some((no) =>
+  return spans(clause, 'negation').some((no) => {
+    if (allowInternal && no.start >= action.start && no.end <= action.end) return false
     // Allows forms such as "never directly share", "click mat karna" and "fee nahi hai".
-    (no.end <= action.start && action.start - no.end <= 2
+    return (no.end <= action.start && action.start - no.end <= 2
       && (no.end > evidence.start || evidence.start - no.end <= 3))
-    || (no.start >= action.end && no.start - action.end <= 1)
-    || (no.start >= evidence.end && no.start - evidence.end <= 1)
-    || (no.start < action.end && no.end > action.start),
-  )
+    || (no.start >= action.end && no.start - action.end <= followingGap)
+    || (no.start >= evidence.end && no.start - evidence.end <= followingGap)
+    || (no.start < action.end && no.end > action.start)
+  })
 }
 
 function attributedDirectives(clause: Clause, before = clause.wordCount): Span[] {
@@ -248,30 +291,40 @@ function claimAuthority(scope: Scope): boolean {
     )
 }
 
-function threaten(scope: Scope): boolean {
+function threaten(scope: Scope, collect = true): boolean {
   const { clause } = scope
   if (has(clause, 'lossReport')) return false
   const separateThreat = (action: Span, object: Span) =>
     !spans(clause, 'digitalArrest').some((point) => overlaps(point, action) || overlaps(point, object))
     && direct(scope, action, object)
   return pair(clause, 'legalAction', 'case', 5, (action, object) =>
-    near(clause, enclosing(action, object), 'target', 8) && separateThreat(action, object),
+    near(clause, enclosing(action, object), 'target', 8) && separateThreat(action, object), collect,
+  ) || pair(clause, 'legalAction', 'legalProceeding', 5, (action, object) => {
+    const threatStart = Math.min(action.start, object.start)
+    return separateThreat(action, object) && spans(clause, 'paymentUltimatum').some(condition =>
+      condition.end <= threatStart && threatStart - condition.end <= 4
+      && spans(clause, 'feePayment').some(payment => payment.end <= condition.start
+        && condition.start - payment.end <= 12 && instruction(scope, payment, payment)))
+  }, collect
   ) || pair(clause, 'legalAction', 'target', 4, (action, target) =>
     // A bare threat to arrest or take someone into custody has no separate case noun.
-    near(clause, action, 'case', 0) && separateThreat(action, target),
+    near(clause, action, 'case', 0) && separateThreat(action, target), collect,
   )
 }
 
 function controlVideo(scope: Scope): boolean {
   const { clause } = scope
+  const priorThreat = [scope.previous, scope.earlier].some(part =>
+    part && threaten({ clause: part, afterComma: false }, false))
   return cueMatches(clause, 'noDisconnect', (point) => !reported(scope, point))
     || pair(clause, 'disconnect', 'call', 5, (action, call) =>
       negated(clause, action, call) && !reported(scope, enclosing(action, call)),
     )
     || pair(clause, 'stay', 'video', 5, (action, video) =>
-      (near(clause, enclosing(action, video), 'control') || neighbor(scope, 'claim'))
+      (near(clause, enclosing(action, video), 'control') || neighbor(scope, 'claim') || priorThreat)
       && direct(scope, action, video),
     )
+    || (priorThreat && pair(clause, 'stay', 'exclusiveVideo', 4, (action, video) => instruction(scope, action, video)))
     || pair(clause, 'video', 'control', 4, (video, control) =>
       direct(scope, control, video),
     )
@@ -282,7 +335,8 @@ function demandSecrecy(scope: Scope): boolean {
   if (has(clause, 'surprise') || has(scope.next, 'surprise')) return false
   return cueMatches(clause, 'secrecy', (point) =>
     !near(clause, point, 'credential', 4) && !reported(scope, point),
-  ) || pair(clause, 'disclosure', 'family', 7, (action, family) =>
+  ) || pair(clause, 'conceal', 'family', 4, (action, family) => instruction(scope, action, family))
+    || pair(clause, 'disclosure', 'family', 7, (action, family) =>
     negated(clause, action, family) && !near(clause, action, 'credential', 5)
     && !reported(scope, enclosing(action, family)),
   )
@@ -307,6 +361,8 @@ function pushTransfer(scope: Scope): boolean {
 
 function claimParcel(scope: Scope): boolean {
   const { clause, previous, next } = scope
+  const illicit = (context: Scope, words: Span, associated = words) =>
+    !negated(context.clause, words, associated, true) && !reported(context, enclosing(words, associated))
   const targeted = pair(clause, 'parcel', 'owner', 7, (parcel, owner) =>
     !reported(scope, enclosing(parcel, owner)),
   ) || pair(clause, 'parcel', 'possessive', 2, (parcel, owner) =>
@@ -315,24 +371,138 @@ function claimParcel(scope: Scope): boolean {
   ) || pair(clause, 'parcel', 'identifierLink', 9, (parcel, link) =>
     spans(clause, 'identifier').some((identifier) =>
       gap(identifier, link) <= 7 && near(clause, identifier, 'possessive', 1)
-      && direct(scope, link, enclosing(parcel, identifier)),
+      && !negated(clause, link, identifier) && !reported(scope, enclosing(parcel, identifier)),
     ),
-  )
+  ) || pair(clause, 'illicitParcel', 'parcelIdentity', 6, (parcel, identity) => illicit(scope, parcel, identity))
   if (!targeted) return false
   return [clause, previous, next].some(nearby => {
     if (!nearby) return false
     const context = nearby === clause ? scope : { clause: nearby, afterComma: false }
     const found = (find: Span, item: Span) => direct(context, find, item)
     return pair(nearby, 'find', 'contraband', 5, found) || pair(nearby, 'seized', 'asrDrug', 3, found)
+      || cueMatches(nearby, 'illicitParcel', point => illicit(context, point))
   })
 }
 
 function demandFee(scope: Scope): boolean {
   const { clause, earlier, previous } = scope
+  const claimWasMade = (cue: Cue) => [clause, previous, earlier].some(part =>
+    part && cueMatches(part, cue, point => direct(part === clause ? scope : { clause: part, afterComma: false }, point, point)))
+  const requested = (action: Span, fee: Span) => !overlaps(action, fee) && instruction(scope, action, fee)
+  if (pair(clause, 'feePayment', 'jobFee', 7, (action, fee) => requested(action, fee) && claimWasMade('jobOffer'))
+    || pair(clause, 'feePayment', 'amount', 5, (action, fee) => requested(action, fee)
+      && near(clause, enclosing(action, fee), 'registration', 5) && claimWasMade('jobOffer'))) return true
+
+  const customsParcel = (context: Scope) => pair(context.clause, 'parcel', 'customsHold', 12,
+    (parcel, hold) => direct(context, hold, parcel))
+  if (withClaim(scope, customsParcel, () => pair(clause, 'feePayment', 'customsFee', 8, requested))) return true
+
+  const paidWithdrawal = (action: Span, payment: Span) => requested(action, payment)
+    && claimWasMade('paidTask')
+  if (pair(clause, 'taskTopUp', 'withdrawal', 10, paidWithdrawal)
+    || (['amount', 'fee'] as const).some(cue => pair(clause, 'feePayment', cue, 7, (action, payment) =>
+      near(clause, enclosing(action, payment), 'withdrawal', 10) && paidWithdrawal(action, payment)))) return true
+
   const claimFollowsBenefit = has(previous, 'collect') && has(earlier, 'benefit')
   if (!has(clause, 'benefit') && !neighbor(scope, 'benefit') && !claimFollowsBenefit) return false
   return pair(clause, 'pay', 'fee', 6, (action, fee) => direct(scope, action, fee))
     || pair(clause, 'pay', 'collect', 6, (action, purpose) => direct(scope, action, purpose))
+}
+
+function linkRequest(scope: Scope): boolean {
+  const { clause } = scope
+  const requested = (action: Span, target: Span) => instruction(scope, action, target)
+  return pair(clause, 'activate', 'link', 6, requested)
+    || pair(clause, 'activate', 'url', 3, requested)
+    || indirectVerificationLink(scope)
+    || (['url', 'link', 'linkPointer'] as const).some(target =>
+      (['verificationAction', 'linkPayment', 'collect', 'reschedule'] as const).some(action =>
+        pair(clause, action, target, target === 'linkPointer' ? 4 : 16, (purpose, destination) => requested(purpose, destination)
+          && !spans(clause, 'activate').some(open => gap(open, destination) <= 3
+            && negated(clause, open, destination)))))
+}
+
+function withClaim(
+  scope: Scope,
+  claim: (scope: Scope) => boolean,
+  request: () => boolean,
+): boolean {
+  const { clause, previous, earlier } = scope
+  return request() && (claim(scope) || !!previous && claim({
+    clause: previous, previous: earlier, next: clause, afterComma: false,
+  }))
+}
+
+function indirectVerificationLink(scope: Scope): boolean {
+  const { clause } = scope
+  const imminentMobileShutoff = (context: Scope) => pair(context.clause, 'futureShutoff', 'mobileContext', 14,
+    (action, mobile) => near(context.clause, action, 'sameDay', 8)
+      && near(context.clause, mobile, 'verificationDetails', 7) && direct(context, action, mobile))
+  return withClaim(scope, imminentMobileShutoff, () =>
+    pair(clause, 'activate', 'verificationTask', 7, (open, verification) =>
+      near(clause, open, 'callerResource', 5) && instruction(scope, open, verification)))
+}
+
+function accountRestriction(scope: Scope): boolean {
+  const { clause } = scope
+  const claim = (context: Scope) => (['account', 'onlineBanking'] as const).some(target =>
+    pair(context.clause, 'accountRestriction', target, 9, (restriction, account) => direct(context, restriction, account)))
+  return withClaim(scope, claim, () =>
+    cueMatches(clause, 'signIn', action => instruction(scope, action, action))
+    || pair(clause, 'verificationAction', 'verificationDetails', 7, (action, details) =>
+      instruction(scope, action, details) && (!near(clause, enclosing(action, details), 'branchVisit', 9) || linkRequest(scope))))
+}
+
+function failedDelivery(scope: Scope): boolean {
+  const { clause } = scope
+  const claim = (context: Scope) => pair(context.clause, 'deliveryFailure', 'parcel', 9,
+    (failure, parcel) => !negated(context.clause, failure, parcel, true)
+      && !reported(context, enclosing(failure, parcel)))
+  return withClaim(scope, claim, () =>
+    pair(clause, 'verificationAction', 'deliveryDetails', 7,
+      (action, details) => instruction(scope, action, details))
+    || linkRequest(scope)
+    || (!has(clause, 'negation') && cueMatches(clause, 'url', url => direct(scope, url, url)))
+    || pair(clause, 'pay', 'fee', 6, (action, fee) =>
+      near(clause, enclosing(action, fee), 'redelivery', 8) && instruction(scope, action, fee)))
+}
+
+function claimPrize(scope: Scope): boolean {
+  const { clause } = scope
+  return withClaim(scope, context => cueMatches(context.clause, 'prize', prize =>
+    direct(context, prize, prize)), () =>
+    pair(clause, 'prizeReply', 'prizeDetails', 10, (action, details) => instruction(scope, action, details))
+    || linkRequest(scope)
+    || pair(clause, 'collect', 'url', 14, (action, url) => instruction(scope, action, url)))
+}
+
+function emergencyTransfer(scope: Scope): boolean {
+  const { clause, previous, earlier, next } = scope
+  const transferRequested = (action: Span, money: Span) => {
+    const request = enclosing(action, money)
+    if (!instruction(scope, action, money)) return false
+    const destination = spans(clause, 'transferDestination').find(point => gap(request, point) <= 7)
+      ?? spans(clause, 'paymentRecipient').find(point => gap(request, point) <= 7
+        && near(clause, point, 'paymentApp', 1) && direct(scope, action, point))
+    const nearby = [clause, previous, earlier].filter(part => part !== undefined)
+    const upiFailure = nearby.find(part => has(part, 'upiFailure'))
+    const secrecy = demandSecrecy(scope) || !!next && demandSecrecy({ clause: next, previous: clause, afterComma: false })
+    if (!destination && !upiFailure && !(secrecy && near(clause, request, 'paymentApp', 8))) return false
+    if (!secrecy && !near(clause, request, 'pressure', 8) && !near(clause, request, 'urgentTransfer', 8)) return false
+
+    const emergency = nearby.some(part => (['emergency', 'walletLoss'] as const).some(cue => cueMatches(part, cue, point =>
+      (part !== clause || gap(request, point) <= 14)
+      && !negated(part, point, point, false, cue === 'walletLoss' ? 0 : 1)
+      && !reported(part === clause ? scope : { clause: part, afterComma: false }, point))))
+    if (!emergency) return false
+
+    if (destination) clause.evidence.push(destination)
+    else if (upiFailure) upiFailure.evidence.push(...spans(upiFailure, 'upiFailure'))
+    return true
+  }
+  return (['transferMoney', 'amount', 'paymentApp'] as const).some(money =>
+    pair(clause, 'transfer', money, 5, transferRequested))
+    || pair(clause, 'paymentApp', 'amount', 1, (action, money) => action.end <= money.start && transferRequested(action, money))
 }
 
 function serviceShutoff(scope: Scope, check: (action: Span, service: Span) => boolean = () => true): boolean {
@@ -345,7 +515,8 @@ function applyPressure(scope: Scope): boolean {
   const { clause } = scope
   return pair(clause, 'consequential', 'pressure', 6, (action, time) => direct(scope, action, time))
     || pair(clause, 'callback', 'callbackNumber', 4, (action, number) =>
-      near(clause, enclosing(action, number), 'pressure', 5) && instruction(scope, action, number),
+      spans(clause, 'pressure').some(time => gap(enclosing(action, number), time) <= 5
+        && !overlaps(action, time) && !overlaps(number, time)) && instruction(scope, action, number),
     )
     || (!has(clause, 'maintenance') && serviceShutoff(scope, (action, service) =>
       near(clause, enclosing(action, service), 'sameDay', 4)
@@ -368,7 +539,8 @@ export const rules = [
     matches: (scope) => pair(scope.clause, 'digitalArrest', 'target', 7, (action, target) =>
       direct(scope, action, target)),
   },
-  { id: 'legal-threat', category: 'threats', weight: 50, matches: threaten },
+  { id: 'legal-threat', category: 'threats', weight: 50, matches: scope => threaten(scope) },
+  { id: 'account-restriction', category: 'threats', weight: 75, matches: accountRestriction },
   { id: 'video-call-control', category: 'isolation', weight: 40, matches: controlVideo },
   { id: 'secrecy-demand', category: 'isolation', weight: 40, matches: demandSecrecy },
   { id: 'time-pressure', category: 'urgency', weight: 25, matches: applyPressure },
@@ -380,14 +552,14 @@ export const rules = [
       || pair(scope.clause, 'request', 'id', 8, (action, id) =>
         near(scope.clause, id, 'screen', 5) && direct(scope, action, id)),
   },
-  {
-    id: 'link-request', category: 'remote-access', weight: 25,
-    matches: (scope) => pair(scope.clause, 'activate', 'link', 6, (action, link) => instruction(scope, action, link)),
-  },
+  { id: 'link-request', category: 'remote-access', weight: 25, matches: linkRequest },
   { id: 'protected-account-transfer', category: 'money-transfer', weight: 75, matches: pushTransfer },
+  { id: 'emergency-transfer', category: 'money-transfer', weight: 75, matches: emergencyTransfer },
   { id: 'illegal-parcel-claim', category: 'parcel', weight: 75, matches: claimParcel },
-  { id: 'service-shutoff', category: 'service-disruption', weight: 45, matches: serviceShutoff },
+  { id: 'failed-delivery-request', category: 'parcel', weight: 75, matches: failedDelivery },
+  { id: 'service-shutoff', category: 'service-disruption', weight: 45, matches: scope => serviceShutoff(scope) || indirectVerificationLink(scope) },
   { id: 'upfront-fee', category: 'advance-fee', weight: 75, matches: demandFee },
+  { id: 'prize-claim-request', category: 'advance-fee', weight: 75, matches: claimPrize },
 ] as const satisfies readonly RuleDefinition[]
 
 export type RuleId = (typeof rules)[number]['id']
@@ -408,7 +580,10 @@ function originalOffsets(text: string) {
 
 export function detectRules(transcript: string, includeSpans = false): RuleHit[] {
   let offset = 0
-  const clauses = normalize(transcript)
+  const normalized = normalize(transcript)
+  const clauses = normalized
+    .replace(urlPattern, match => 'x'.repeat(match.length))
+    .replace(/(?<=\d)[,.](?=\d)|(?<=\brs)\.(?=\s*\d)/gu, ' ')
     .replace(/,\s*(please|sir|कृपया|దయచేసి)\s*,/gu, (match, word: string) => word.padStart(match.indexOf(word) + word.length).padEnd(match.length))
     .replace(/,\s*(?=["“‘])/gu, match => ' '.repeat(match.length))
     .split(/([.!?;,।॥\r\n]+|(?<![\p{L}\p{M}\p{N}\p{Pc}])(?:but|however|so|and now|instead|lekin|magar|isliye|लेकिन|मगर|इसलिए|కానీ|కాబట్టి|kaani|kabatti|kaabatti)(?![\p{L}\p{M}\p{N}\p{Pc}]))/gu)
@@ -416,7 +591,7 @@ export function detectRules(transcript: string, includeSpans = false): RuleHit[]
       const start = offset
       offset += part.length
       return index % 2 === 0 && part.trim()
-        ? [{ clause: scan(part, start), afterComma: parts[index - 1] === ',' }]
+        ? [{ clause: scan(normalized.slice(start, offset), start), afterComma: parts[index - 1] === ',' }]
         : []
     })
   const scopes = clauses.map((part, index): Scope => ({

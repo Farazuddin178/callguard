@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { predictScamProbability } from '../src/detect/model'
-import { categories, patternLanguages, type PatternLanguage, type RuleCategory } from '../src/detect/rules'
+import { categories, detectRules, patternLanguages, type PatternLanguage, type RuleCategory, type RuleId } from '../src/detect/rules'
 import { SCAM_LIKELY_THRESHOLD, scoreTranscript } from '../src/detect/score'
 
 type Call = {
@@ -27,7 +27,7 @@ function isCall(value: unknown): value is Call {
     && row.source === (row.label === 'scam' ? 'synthetic-from-public-reports' : 'synthetic-safe')
 }
 
-function loadCalls(file: 'test' | 'train'): Call[] {
+function loadCalls(file: 'test' | 'train' | 'paraphrase'): Call[] {
   const lines = readFileSync(new URL('../data/' + file + '.jsonl', import.meta.url), 'utf8')
     .trimEnd().split(/\r?\n/u)
 
@@ -54,6 +54,15 @@ const labels: Record<PatternLanguage, string> = {
 
 const evaluation = loadCalls('test')
 const training = loadCalls('train')
+const paraphrases = loadCalls('paraphrase')
+const paraphraseCategories = ['threats', 'advance-fee', 'money-transfer'] as const
+const finalCueFamilies = {
+  'third-party-payment': ['emergency-transfer'],
+  'clearance-fee': ['upfront-fee'],
+  'task-withdrawal': ['upfront-fee'],
+  'relative-secrecy': ['secrecy-demand'],
+  'parcel-case-video': ['illegal-parcel-claim', 'legal-threat', 'video-call-control'],
+} as const satisfies Record<string, readonly RuleId[]>
 type ScoreMode = 'rulesOnly' | 'combined'
 type EvaluatedCall = Call & Record<ScoreMode, ReturnType<typeof scoreTranscript>>
 type Group = [string, readonly EvaluatedCall[]]
@@ -128,8 +137,8 @@ function report(title: string, calls: readonly Call[]) {
     ]),
     '',
     'Rules plus model by category', '',
-    ...table('Category', categories.map((category) =>
-      [category, results.filter((call) => call.categories.includes(category))])),
+    ...table('Category', categories.map((category): Group =>
+      [category, results.filter((call) => call.categories.includes(category))]).filter(([, rows]) => rows.length)),
     '',
     'Safe calls in Careful (rules plus model): ' + careful.length,
     '',
@@ -139,21 +148,24 @@ function report(title: string, calls: readonly Call[]) {
   ].join('\n') + '\n'
 
   process.stdout.write(output + '\n')
-  return { output, red, ...metrics(results, 'combined') }
+  return { title, output, red, ...metrics(results, 'combined') }
 }
 
 const expectedPerLabel: Record<PatternLanguage, number> = {
-  en: 20, 'hi-latn': 20, 'hi-deva': 10, 'te-latn': 7, 'te-telu': 8,
+  en: 25, 'hi-latn': 25, 'hi-deva': 15, 'te-latn': 12, 'te-telu': 13,
 }
 
 describe('scam detection evaluation', () => {
-  it('keeps 130 evaluation calls distinct from the training calls', () => {
-    expect(evaluation).toHaveLength(130)
+  it('keeps 180 evaluation calls distinct from the training calls', () => {
+    expect(evaluation).toHaveLength(180)
     expect(training.length).toBeGreaterThanOrEqual(150)
-    const all = [...evaluation, ...training]
+    const all = [...evaluation, ...training, ...paraphrases]
     expect(new Set(all.map(({ id }) => id)).size).toBe(all.length)
-    const texts = new Set(evaluation.map(({ text }) => text.normalize('NFKC').toLowerCase()))
-    expect(training.some(({ text }) => texts.has(text.normalize('NFKC').toLowerCase()))).toBe(false)
+    const normalized = ({ text }: Call) => text.normalize('NFKC').trim().toLowerCase()
+    const heldOut = [...evaluation, ...paraphrases].map(normalized)
+    const texts = new Set(heldOut)
+    expect(texts.size).toBe(heldOut.length)
+    expect(training.some(row => texts.has(normalized(row)))).toBe(false)
     for (const language of patternLanguages) {
       for (const label of ['scam', 'safe']) {
         const inGroup = (call: Call) => script(call) === language && call.label === label
@@ -163,17 +175,47 @@ describe('scam detection evaluation', () => {
     }
   })
 
-  it('meets the 90% recall and 10% false-positive limits for red alerts', () => {
-    const { output, red, recall, falsePositiveRate } = report('Evaluation set', evaluation)
-    if (process.env.CALLGUARD_EVAL_REPORT) {
-      writeFileSync(process.env.CALLGUARD_EVAL_REPORT, output)
+  it('keeps at least eight independent scam and genuine paraphrases per rule family', () => {
+    for (const category of paraphraseCategories) {
+      const family = paraphrases.filter(call => call.categories.includes(category))
+      for (const label of ['scam', 'safe']) {
+        const rows = family.filter(call => call.label === label)
+        expect(rows.length).toBeGreaterThanOrEqual(8)
+        expect(new Set(rows.map(script))).toEqual(new Set(patternLanguages))
+      }
     }
-    expect(recall).toBeGreaterThanOrEqual(0.90)
-    expect(falsePositiveRate).toBeLessThanOrEqual(0.10)
-    expect(red.every(({ combined }) => combined.rules.length > 0)).toBe(true)
   })
+
+  for (const [family, expected] of Object.entries(finalCueFamilies)) {
+    it(`checks the ${family} cues and near misses in every language form`, () => {
+      const rows = paraphrases.filter(call => call.id.startsWith(`paraphrase-s7final-${family}-`))
+      for (const label of ['scam', 'safe']) {
+        const examples = rows.filter(row => row.label === label)
+        expect(new Set(examples.map(script))).toEqual(new Set(patternLanguages))
+        for (const { id, text } of examples) {
+          const hits = detectRules(text).map(rule => rule.id)
+          for (const rule of expected) {
+            if (label === 'scam') expect(hits, id).toContain(rule)
+            else expect(hits, id).not.toContain(rule)
+          }
+        }
+      }
+    })
+  }
+
+  it('meets the 90% recall and 10% false-positive limits on both held-out sets', () => {
+    const reports = [report('Evaluation set', evaluation), report('Paraphrase challenge', paraphrases)]
+    if (process.env.CALLGUARD_EVAL_REPORT) {
+      writeFileSync(process.env.CALLGUARD_EVAL_REPORT, reports.map(({ output }) => output).join('\n'))
+    }
+    for (const { title, red, recall, falsePositiveRate } of reports) {
+      expect(recall, title).toBeGreaterThanOrEqual(0.90)
+      expect(falsePositiveRate, title).toBeLessThanOrEqual(0.10)
+      expect(red.every(({ combined }) => combined.rules.length > 0)).toBe(true)
+    }
+  }, 30_000)
 
   it('reports training set performance for information', () => {
     report('Training set (informational)', training)
-  })
+  }, 30_000)
 })

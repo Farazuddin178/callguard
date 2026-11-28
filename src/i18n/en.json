@@ -344,13 +344,17 @@
     "digital-arrest": "They said you are under digital arrest. Police do not arrest people over a call. Hang up and tell someone you trust.",
     "legal-threat": "They threatened arrest, a case or a frozen account. End the call and check with your bank or local police directly.",
     "video-call-control": "They tried to keep you on the phone or video. You can end the call. Hang up and speak to someone you trust.",
-    "secrecy-demand": "They asked you to keep the call secret. Hang up and tell a family member or someone you trust.",
+    "secrecy-demand": "They told you to keep this from someone who could help, such as a relative or your bank. Hang up and speak to that person or call your bank directly.",
     "time-pressure": "They rushed you to act. Pause before doing anything. End the call and verify the request yourself.",
     "remote-access-install": "They asked you to open a remote-control app or read a screen ID. Do neither. Hang up and close the app if it is open.",
-    "link-request": "They asked you to open a link. Leave it unopened. Use the official app or website you normally use.",
+    "link-request": "They pointed you to a link or asked you to open something they sent. Leave it unopened and use the official app or website you normally use.",
     "protected-account-transfer": "They asked you to move money to a so-called safe account. Keep your money where it is and call your bank directly.",
-    "illegal-parcel-claim": "They said a parcel linked to you contained illegal items. Hang up and check directly with the courier. Keep your details and money private.",
-    "service-shutoff": "They said your KYC had expired or your phone or electricity would be cut off. Check in your usual app or call the provider yourself.",
-    "upfront-fee": "They asked for a fee or tax before releasing a prize, refund or job offer. Do not pay. Verify the offer with the organisation directly."
+    "illegal-parcel-claim": "They said an illegal parcel or items in a shipment were linked to your name or ID. Hang up and check with the courier directly. Keep your details and money private.",
+    "account-restriction": "They said your account or online banking was blocked and asked you to update your details or sign in. Check through your bank’s usual app or call your branch.",
+    "service-shutoff": "They warned that your KYC, SIM, phone or electricity service was about to stop. Check in your usual app or call the provider yourself.",
+    "failed-delivery-request": "They said a delivery failed and asked you to update details, open a link or pay a fee. Check with the courier using its official app or number.",
+    "prize-claim-request": "They offered a prize and asked for personal details or told you to open a link. Keep your details private and leave the link unopened.",
+    "emergency-transfer": "They claimed an emergency and asked you to send money, possibly to someone else’s payment account. Before paying, call your friend or relative on their usual number.",
+    "upfront-fee": "They asked you to pay first for a prize, refund, job, shipment release or access to your earnings. Keep your money and check directly with the organisation."
   }
 }

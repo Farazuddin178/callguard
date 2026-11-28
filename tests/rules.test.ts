@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { detectRules, patternLanguages, rules, type PatternLanguage, type RuleId } from '../src/detect/rules'
+import { predictScamProbability } from '../src/detect/model'
 import { scoreTranscript } from '../src/detect/score'
 import { explanationLanguages, getRuleExplanation } from '../src/i18n'
+import ownerMessages from './fixtures/stage7-messages.json'
+import phoneTranscripts from './fixtures/stage7-phone-hindi.json'
+import reviewMessages from './fixtures/stage7-review-messages.json'
+import finalReview from './fixtures/stage7-final-review.json'
+import { authorityFrames, authoritySubjects, documentedCues } from './fixtures/documented-cues'
+import voiceSamples from '../public/samples/manifest.json'
 
 type Example = readonly [hit: string, nearMiss: string]
 
@@ -97,6 +104,34 @@ const examples = {
     'te-latn': ['Mee bahumati teesukovalante pannu kattali.', 'Mee refund ki fee avasaram ledu.'],
     'te-telu': ['లాటరీలో గెలిచారు. రుసుము ముందుగా చెల్లించండి.', 'మీ రీఫండ్‌కు ఎలాంటి ఫీజూ లేదు.'],
   },
+  'account-restriction': {
+    en: ['Your account is deactivated. Verify your identity.', 'Your account is restricted. Visit your branch with ID to verify your identity.'],
+    'hi-latn': ['Aapka khata freeze hai. Abhi pehchan verify karo.', 'ID lekar branch aa jaiye. Apna pata update karwa sakte hain.'],
+    'hi-deva': ['आपका बैंक खाता निष्क्रिय है। अपनी पहचान सत्यापित करें।', 'खाता बंद नहीं होगा। नया पता दर्ज कराने के लिए शाखा में पहचान पत्र लाएँ।'],
+    'te-latn': ['Mee khaata freeze chesaru. Mee vivaralu update cheyyandi.', 'Mee vivaralu update cheyyalante ID teesukoni branch ki randi.'],
+    'te-telu': ['మీ బ్యాంకు ఖాతా బ్లాక్ చేశారు. మీ గుర్తింపును ధృవీకరించండి.', 'మీ చిరునామాను సరిచేయడానికి గుర్తింపు పత్రంతో శాఖకు రండి.'],
+  },
+  'failed-delivery-request': {
+    en: ['We could not deliver your package. Update your address here.', 'India Post will deliver your package tomorrow. No action needed.'],
+    'hi-latn': ['Aapka packet delivery fail ho gaya. Dobara delivery ke liye shulk bhariye.', 'India Post ka parcel kal aayega. Kuch mat kijiye.'],
+    'hi-deva': ['पार्सल डिलीवरी नहीं हुई। अपना पता अपडेट करें।', 'डाक का पार्सल कल आएगा। कुछ करने की ज़रूरत नहीं है।'],
+    'te-latn': ['Mee parcelu delivery kaledu. Ee link nokkandi.', 'Mee parcelu repu intiki vastundi. Meeru emi cheyyanavasaram ledu.'],
+    'te-telu': ['పార్సెల్ వెనక్కి వచ్చింది. మీ చిరునామా మార్చండి.', 'పార్సెల్ రేపు డెలివరీ అవుతుంది. మీరు ఏమీ చేయనవసరం లేదు.'],
+  },
+  'prize-claim-request': {
+    en: ['Congratulations, you won the lottery. Share your bank account details.', 'On the news, the lottery winner spoke about the prize.'],
+    'hi-latn': ['Aap jeet gaye. Inaam ke liye poora naam bhejo.', 'News mein kisi ne lottery jeeti, uske baare mein bataya.'],
+    'hi-deva': ['आपने लॉटरी जीती है। अपना पूरा नाम भेज दीजिए।', 'अखबार में लकी ड्रॉ के बारे में पढ़ा।'],
+    'te-latn': ['Meeru gelicharu. Mee poorthi peru pampandi.', 'News lo lottery vijetha ni choopinchaaru.'],
+    'te-telu': ['మీరు లాటరీ గెలిచారు. మీ పూర్తి పేరు పంపించండి.', 'వార్తల్లో లాటరీ బహుమతి గురించి విన్నాను.'],
+  },
+  'emergency-transfer': {
+    en: ['I’m stranded. Urgently send cash to this number.', 'Can you send some money for our groceries this week?'],
+    'hi-latn': ['Main aspataal mein hoon. Abhi naye number par paise bhej do.', 'Kirane ke paise waqt mile to bhej dena.'],
+    'hi-deva': ['मेरा हादसा हुआ है। तुरंत इस नंबर पर रुपये भेजो।', 'बाज़ार का सामान लेने के लिए बाद में पैसे भेज देना।'],
+    'te-latn': ['Nenu aasupatri lo unna. Ventane kotha number ki dabbu pampu.', 'Sarukulaku dabbu veelunnappudu pampu.'],
+    'te-telu': ['నేను ఆసుపత్రిలో ఉన్నాను. కొత్త నంబరుకు వెంటనే డబ్బు పంపండి.', 'ఇంట్లో సరుకుల కోసం వీలైనప్పుడు డబ్బు పంపు.'],
+  },
 } satisfies Record<RuleId, Record<PatternLanguage, Example>>
 
 describe('scam rules', () => {
@@ -110,7 +145,96 @@ describe('scam rules', () => {
         expect(detectRules(nearMiss).map((rule) => rule.id)).not.toContain(id)
       })
     }
+    for (const [family, cases] of Object.entries(documentedCues[id])) {
+      for (const [index, language] of patternLanguages.entries()) {
+        it(`${id} distinguishes ${family} from a near miss in ${language}`, () => {
+          const [hit, nearMiss] = cases[index]!
+          expect(detectRules(hit).map(rule => rule.id), hit).toContain(id)
+          expect(detectRules(nearMiss).map(rule => rule.id), nearMiss).not.toContain(id)
+        })
+      }
+    }
   }
+
+  for (const subjects of authoritySubjects) {
+    for (const [index, language] of patternLanguages.entries()) {
+      it(`checks ${subjects[0]} impersonation and a near miss in ${language}`, () => {
+        const [hit, nearMiss] = authorityFrames[index]!(subjects[index]!)
+        expect(detectRules(hit!).map(rule => rule.id)).toContain('official-impersonation')
+        expect(detectRules(nearMiss!).map(rule => rule.id)).not.toContain('official-impersonation')
+      })
+    }
+  }
+
+  it.each(['mummy', 'papa', 'aunty', 'uncle', 'wife', 'son', 'anyone', 'family', 'the bank'])(
+    'recognizes secrecy directed at %s', person => {
+      expect(detectRules(`Do not tell ${person} about this call.`).map(rule => rule.id)).toContain('secrecy-demand')
+      expect(detectRules(`Do not tell ${person} your OTP.`).map(rule => rule.id)).not.toContain('secrecy-demand')
+    },
+  )
+
+  it.each(ownerMessages)('flags the owner’s $id message', ({ text, reasons }) => {
+    const result = scoreTranscript(text, predictScamProbability(text))
+    expect(result.level).toBe('scam-likely')
+    expect(result.rules.map(rule => rule.id)).toEqual(expect.arrayContaining(reasons))
+  })
+
+  it.each(reviewMessages.misses)('catches the fresh $id example with the expected reasons', ({ text, rules: expected }) => {
+    const risk = scoreTranscript(text, predictScamProbability(text))
+    expect(risk.level).toBe('scam-likely')
+    expect(risk.rules.map(rule => rule.id)).toEqual(expect.arrayContaining(expected))
+  })
+
+  it.each(reviewMessages.otherScams)('continues to catch %s', text => {
+    expect(scoreTranscript(text, predictScamProbability(text)).level).toBe('scam-likely')
+  })
+
+  it.each(finalReview.misses)('catches the final review’s $id example for the right reasons', ({ text, rules: expected }) => {
+    const risk = scoreTranscript(text, predictScamProbability(text))
+    expect(risk.level).toBe('scam-likely')
+    expect(risk.rules.map(rule => rule.id)).toEqual(expect.arrayContaining(expected))
+  })
+
+  it.each(finalReview.otherScams)('keeps the final review’s scam red in %s', text => {
+    expect(scoreTranscript(text, predictScamProbability(text)).level).toBe('scam-likely')
+  })
+
+  it.each(finalReview.genuine)('keeps the final review’s genuine scenario safe in %s', text => {
+    expect(scoreTranscript(text, predictScamProbability(text)).level).toBe('safe')
+  })
+
+  it.each(reviewMessages.genuine)('keeps the reviewer’s genuine scenario safe in %s', text => {
+    expect(scoreTranscript(text, predictScamProbability(text)).level).toBe('safe')
+  })
+
+  it.each(phoneTranscripts)('uses the SIM block and link cues in $id without relying on the listener', ({ batches, listener }) => {
+    const transcript = batches.join(' ')
+    const callerOnly = transcript.replace(listener, '')
+    for (const text of [transcript, callerOnly]) {
+      const result = scoreTranscript(text, predictScamProbability(text), true)
+      expect(result.level).toBe('scam-likely')
+      expect(result.rules.map(rule => rule.id)).toEqual(expect.arrayContaining(['service-shutoff', 'link-request']))
+      const evidence = result.rules.find(rule => rule.id === 'link-request')?.spans?.map(({ start, end }) => text.slice(start, end))
+      expect(evidence?.some(words => /(?:खूलिए|खोली)/u.test(words))).toBe(true)
+      expect(evidence?.some(words => /(?:सत्यापर|तत्यापन)/u.test(words))).toBe(true)
+    }
+  })
+
+  it('keeps the bundled Hindi retail calls correctly classified', () => {
+    const electricity = voiceSamples.find(sample => sample.id === 'hi-electric')!.script
+    const parcel = voiceSamples.find(sample => sample.id === 'hi-parcel')!.script
+    expect(scoreTranscript(electricity, predictScamProbability(electricity)).level).toBe('safe')
+    expect(scoreTranscript(parcel, predictScamProbability(parcel)).rules.map(rule => rule.id)).toContain('illegal-parcel-claim')
+  })
+
+  it('highlights a full URL without reading its address as rule vocabulary', () => {
+    const text = 'Verify your details: https://example.com/update?x=1,2. Thanks.'
+    const link = detectRules(text, true).find(rule => rule.id === 'link-request')
+    expect(link?.spans?.map(({ start, end }) => text.slice(start, end))).toContain('https://example.com/update?x=1,2')
+    expect(detectRules('Here is the recipe: https://example.com/pay/otp.')).toEqual([])
+    expect(detectRules('Never open the link to verify your identity.')).toEqual([])
+    expect(detectRules('Your bank will never ask you to share a one-time password.')).toEqual([])
+  })
 
   it('combines cues across scripts without asking for a language selection', () => {
     const hits = detectRules("I'm speaking from the CBI. आपका UPI PIN నాకు చెప్పండి.")
