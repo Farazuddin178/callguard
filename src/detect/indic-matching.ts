@@ -1,7 +1,6 @@
 const devanagari = /^[\u0900-\u097f]+$/u
 const telugu = /^[\u0c00-\u0c7f]+$/u
 const nasalClusters = /ङ्(?=[क-घ])|ञ्(?=[च-झ])|ण्(?=[ट-ढ])|न्(?=[त-ध])|म्(?=[प-भ])/gu
-const hindiVowelLengths: Record<string, string> = { 'ई': 'इ', 'ऊ': 'उ', 'ी': 'ि', 'ू': 'ु' }
 const teluguNasalClusters = /ఙ్(?=[క-ఘ])|ఞ్(?=[చ-ఝ])|ణ్(?=[ట-ఢ])|న్(?=[త-ధ])|మ్(?=[ప-భ])/gu
 
 function soundGroups(groups: readonly string[]) {
@@ -34,78 +33,119 @@ export function indicPhoneticKey(word: string): string | undefined {
   return Array.from(units, unit => sounds.get(unit) ?? unit).join('') || undefined
 }
 
-type PhoneticKeys = readonly (string | undefined)[]
+export type IndicSoundWord = { key: string; script: 'hi' | 'te'; aksharas: readonly string[] }
 
-export function matchIndicPattern(pattern: readonly string[], expectedKeys: PhoneticKeys,
-  transcript: readonly string[], heardKeys: PhoneticKeys, start: number,
+export function indicSoundWord(word: string): IndicSoundWord | undefined {
+  const key = indicPhoneticKey(word)
+  if (!key) return undefined
+  // Virama followed by another letter keeps the conjunct inside one akshara.
+  const aksharas = Array.from(word.matchAll(/\p{L}(?:[\u094d\u0c4d]\p{L}|\p{M})*/gu),
+    ([unit]) => indicPhoneticKey(unit) ?? unit)
+  return aksharas.length ? { key, script: devanagari.test(word) ? 'hi' : 'te', aksharas } : undefined
+}
+
+export function aksharaEditLimit(length: number) {
+  return length >= 6 ? 2 : length >= 3 ? 1 : 0
+}
+
+function withinAksharaEdits(expected: readonly string[], heard: readonly string[], limit: number) {
+  if (Math.abs(expected.length - heard.length) > limit) return false
+  if (limit === 1) {
+    const [shorter, longer] = expected.length <= heard.length ? [expected, heard] : [heard, expected]
+    let first = 0
+    while (first < shorter.length && shorter[first] === longer[first]) first++
+    for (let i = first + Number(shorter.length === longer.length); i < shorter.length; i++) {
+      if (shorter[i] !== longer[i + longer.length - shorter.length]) return false
+    }
+    return true
+  }
+  let previous = Array.from({ length: heard.length + 1 }, (_, i) => i)
+  for (const [index, unit] of expected.entries()) {
+    const row = [index + 1]
+    for (const [j, other] of heard.entries()) {
+      row.push(Math.min(row[j]! + 1, previous[j + 1]! + 1, previous[j]! + Number(unit !== other)))
+    }
+    if (row.every(distance => distance > limit)) return false
+    previous = row
+  }
+  return previous[heard.length]! <= limit
+}
+
+export function joinIndicWords(first: IndicSoundWord | undefined, second: IndicSoundWord | undefined): IndicSoundWord | undefined {
+  if (!first || !second || first.script !== second.script) return undefined
+  return { key: first.key + second.key, script: first.script, aksharas: [...first.aksharas, ...second.aksharas] }
+}
+
+function fuzzySound(expected: IndicSoundWord, heard: IndicSoundWord, stem: boolean, limit: number,
+  shortestJoinedPart = Infinity, lastPartStart = 0,
+) {
+  if (!limit || expected.script !== heard.script) return false
+  // An edited join must not consume the full length of a fragment as noise.
+  const keepsFragments = (length: number) =>
+    length >= 3 && length > lastPartStart && Math.abs(expected.aksharas.length - length) < shortestJoinedPart
+  if (!stem) return keepsFragments(heard.aksharas.length) && withinAksharaEdits(expected.aksharas, heard.aksharas, limit)
+  for (let length = expected.aksharas.length - limit; length <= expected.aksharas.length + limit; length++) {
+    if (length <= heard.aksharas.length && keepsFragments(length)
+      && withinAksharaEdits(expected.aksharas, heard.aksharas.slice(0, length), limit)) return true
+  }
+  return false
+}
+
+type SoundWords = readonly (IndicSoundWord | undefined)[]
+
+export function matchIndicPattern(pattern: readonly string[], expectedWords: SoundWords,
+  transcript: readonly string[], heardWords: SoundWords, start: number, allowEdits = false,
 ): number | undefined {
-  function walk(word: number, token: number, joined: boolean): number | undefined {
+  const matches = (a: string, b: string, prefix: boolean) => a === b || (prefix && b.startsWith(a))
+  function walk(word: number, token: number, joined: boolean, edited: boolean): number | undefined {
     const expected = pattern[word]
     if (expected === undefined) return token
     const heard = transcript[token]
     if (heard === undefined) return undefined
     const stem = expected.endsWith('*')
-    const key = expectedKeys[word]
-    const heardKey = heardKeys[token]
-    const matches = (a: string, b: string, prefix: boolean) => a === b || (prefix && b.startsWith(a))
+    const sound = expectedWords[word]
+    const heardSound = heardWords[token]
+    const advance = (a: IndicSoundWord | undefined, b: IndicSoundWord | undefined, prefix: boolean,
+      nextWord: number, nextToken: number, hasJoin: boolean, shortestPart?: number, lastPartStart?: number) => {
+      if (!a || !b) return undefined
+      if (a.key.length >= 3 && matches(a.key, b.key, prefix)) return walk(nextWord, nextToken, hasJoin, edited)
+      if (allowEdits && !edited && fuzzySound(a, b, prefix, aksharaEditLimit(a.aksharas.length), shortestPart, lastPartStart)) {
+        return walk(nextWord, nextToken, hasJoin, true)
+      }
+      return undefined
+    }
 
-    if (matches(stem ? expected.slice(0, -1) : expected, heard, stem)
-      || (key && key.length >= 3 && heardKey && matches(key, heardKey, stem))) {
-      const end = walk(word + 1, token + 1, joined)
+    if (matches(stem ? expected.slice(0, -1) : expected, heard, stem)) {
+      const end = walk(word + 1, token + 1, joined, edited)
+      if (end !== undefined) return end
+    } else {
+      const end = advance(sound, heardSound, stem, word + 1, token + 1, joined)
       if (end !== undefined) return end
     }
-    if (joined || !key || !heardKey) return undefined
+    if (joined || !sound || !heardSound) return undefined
 
     // Permit one split or merge of up to three words within a cue.
-    let split = heardKey
-    let merged = key
+    let split: IndicSoundWord | undefined = heardSound
+    let merged: IndicSoundWord | undefined = sound
+    let shortestSplit = heardSound.aksharas.length
+    let shortestMerge = sound.aksharas.length
     for (let extra = 1; extra <= 2; extra++) {
-      const nextHeard = heardKeys[token + extra]
-      split = split && nextHeard ? split + nextHeard : ''
-      if (key.length >= 3 && split && matches(key, split, stem)) {
-        const end = walk(word + 1, token + extra + 1, true)
-        if (end !== undefined) return end
-      }
+      const splitAt = split?.aksharas.length
+      const nextHeard = heardWords[token + extra]
+      shortestSplit = Math.min(shortestSplit, nextHeard?.aksharas.length ?? 0)
+      split = joinIndicWords(split, nextHeard)
+      const splitEnd = advance(sound, split, stem, word + 1, token + extra + 1, true, shortestSplit, splitAt)
+      if (splitEnd !== undefined) return splitEnd
 
       const nextPattern = pattern[word + extra]
-      const nextKey = expectedKeys[word + extra]
       const previousIsStem = pattern[word + extra - 1]?.endsWith('*')
-      merged = merged && nextKey && !previousIsStem ? merged + nextKey : ''
-      if (merged.length >= 3 && matches(merged, heardKey, nextPattern?.endsWith('*') ?? false)) {
-        const end = walk(word + extra + 1, token + 1, true)
-        if (end !== undefined) return end
-      }
+      const nextSound = expectedWords[word + extra]
+      shortestMerge = Math.min(shortestMerge, nextSound?.aksharas.length ?? 0)
+      merged = previousIsStem ? undefined : joinIndicWords(merged, nextSound)
+      const mergedEnd = advance(merged, heardSound, nextPattern?.endsWith('*') ?? false, word + extra + 1, token + 1, true, shortestMerge)
+      if (mergedEnd !== undefined) return mergedEnd
     }
     return undefined
   }
-  return walk(0, start, false)
-}
-
-export function indicComparisonKey(word: string): string | undefined {
-  if (word.length < 5) return undefined
-  if (devanagari.test(word)) return word.replace(/[ईऊ]|ी|ू/gu, letter => hindiVowelLengths[letter]!)
-  if (telugu.test(word)) return word
-  return undefined
-}
-
-/** A substitution, insertion or deletion. The caller checks script and minimum length. */
-export function withinOneEdit(first: string, second: string): boolean {
-  if (Math.abs(first.length - second.length) > 1) return false
-  const [short, long] = first.length <= second.length ? [first, second] : [second, first]
-  let index = 0
-  while (index < short.length && short[index] === long[index]) index++
-  return short.slice(index + Number(short.length === long.length)) === long.slice(index + 1)
-}
-
-export function tolerantIndicWord(pattern: string, token: string): boolean {
-  const stem = pattern.endsWith('*')
-  const root = stem ? pattern.slice(0, -1) : pattern
-  const expected = indicComparisonKey(root)
-  const actual = indicComparisonKey(token)
-  if (!expected || !actual || devanagari.test(root) !== devanagari.test(token)) return false
-  if (!stem) return withinOneEdit(expected, actual)
-  return [-1, 0, 1].some(extra => {
-    const length = expected.length + extra
-    return length >= 5 && actual.length >= length && withinOneEdit(expected, actual.slice(0, length))
-  })
+  return walk(0, start, false, false)
 }

@@ -1,0 +1,63 @@
+{
+  "misses": [
+    {
+      "id": "friend-upi",
+      "text": "Uncle it is me Rahul, I lost my wallet in Delhi, my phone is with a friend, please send 8000 to his UPI quickly, I will explain later, do not tell aunty.",
+      "rules": [
+        "emergency-transfer",
+        "secrecy-demand"
+      ]
+    },
+    {
+      "id": "customs-charge",
+      "text": "This is customs department. A gift parcel from London is held for you, pay 25000 clearance charge today or police case will be filed.",
+      "rules": [
+        "upfront-fee",
+        "legal-threat",
+        "official-impersonation"
+      ]
+    },
+    {
+      "id": "task-earnings",
+      "text": "We are from YouTube marketing, like videos and earn 300 per task. To withdraw your earnings deposit 2000 first.",
+      "rules": [
+        "upfront-fee"
+      ]
+    },
+    {
+      "id": "hindi-registration",
+      "text": "आपको पार्ट टाइम जॉब के लिए चुना गया है, रजिस्ट्रेशन के लिए 999 रुपये जमा करें।",
+      "rules": [
+        "upfront-fee"
+      ]
+    },
+    {
+      "id": "telugu-parcel-case",
+      "text": "మీ ఆధార్ నంబర్‌తో అక్రమ పార్సిల్ దొరికింది, మీపై కేసు నమోదు అవుతుంది, వీడియో కాల్‌లోనే ఉండండి.",
+      "rules": [
+        "illegal-parcel-claim",
+        "legal-threat",
+        "video-call-control"
+      ]
+    }
+  ],
+  "otherScams": [
+    "Calling from Airtel. Your SIM will be deactivated tonight. Share the verification code with me.",
+    "To redeem your reward points, open this link and enter your CVV.",
+    "Your Aadhaar is linked to money laundering. Stay on this video call while we verify. Do not tell your family.",
+    "आज रात आपकी बिजली बंद कर दी जाएगी।",
+    "నాకు యాక్సిడెంట్ అయింది. కొత్త నంబరుకు ఫోన్‌పేతో వెంటనే డబ్బు పంపు. అమ్మకు చెప్పకు."
+  ],
+  "genuine": [
+    "Your clinic appointment is tomorrow afternoon. Please bring your medical records.",
+    "Your Jio recharge expires on Friday. Renew from your usual app when needed.",
+    "My exam starts at nine. I’ll take the early train.",
+    "The society water supply will pause for scheduled tank cleaning.",
+    "Your HDFC card bill is due next week. You can pay from your usual bank app.",
+    "Congratulations on your retirement. We’ll see you at the party.",
+    "Your passport police verification is at the station tomorrow. Bring your ID to the counter.",
+    "Your gym membership renews next week. Ask at the front desk if you need help.",
+    "आपका गैस सिलेंडर कल आएगा। डिलीवरी वाला दरवाज़े पर फोन करेगा।",
+    "నేను ఆఫీసు నుంచి వచ్చాక గుడికి వెళ్తాను. తర్వాత కలుద్దాం."
+  ]
+}

@@ -204,7 +204,7 @@ export function CheckClip({ copy, settings }: { copy: Copy; settings: Settings }
         {phase === 'writing' && <p role="status">{c.writing}</p>}
         {(phase === 'decodeError' || phase === 'speechError' || phase === 'noWords') && <p className="notice" role="alert">{c[phase]}</p>}
         {risk && <CheckResult copy={copy} language={settings.language} text={text} risk={risk}
-          variant="clip" verdict={phase === 'done' ? verdict : undefined} />}
+          verdict={phase === 'done' ? verdict : undefined} />}
         {phase === 'done' && <p>{c.caution}</p>}
       </section>
       <section className="guide-block clip-library" aria-labelledby="clip-library-title">

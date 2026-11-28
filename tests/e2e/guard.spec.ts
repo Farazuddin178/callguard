@@ -20,6 +20,12 @@ async function startGuard(page: Page) {
   await expectFullSizeControls(prompt)
   await prompt.getByRole('button', { name: en.ui.guard }).click()
 }
+
+async function openSettings(page: Page) {
+  const menu = page.getByRole('button', { name: en.ui.menu, exact: true })
+  if (await menu.isVisible()) await menu.click()
+  await page.getByRole('button', { name: en.ui.settings, exact: true }).click()
+}
 async function expectVisibleDial(page: Page) {
   const gauge = page.locator('.gauge')
   await expect(gauge).toBeVisible()
@@ -35,7 +41,8 @@ test('a guarded call shows the microphone, then escalates and offers 1930', asyn
   await expect(page.getByText(en.ui.microphoneOn)).toHaveCount(0)
   await startGuard(page)
   await expect(page.getByText(en.ui.microphoneOn)).toBeVisible()
-  await expect(page.getByText(en.ui.safe, { exact: true })).toBeVisible()
+  await expect(page.getByText(en.ui.noWarningSigns, { exact: true })).toBeVisible()
+  await expect(page.getByText(en.ui.safeHint)).toBeVisible()
   await expectVisibleDial(page)
   await expect(page.getByText(en.ui.careful, { exact: true })).toBeVisible()
   await expectVisibleDial(page)
@@ -63,7 +70,7 @@ test('home and opening Speech check leave the microphone off', async ({ page }) 
     })
   })
   await page.goto('/')
-  await page.getByRole('button', { name: en.ui.settings }).click()
+  await openSettings(page)
   await page.getByRole('link', { name: en.ui.speechCheck }).click()
   await expect(page.getByRole('button', { name: en.ui.beginCheck })).toBeVisible()
   expect(await page.evaluate(() => Reflect.get(document, 'microphoneRequests'))).toBe(0)
@@ -122,7 +129,7 @@ test('Stop hides the microphone indicator and returns home', async ({ page }) =>
 
 test('an opt-in family alert opens a fixed, prefilled WhatsApp message', async ({ page }) => {
   await page.goto('/?speech=mock')
-  await page.getByRole('button', { name: en.ui.settings }).click()
+  await openSettings(page)
   const sheet = page.getByRole('dialog', { name: en.ui.settings })
   await expectFullSizeControls(sheet)
   await expect(sheet.getByText(en.ui.switchOff, { exact: true })).toBeVisible()
@@ -155,7 +162,7 @@ test('speech check caches its runtime on demand for later offline use', async ({
   await page.goto('/')
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
   expect(speechRequests).toEqual([])
-  await page.getByRole('button', { name: en.ui.settings }).click()
+  await openSettings(page)
   await page.getByRole('link', { name: en.ui.speechCheck }).click()
   await expect(page.getByRole('heading', { name: en.ui.speechCheck })).toBeVisible()
   await expect(page.getByText(en.ui.microphoneOn)).toHaveCount(0)

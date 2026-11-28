@@ -221,3 +221,117 @@ Stage 5 evidence is stored under `docs/evidence/img/`. The table links to the ne
 - **Detector.** Devanagari and Telugu rules compare phonetic keys that fold similar consonants, vowel lengths and diacritics. The matcher permits a moved boundary within a cue and highlights the matching span of the original words. The reviewer’s Hindi transcript arrived as question marks, so the local regression tests use separately written Indic variants. The exact fixture and the corresponding phone verdict await the original Devanagari. [Indic matcher](../../src/detect/indic-matching.ts) · [Regression tests](../../tests/indic-matching.test.ts)
 - **Before and after.** The synthesized Hindi parcel and case variant went from 11 (Safe) to 100 (Scam likely), with parcel and legal-threat reasons. The synthesized Telugu parcel variant went from 11 (Safe) to 86 (Scam likely). The synthesized Hindi and Telugu genuine variants stayed Safe at 8 and 9. In the paired CPU replay, `hi-parcel.mp3` stayed at 84 with the parcel reason, `te-otp.mp3` stayed Safe at 10, and `hi-family.mp3` and `te-courier.mp3` stayed Safe at 9 each. [Replay table](audio-eval.md#stage-6c-live-batch-replay)
 - **Verification.** TypeScript, ESLint and all 314 in-process Vitest tests passed. The unchanged held-out set yielded 65 of 65 scams caught and zero false positives with both scoring modes. The unminified test-mode build precached 19 entries totaling 1,869,533 bytes. Playwright listed 84 browser cases and two production checks. The standard build, Vitest startup and Playwright execution hit `spawn EPERM`. A direct Chromium attempt also encountered sandbox access errors. GPT-6 used `AGENTS.md`, the CallGuard rule skill and workspace tooling. Browser reruns, the exact Hindi regression and new screenshot evidence remain pending.
+
+## Stage 7 message detection and mobile layout
+
+GPT-6 used `AGENTS.md`, the `callguard-rule` skill, workspace edits, in-process Vitest and Playwright over Chromium’s DevTools connection. Stage 7 covers account restrictions with verification demands, deceptive links, failed deliveries, prize claims and emergency money requests in English, Hindi and Telugu, including romanised Hindi and Telugu. Try it yourself now uses the live scoring engine and classifier. The checker adds an expanding editor, Paste and Clear buttons, example chips, a verdict banner and linked highlights. The mobile header puts How to use, Read aloud and Settings inside a focus-trapped menu.
+
+### Owner messages
+
+| Message | Before | After | Rules after the change |
+| --- | ---: | ---: | --- |
+| Bank account restriction | 38 | 100 | `account-restriction`, `time-pressure`, `link-request` |
+| India Post failed delivery | 9 | 100 | `failed-delivery-request`, `link-request` |
+| Electricity disconnection | 80 | 100 | `service-shutoff`, `time-pressure`, `link-request` |
+| Lucky-draw cash prize | 14 | 100 | `prize-claim-request`, `link-request` |
+| Emergency UPI transfer | 37 | 100 | `emergency-transfer`, `time-pressure` |
+
+The owner’s live OnePlus run missed `hi-sim.mp3`. Its exact Devanagari transcript now scores 100 with `service-shutoff`, `link-request` and `time-pressure`. It also reaches Scam likely when the victim’s turns are removed. The bundled `hi-electric` dialogue stays Safe and `hi-parcel` still triggers the illegal-parcel rule. These are transcript checks. [Owner message fixtures](../../tests/fixtures/stage7-messages.json) · [OnePlus regression](../../tests/rules.test.ts)
+
+### Held-out evaluation at the red threshold of 70
+
+Each JSONL file gained 25 scam and 25 genuine rows. The genuine rows use the existing `synthetic-safe` source label. Test wording differs from the training wording. The original 130 test rows all kept their correct red-alert classification. The table scores the same expanded test set with the old and new detectors. Counts can overlap because one script can cover more than one category.
+
+| Category | Scam alerts before | Scam alerts after | False alerts before | False alerts after |
+| --- | ---: | ---: | ---: | ---: |
+| Overall | 72/90 (80.0%) | 90/90 (100.0%) | 1/90 (1.1%) | 0/90 (0.0%) |
+| Credentials | 12/12 | 12/12 | 1/19 | 0/19 |
+| Impersonation | 15/15 | 15/15 | 0/9 | 0/9 |
+| Threats | 15/19 | 19/19 | 0/6 | 0/6 |
+| Isolation | 11/11 | 11/11 | 0/10 | 0/10 |
+| Urgency | 13/22 | 22/22 | 0/4 | 0/4 |
+| Remote access and links | 19/32 | 32/32 | 0/7 | 0/7 |
+| Money transfer | 8/13 | 13/13 | 0/8 | 0/8 |
+| Parcel | 7/12 | 12/12 | 0/16 | 0/16 |
+| Service disruption | 15/19 | 19/19 | 0/13 | 0/13 |
+| Advance fee and prize claims | 10/14 | 14/14 | 0/10 | 0/10 |
+
+Rules-only and rules-plus-model matched in every row of the table. Every red alert had a rule reason. Five of the 126 training scams stayed at Be careful. All five were existing legal-threat variants. [Evaluation test](../../tests/eval.test.ts) · [Classifier results](../../training/README.md)
+
+### Stage 7 screenshots
+
+| View | Capture |
+| --- | --- |
+| Mobile hero at 412 × 915 | [English](img/stage-7-hero-en-mobile-chromium.png) · [Hindi](img/stage-7-hero-hi-mobile-chromium.png) · [Telugu](img/stage-7-hero-te-mobile-chromium.png) |
+| Try it yourself with a parcel-link warning | [Mobile](img/stage-7-try-it-en-mobile-chromium.png) · [Desktop](img/stage-7-try-it-en-chromium.png) |
+
+Sharp compressed the five captures to 128-colour PNGs at up to 1,000 pixels wide. The hero captures use the still illustration. The Playwright screenshot cases can regenerate them with `npm run screenshots -- --grep "Stage 7"`. [Screenshot cases](../../tests/e2e/landing.screenshots.ts)
+
+### Stage 7 verification
+
+- TypeScript and ESLint passed. The in-process Vitest run passed all 361 tests across 18 files, including the 90% recall and 10% FPR gates. The default Vitest configuration was blocked by esbuild’s `spawn EPERM` error.
+- Python 3.13.2 and the pinned training dependencies passed both vocabulary tests. Two trainer runs produced byte-identical weights and parity fixtures. `training/check_exports.py` verified the second export.
+- Direct Chromium verified both specified viewports in all three languages, the five typed owner messages, the genuine parcel result, clipboard and resize behaviour, focus return and Escape, light and dark axe checks, and the mock live guard’s red alert. The standard Playwright runner discovered 90 cases. The sandbox returned `spawn EPERM` when it launched its web server, so the full runner and a fresh OnePlus microphone test still need external verification.
+
+### Stage 7 review follow-up
+
+The reviewer ran the previous Stage 7 revision outside the sandbox. Lint, typecheck, all 361 Vitest tests and the build passed. The precache was 1,177.39 KiB. Playwright reported 81 passed and nine skipped. The reviewer confirmed the Try-it layout and one-row mobile header shown in the screenshots above.
+
+On the OnePlus, Chrome 158 initially returned no speech synthesis voices and later reported 92 local voices. Many tags used underscores, including `hi_IN` and `hi_IN_#Latn`. The red warning, landing reader and guide now share a local voice picker. It normalises Android and BCP-47 tags, prefers the requested language with region India and responds to `voiceschanged`. The read-aloud controls wait up to two seconds before displaying the missing-voice message. The warning stays subscribed while the alert is active. [Voice picker tests](../../tests/local-voices.test.ts)
+
+GPT-6 used `AGENTS.md`, the `callguard-rule` skill, workspace tools, in-process Vitest, Chromium and the pinned Python trainer. The changes add vocabulary and contextual rule checks for restricted netbanking, upfront job fees and emergency payments across all five language and script forms. Noisy Indic matching allows one akshara edit from three aksharas and two from six, including split or joined tokens. Stronger matches win when highlighting overlapping words. The SIM rule looks for mobile account details, an imminent cutoff and a request to open a caller-provided resource for verification. [Detector regression fixtures](../../tests/fixtures/stage7-review-messages.json) · [Two OnePlus transcripts](../../tests/fixtures/stage7-phone-hindi.json)
+
+| Reviewer case | Previous Stage 7 | Follow-up | Follow-up reasons |
+| --- | ---: | ---: | --- |
+| Blocked netbanking with PAN update | 38 | 100 | Account restriction, link |
+| Work-from-home registration fee | 10 | 86 | Upfront fee |
+| Hospital emergency with a new payment number | 11 | 100 | Emergency transfer, secrecy |
+| OnePlus Hindi SIM replay 1, exact transcript | 100 | 81 | Service shutoff, link |
+| OnePlus Hindi SIM replay 2, exact transcript | 9 | 79 | Service shutoff, link |
+
+Both OnePlus transcripts reach red with the listener’s turns removed. Five synthetic scenarios reconstructed from the reviewer’s passing scam descriptions also reached red, and all eleven reconstructed genuine scenarios stayed below 30.
+
+| Held-out set or rule family | Scam alerts before | Scam alerts after | False alerts before | False alerts after |
+| --- | ---: | ---: | ---: | ---: |
+| Primary set | 90/90 | 90/90 | 0/90 | 0/90 |
+| Paraphrase challenge | 1/30 | 30/30 | 0/30 | 0/30 |
+| Restricted banking | 0/10 | 10/10 | 0/10 | 0/10 |
+| Upfront job fees | 0/10 | 10/10 | 0/10 | 0/10 |
+| Emergency transfer | 1/10 | 10/10 | 0/10 | 0/10 |
+
+The primary test file was kept byte-for-byte as reviewed. Thirty new training rows and sixty separately written paraphrases cover the three rule families. The evaluation reports each held-out set separately and enforces at least 90% recall and at most 10% false positives on each. Rules only and rules plus model both reached 100% recall and 0% false positives on both sets. Each set had one genuine scenario rated Be careful. [Paraphrase dataset](../../data/paraphrase.jsonl) · [Evaluation test](../../tests/eval.test.ts)
+
+- TypeScript, ESLint and 396 tests across 19 files passed locally. The in-process test build precached 19 entries and measured 1,849.20 KiB. The standard Vitest and Playwright commands hit `spawn EPERM`.
+- Python 3.13.2 with the CI requirements passed both vocabulary tests. `training/check_exports.py` passed, and the model and parity fixtures were byte-identical on regeneration.
+- Direct Chromium checked late Android-style voices for the mobile landing and picture guide. The warning’s late voice playback was exercised with a unit-test synthesis mock. Audible output on the OnePlus awaits a device retest.
+- The paired replay covered all eight bundled Hindi and Telugu clips with Whisper Small using 12-second clip windows and live batching. Both detectors caught two of four scams in clip mode and one of four in live mode. All four genuine clips stayed Safe in both modes. [Audio replay scores](audio-eval.md#stage-7-hindi-and-telugu-replay)
+
+### Stage 7 final review
+
+The reviewer confirmed that lint, typecheck, 396 Vitest tests and the production build passed on the previous revision. The production precache measured 1,185.60 KiB. The OnePlus picture guide played English India, Hindi India and Telugu India voices, with start and end events for each. The two Playwright guide failures used a synthesis engine with ready voices and no event methods. The picker now uses an immediate voice when available and polls for late voices on engines without event listeners. The original Playwright test exercises the immediate path. Unit tests also exercise late arrival and cancellation. [Guide test](../../tests/e2e/guide.spec.ts) · [Voice tests](../../tests/local-voices.test.ts)
+
+GPT-6 used `AGENTS.md`, the `callguard-rule` skill, workspace tools, Vitest, Chromium and the pinned Python trainer. The rules now recognize wallet-loss requests to a third party’s payment account, secrecy directed at relatives or a bank, holding a parcel for a clearance charge, fees to withdraw task earnings, and registration fees phrased as a purpose and an amount. The parcel rule accepts an illicit shipment linked by identity, and a directed legal threat can supply the context for a demand to stay on video. The multilingual tests check a hit and a near miss for each rule’s documented tactics across English, romanised Hindi, Devanagari Hindi, romanised Telugu and Telugu script. Both existing OnePlus transcript fixtures still pass. [Cue tests](../../tests/fixtures/documented-cues.ts) · [Reviewer message fixtures](../../tests/fixtures/stage7-final-review.json)
+
+| Reviewer case | Before | After | Reasons after |
+| --- | ---: | ---: | --- |
+| Wallet loss and a friend’s UPI | 10 | 100 | Emergency transfer, secrecy |
+| Held gift parcel and clearance charge | 38 | 100 | Impersonation, legal threat, upfront fee |
+| Pay to withdraw task earnings | 14 | 90 | Upfront fee |
+| Hindi part-time registration fee | 12 | 88 | Upfront fee |
+| Telugu illicit parcel, case and video demand | 12 | 100 | Illegal parcel, legal threat, video control |
+
+All five passing scam scenarios from the final review stayed Scam likely. All ten genuine scenarios stayed Safe. The held-out results below compare both detectors on the same expanded corpora. Fifty new paraphrase rows contain one scam and one genuine scenario per language form for each of the five new cue families. The classifier trained on a separate set of 332 scripts. Both rules-only and combined scoring reached 100% recall and 0% false positives on each held-out set.
+
+| Held-out set or added family | Scam alerts before | Scam alerts after | False alerts before | False alerts after |
+| --- | ---: | ---: | ---: | ---: |
+| Primary set | 90/90 | 90/90 | 0/90 | 0/90 |
+| Expanded paraphrase challenge | 31/55 | 55/55 | 0/55 | 0/55 |
+| Third-party payment | 0/5 | 5/5 | 0/5 | 0/5 |
+| Customs clearance | 0/5 | 5/5 | 0/5 | 0/5 |
+| Task earnings withdrawal | 0/5 | 5/5 | 0/5 | 0/5 |
+| Secrecy with relatives or a bank | 0/5 | 5/5 | 0/5 | 0/5 |
+| Illicit parcel, case and video demand | 1/5 | 5/5 | 0/5 | 0/5 |
+
+- TypeScript, ESLint, `git diff --check` and all 602 in-process Vitest tests across 19 files passed. The unminified sandbox test build precached 19 entries at 1,859.40 KiB.
+- The normal Playwright launcher hit `spawn EPERM`. Running the unchanged guide test body via direct Chromium passed with both the Desktop Chrome and Pixel 7 profiles.
+- The pinned Python trainer passed both vocabulary tests. The regenerated weights and parity fixture matched byte for byte and passed `training/check_exports.py`.

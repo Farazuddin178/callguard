@@ -1,11 +1,11 @@
-import { BookOpen, Gear as SettingsIcon, Headphones } from '@phosphor-icons/react'
-import { lazy, Suspense, useRef, useState } from 'react'
+import { BookOpen, Gear as SettingsIcon, Headphones, List } from '@phosphor-icons/react'
+import { lazy, Suspense, useEffect, useRef, useState, type RefObject } from 'react'
 import { getCopy, type Copy } from '../i18n'
 import { normalizeFamilyNumber, type Settings } from '../settings'
 import { whisperModelFor } from '../speech/whisper-model'
 import { LandingDetails, LandingFooter } from './landing-details'
 import { LandingHero } from './landing-hero'
-import { CallStory, PageReader } from './landing-guide'
+import { CallStory, usePageReader } from './landing-guide'
 import { GuardPrompt } from './phone'
 import { LanguagePicker, TopBar } from './guard-ui'
 import { SampleWaveform } from './sample-waveform'
@@ -26,6 +26,56 @@ type HomeProps = {
 
 const ScamGame = lazy(() => import('./scam-game'))
 
+function HomeTopBar({ copy, settings, update, page, openSettings }: Pick<HomeProps, 'copy' | 'settings' | 'update'> & {
+  page: RefObject<HTMLElement | null>; openSettings: () => void
+}) {
+  const menu = useRef<HTMLDialogElement>(null)
+  const reader = usePageReader({ copy, language: settings.language, page })
+
+  useEffect(() => {
+    const narrow = matchMedia('(max-width: 36rem)')
+    function closeOnDesktop() {
+      if (!narrow.matches) menu.current?.close()
+    }
+    narrow.addEventListener('change', closeOnDesktop)
+    return () => narrow.removeEventListener('change', closeOnDesktop)
+  }, [])
+
+  return <>
+    <TopBar copy={copy} microphone={false} navigation compactNavigation tools={<>
+      <div className="topbar-language">
+        <LanguagePicker copy={copy} language={settings.language} change={language => update({ language })} compact />
+      </div>
+      <div className="topbar-desktop-tools">
+        {reader}
+        <Button variant="ghost" onClick={openSettings}><SettingsIcon aria-hidden="true" />{copy.settings}</Button>
+      </div>
+      <Button className="mobile-menu-trigger" variant="outline" aria-haspopup="dialog" aria-controls="mobile-menu"
+        onClick={() => menu.current?.showModal()}><List aria-hidden="true" />{copy.menu}</Button>
+    </>} />
+    <dialog ref={menu} id="mobile-menu" className="sheet mobile-menu" aria-labelledby="mobile-menu-title"
+      onKeyDown={event => {
+        if (event.key !== 'Tab') return
+        const controls = event.currentTarget.querySelectorAll<HTMLElement>('a[href], button')
+        const first = controls[0]
+        const last = controls[controls.length - 1]
+        if (event.shiftKey ? document.activeElement !== first : document.activeElement !== last) return
+        event.preventDefault()
+        const target = event.shiftKey ? last : first
+        target?.focus()
+      }}>
+      <h2 id="mobile-menu-title">{copy.menu}</h2>
+      <Button asChild variant="ghost"><a href="#/guide" onClick={() => menu.current?.close()}><BookOpen aria-hidden="true" />{copy.guide.title}</a></Button>
+      {reader}
+      <Button variant="ghost" onClick={() => {
+        menu.current?.close()
+        openSettings()
+      }}><SettingsIcon aria-hidden="true" />{copy.settings}</Button>
+      <form method="dialog"><Button className="w-full" type="submit" variant="outline">{copy.close}</Button></form>
+    </dialog>
+  </>
+}
+
 export function Home({ copy, settings, update, start, mockSpeech, practiceRoute, notice, hasError }: HomeProps) {
   const [panel, setPanel] = useState<'guard' | 'settings' | 'privacy' | null>(null)
   const model = whisperModelFor(settings.language)
@@ -39,13 +89,7 @@ export function Home({ copy, settings, update, start, mockSpeech, practiceRoute,
 
   return (
     <>
-      <TopBar copy={copy} microphone={false} navigation tools={<>
-        <div className="topbar-language">
-          <LanguagePicker copy={copy} language={settings.language} change={language => update({ language })} compact />
-        </div>
-        <PageReader key={settings.language} copy={copy} language={settings.language} page={page} />
-        <Button variant="ghost" onClick={() => setPanel('settings')}><SettingsIcon aria-hidden="true" />{copy.settings}</Button>
-      </>} />
+      <HomeTopBar key={settings.language} copy={copy} settings={settings} update={update} page={page} openSettings={() => setPanel('settings')} />
       <main ref={page} className="landing-main">
         <LandingHero key={settings.language} copy={copy} language={settings.language} start={() => setPanel('guard')}
           practiceRoute={practiceRoute} notice={notice} hasError={hasError} />

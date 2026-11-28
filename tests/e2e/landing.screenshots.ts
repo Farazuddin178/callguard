@@ -42,6 +42,14 @@ async function prepareHeroCapture(page: Page) {
 }
 
 for (const [lang, { ui }] of Object.entries({ en, hi, te } as const)) {
+  test(`capture the Stage 7 ${lang} mobile hero`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile-chromium', 'Mobile header evidence')
+    await openLanding(page, lang)
+    await prepareHeroCapture(page)
+    await expect(page.getByRole('button', { name: ui.menu })).toBeInViewport({ ratio: 1 })
+    await saveScreenshot(page, `stage-7-hero-${lang}-mobile-chromium.png`, false)
+  })
+
   test(`capture the ${lang} full landing`, async ({ page }, info) => {
     // Full-page captures use the still field. The viewport tests exercise the live renderer.
     await page.addInitScript(() => {
@@ -86,6 +94,17 @@ for (const [lang, { ui }] of Object.entries({ en, hi, te } as const)) {
     await saveScreenshot(page, `stage-5-review-clip-${lang}-${info.project.name}.png`)
   })
 }
+
+test('capture the Stage 7 Try-it checker', async ({ page }, info) => {
+  test.skip(info.project.name === 'chromium-1440', 'Capture one desktop size')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await openLanding(page, 'en')
+  const { ui } = en
+  const checker = page.getByRole('region', { name: ui.tryIt.title })
+  await checker.getByRole('button', { name: 'Parcel link', exact: true }).click()
+  await expect(checker.getByRole('heading', { name: ui['scam-likely'] })).toBeVisible()
+  await saveScreenshot(page, `stage-7-try-it-en-${info.project.name}.png`, false, checker)
+})
 
 test('capture the speaker and warning pictures in the guide', async ({ page }, info) => {
   await page.goto('/#/guide')

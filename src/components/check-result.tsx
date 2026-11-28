@@ -7,21 +7,20 @@ import { RiskDial } from './guard-ui'
 
 const verdictIcons = { safe: ShieldCheck, careful: CircleAlert, 'scam-likely': ShieldAlert }
 
-export function CheckResult({ copy, language, text, risk, verdict, variant = 'text' }: {
-  copy: Copy; language: SpeechLanguage; text: string; risk: RiskResult; verdict?: string; variant?: 'text' | 'clip'
+export function CheckResult({ copy, language, text, risk, verdict }: {
+  copy: Copy; language: SpeechLanguage; text: string; risk: RiskResult; verdict?: string
 }) {
   const id = useId()
   const scroller = useRef<HTMLDivElement>(null)
   const followsLatest = useRef(true)
-  const clip = variant === 'clip'
   const Icon = verdictIcons[risk.level]
   useEffect(() => {
     const panel = scroller.current
     if (panel && followsLatest.current) panel.scrollTop = panel.scrollHeight
   }, [text])
 
-  const verdictCard = verdict && <section className={clip ? 'surface risk-card' : 'risk-card'} data-level={risk.level}>
-    {clip && <span className="clip-verdict-icon"><Icon aria-hidden="true" /></span>}
+  const verdictCard = verdict && <section className="surface risk-card" data-level={risk.level}>
+    <span className="clip-verdict-icon"><Icon aria-hidden="true" /></span>
     <h3>{copy.risk}</h3>
     <RiskDial score={risk.score} />
     <p className="check-verdict" role="status">{verdict} · {risk.score}/100</p>
@@ -29,21 +28,20 @@ export function CheckResult({ copy, language, text, risk, verdict, variant = 'te
   const words = <HighlightedWords text={text} risk={risk} id={id} />
 
   return (
-    <div className={clip ? 'check-results clip-results' : 'check-results'}>
-      {!clip && verdictCard}
-      <section className={clip ? 'surface check-words' : 'check-words'}>
+    <div className="check-results clip-results">
+      <section className="surface check-words">
         <h3 id={`${id}-words`}>{copy.heard}</h3>
-        {clip ? <div ref={scroller} className="clip-transcript" role="region" aria-labelledby={`${id}-words`} tabIndex={0}
+        <div ref={scroller} className="clip-transcript" role="region" aria-labelledby={`${id}-words`} tabIndex={0}
           onScroll={event => {
             const panel = event.currentTarget
             followsLatest.current = panel.scrollHeight - panel.clientHeight - panel.scrollTop < 32
-          }}>{text ? words : <p>{copy.clip.waitingWords}</p>}</div> : words}
+          }}>{text ? words : <p>{copy.clip.waitingWords}</p>}</div>
         {risk.rules.length > 0 && <div className="reasons">
           <h3>{copy.reasons}</h3>
           <ul>{risk.rules.map(rule => <li id={`${id}-${rule.id}`} tabIndex={-1} key={rule.id}>{getRuleExplanation(rule.id, language)}</li>)}</ul>
         </div>}
       </section>
-      {clip && verdictCard}
+      {verdictCard}
     </div>
   )
 }

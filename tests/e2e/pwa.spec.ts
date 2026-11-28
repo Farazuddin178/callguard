@@ -39,7 +39,9 @@ test('the app shell loads offline after the service worker activates', async ({ 
   expect(await page.evaluate(() => crossOriginIsolated)).toBe(true)
   await expect(page).toHaveTitle('CallGuard')
   await expect(page.getByRole('button', { name: en.ui.practice.realCall })).toBeVisible()
-  await page.getByRole('link', { name: en.ui.guide.title }).first().click()
+  const menu = page.getByRole('button', { name: en.ui.menu })
+  if (await menu.isVisible()) await menu.click()
+  await page.getByRole('link', { name: en.ui.guide.title, exact: true }).first().click()
   await expect(page.getByRole('heading', { name: en.ui.guide.steps[0] })).toBeVisible()
 })
 

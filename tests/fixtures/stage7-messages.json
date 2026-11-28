@@ -1,0 +1,27 @@
+[
+  {
+    "id": "bank-restriction",
+    "text": "URGENT: Your bank account access has been temporarily restricted due to unusual login activity. Verify your identity within 24 hours to avoid permanent suspension: http://verify-account-example.com",
+    "reasons": ["account-restriction", "link-request"]
+  },
+  {
+    "id": "failed-delivery",
+    "text": "India Post: Your package (ID: IN9823412) could not be delivered due to an incomplete address. Update your delivery details here to reschedule: http://track-parcel-example.org",
+    "reasons": ["failed-delivery-request", "link-request"]
+  },
+  {
+    "id": "electricity-disconnection",
+    "text": "Dear Customer, your electricity connection will be disconnected tonight at 9:30 PM because your previous month's bill update is pending. Immediately contact our officer at +91-0000000000 or update KYC at http://bill-update-example.net",
+    "reasons": ["service-shutoff", "time-pressure", "link-request"]
+  },
+  {
+    "id": "cash-prize",
+    "text": "Congratulations! Your mobile number has won a cash reward of Rs. 25,00,000 in the annual lucky draw. To claim your prize, reply with your full name, age, and bank account details, or visit http://claim-prize-example.com",
+    "reasons": ["prize-claim-request", "link-request"]
+  },
+  {
+    "id": "emergency-transfer",
+    "text": "Hey, I'm stuck in an emergency and my UPI isn't working right now. Can you urgently transfer Rs. 15,000 to this number? I'll pay you back by tonight.",
+    "reasons": ["emergency-transfer", "time-pressure"]
+  }
+]

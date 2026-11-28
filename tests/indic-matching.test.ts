@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
-import { indicComparisonKey, indicPhoneticKey, normalizeIndicToken, tolerantIndicWord } from '../src/detect/indic-matching'
+import { indicPhoneticKey, indicSoundWord, matchIndicPattern, normalizeIndicToken } from '../src/detect/indic-matching'
 import { predictScamProbability } from '../src/detect/model'
 import { detectRules } from '../src/detect/rules'
 import { scoreTranscript } from '../src/detect/score'
@@ -10,15 +10,31 @@ it('normalizes nasal spellings, vowel length and final halant on comparison keys
   expect(normalizeIndicToken('नम्बर')).toBe('नंबर')
   expect(normalizeIndicToken('साँस')).toBe('सांस')
   expect(normalizeIndicToken('सिम्')).toBe('सिम')
-  expect(indicComparisonKey('गूंजती')).toBe('गुंजति')
 })
 
-it('tolerates one edit in long Indic words without accepting short or cross-script words', () => {
-  expect(tolerantIndicWord('बरामद', 'बरामत')).toBe(true)
-  expect(tolerantIndicWord('పదార్థ*', 'పదార్ధాలు')).toBe(true)
-  expect(tolerantIndicWord('बरामद', 'बरानत')).toBe(false)
-  expect(tolerantIndicWord('ड्रग', 'दरग')).toBe(false)
-  expect(tolerantIndicWord('बरामद', 'పదార్థ')).toBe(false)
+function match(pattern: string[], heard: string[]) {
+  return matchIndicPattern(pattern, pattern.map(word => indicSoundWord(word.replace(/\*$/u, ''))),
+    heard, heard.map(indicSoundWord), 0, true)
+}
+
+it('permits edits by akshara count after folding and protects short words', () => {
+  expect(match(['बरामद'], ['बरानत'])).toBe(1)
+  expect(match(['बरामद'], ['नरानत'])).toBeUndefined()
+  expect(match(['అపరాధం'], ['అపరాశం'])).toBe(1)
+  expect(match(['పదార్థ*'], ['పదార్ధాలు'])).toBe(1)
+  expect(match(['असाधारणतया'], ['अनाधारणमया'])).toBe(1)
+  expect(match(['పునఃపరిశీలన'], ['మునఃపరిసీలన'])).toBe(1)
+  expect(match(['असाधारणतया'], ['अनाधालणमया'])).toBeUndefined()
+  expect(match(['सिम'], ['सिंप'])).toBeUndefined()
+  expect(match(['డబ్బు'], ['చబ్బు'])).toBeUndefined()
+  expect(match(['ఎంపిన్*'], ['పిన్'])).toBeUndefined()
+  expect(match(['बरामद'], ['పదార్థ'])).toBeUndefined()
+})
+
+it('allows an edit on a joined boundary in either direction', () => {
+  expect(match(['सत्यापन'], ['सत्या', 'पर'])).toBe(2)
+  expect(match(['कर', 'दिया', 'जाएगा'], ['कदीया', 'जाएगा'])).toBe(2)
+  expect(match(['ధృవీకరణ'], ['ధృవీ', 'కలణ'])).toBe(2)
 })
 
 it('folds consonants, vowel length and diacritics within each script', () => {
@@ -57,6 +73,10 @@ it.each([
   'आपकेनाम का पार सल गेट पर है। खबरों में ठ्रक्स परामत हुए हैं।',
   'आपकेनाम का पार सल आया है। उसमें नशीले पदार्थ नहीं मिले।',
   'మీ పేరుతో పార్ సెలు గేటు దగ్గర ఉంది. మద్ధుపథార్ధాల గురించి వార్తల్లో విన్నాను.',
+  'पिता जी मेस पर भीज्ली कबिल रखा है। रविबार को रसीद देख कर भर देंगे।',
+  'मेरे मुबायल की जानकारे वहाँ लिखी है। आज दुकान जाकर ठीक कर दूँगा।',
+  'మీ పార్ సెలు రేపు డెలివరీ అవుతుంధి. మీరు ఏమీ చేయనవసరం లేధు.',
+  'బ్యాంక్ పాసు పుస్తకం రెడీగా ఉంధి. గుర్తింపు పత్రమ్ తీసుకుని శాఖకు రండి.',
 ])('keeps a genuine call with phonetic variants Safe in %s', text => {
   expect(scoreTranscript(text, predictScamProbability(text)).level).toBe('safe')
 })

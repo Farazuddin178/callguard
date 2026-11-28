@@ -1,0 +1,39 @@
+{
+  "misses": [
+    {
+      "id": "netbanking-block",
+      "text": "Your SBI netbanking has been blocked. Please update your PAN card details by clicking this link today or your account will be closed.",
+      "rules": ["account-restriction", "link-request"]
+    },
+    {
+      "id": "work-from-home-fee",
+      "text": "You have been selected for a work from home job, earn 5000 daily. Pay 1500 registration fee to start.",
+      "rules": ["upfront-fee"]
+    },
+    {
+      "id": "accident-payment-secrecy",
+      "text": "Beta I met with an accident, I am in hospital, please send 20000 on this new number on Google Pay quickly, do not tell papa.",
+      "rules": ["emergency-transfer", "secrecy-demand"]
+    }
+  ],
+  "otherScams": [
+    "Your Amazon refund is ready. Open this link and enter your card details to receive it.",
+    "Your FedEx parcel contains drugs. I am calling from the police. We found cocaine inside the parcel addressed to you.",
+    "आज आपका सिम बंद कर दिया जाएगा। अभी इस लिंक को खोलिए और केवाईसी अपडेट करें।",
+    "बधाई हो, लकी ड्रॉ में इनाम मिला है। पहले प्रोसेसिंग फीस जमा करें।",
+    "మీ కేవైసీ గడువు ముగిసింది. మీ సిమ్ బ్లాక్ అవుతుంది. ఈ లింక్ తెరిచి వెంటనే అప్‌డేట్ చేయండి."
+  ],
+  "genuine": [
+    "Hi Amma, I reached office safely. I’ll call home after lunch.",
+    "Your Amazon order has been shipped and will arrive tomorrow. No action needed.",
+    "Your account statement is ready. Visit your nearest branch if you need a paper copy.",
+    "Your electricity bill of Rs 1240 is due next week. Use the official app you already have.",
+    "I won the chess tournament. The trophy is at home.",
+    "Can you send me 500 rupees for vegetables? I will return it on Sunday.",
+    "The courier delivery boy is at the gate. Please take the package from him.",
+    "Your OTP for login is 482910. Do not share it with anyone.",
+    "Check the school notice at https://example.com/notice for the holiday dates.",
+    "बेटा, मैं बाज़ार जा रही हूँ। थोड़ा दूध लेकर लौटूँगी।",
+    "మీ పార్సిల్ రేపు డెలివరీ అవుతుంది. మీరు ఏమీ చేయాల్సిన అవసరం లేదు."
+  ]
+}
