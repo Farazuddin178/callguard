@@ -5,6 +5,7 @@ import type { GuardSession } from '../session/guard-session'
 import { isModelSize, type Settings } from '../settings'
 import { downloadSpeechRuntime } from '../speech/speech-assets'
 import type { ModelProgress } from '../speech/types'
+import { realTimeFactor } from '../speech/whisper-backend'
 import { LanguagePicker, Preparing } from './guard-ui'
 import { Button } from './ui/button'
 
@@ -22,6 +23,7 @@ export function SpeechCheck({ copy, settings, update, state, transcript, start, 
   const format = new Intl.NumberFormat(settings.language, { maximumFractionDigits: 2 })
   const seconds = (value: number) => copy.seconds.replace('{value}', format.format(value))
   const metrics = state.metrics
+  const pace = metrics && realTimeFactor(metrics)
 
   useEffect(() => {
     const download = new AbortController()
@@ -67,6 +69,10 @@ export function SpeechCheck({ copy, settings, update, state, transcript, start, 
         />}
         {metrics && <dl className="surface metrics">
           <div><dt>{copy.backend}</dt><dd>{copy[metrics.backend]}</dd></div>
+          {pace !== undefined && <div>
+            <dt>{copy.speechSpeed}</dt>
+            <dd>{(pace <= 1 ? copy.keepingUp : copy.fallingBehind).replace('{value}', format.format(pace))}</dd>
+          </div>}
           <div><dt>{copy.modelLoad}</dt><dd>{seconds(metrics.loadMs / 1000)}</dd></div>
           {metrics.audioSeconds !== undefined && <div>
             <dt>{copy.audioLength}</dt><dd>{seconds(metrics.audioSeconds)}</dd>

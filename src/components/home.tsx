@@ -2,6 +2,7 @@ import { BookOpen, Gear as SettingsIcon, Headphones } from '@phosphor-icons/reac
 import { lazy, Suspense, useRef, useState } from 'react'
 import { getCopy, type Copy } from '../i18n'
 import { normalizeFamilyNumber, type Settings } from '../settings'
+import { whisperModelFor } from '../speech/whisper-model'
 import { LandingDetails, LandingFooter } from './landing-details'
 import { LandingHero } from './landing-hero'
 import { CallStory, PageReader } from './landing-guide'
@@ -17,6 +18,7 @@ type HomeProps = {
   settings: Settings
   update: (patch: Partial<Settings>) => void
   start: () => void
+  mockSpeech: boolean
   practiceRoute: boolean
   notice?: string
   hasError: boolean
@@ -24,8 +26,14 @@ type HomeProps = {
 
 const ScamGame = lazy(() => import('./scam-game'))
 
-export function Home({ copy, settings, update, start, practiceRoute, notice, hasError }: HomeProps) {
+export function Home({ copy, settings, update, start, mockSpeech, practiceRoute, notice, hasError }: HomeProps) {
   const [panel, setPanel] = useState<'guard' | 'settings' | 'privacy' | null>(null)
+  const model = whisperModelFor(settings.language)
+  let downloadNotice: string | undefined
+  if (!mockSpeech && model.size === 'small') {
+    downloadNotice = model.modelId ? copy.clip.teluguDownload : copy.clip.largerDownload
+  }
+  const betaNotice = !mockSpeech && settings.language === 'te' ? copy.clip.teluguBeta : undefined
 
   const page = useRef<HTMLElement>(null)
 
@@ -81,7 +89,7 @@ export function Home({ copy, settings, update, start, practiceRoute, notice, has
           <h2 id="panel-title" tabIndex={panel === 'privacy' ? -1 : undefined}>
             {panel === 'guard' ? copy.practice.realCall : panel === 'settings' ? copy.settings : copy.privacy}
           </h2>
-          {panel === 'guard' ? <GuardPrompt copy={copy} start={() => {
+          {panel === 'guard' ? <GuardPrompt copy={copy} downloadNotice={downloadNotice} betaNotice={betaNotice} start={() => {
             setPanel(null)
             start()
           }} /> : panel === 'settings' ? (

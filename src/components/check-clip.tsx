@@ -6,7 +6,8 @@ import { isLanguage, type Settings } from '../settings'
 import { decodeVoiceClip, MAX_CLIP_BYTES } from '../speech/clip-audio'
 import { requestSampleAsset } from '../speech/speech-assets'
 import type { ModelProgress, SpeechLanguage } from '../speech/types'
-import { configuredTeluguModel, type WhisperLanguage } from '../speech/whisper-protocol'
+import { whisperModelFor } from '../speech/whisper-model'
+import type { WhisperLanguage } from '../speech/whisper-protocol'
 import { CheckResult } from './check-result'
 import { ClipSampleCard, type ClipSample } from './clip-sample-card'
 import { Preparing } from './guard-ui'
@@ -15,8 +16,6 @@ import { Button } from './ui/button'
 type ClipSource = File | ClipSample
 type Phase = 'idle' | 'opening' | 'loading' | 'writing' | 'done' | 'decodeError' | 'speechError' | 'noWords'
 const languages = ['en', 'hi', 'te'] as const
-const teluguModel = configuredTeluguModel(import.meta.env.VITE_TELUGU_WHISPER_MODEL_ID)
-const usesLargerModel = (language: WhisperLanguage) => language === 'hi' || language === 'te'
 
 export function CheckClip({ copy, settings }: { copy: Copy; settings: Settings }) {
   const c = copy.clip
@@ -34,8 +33,9 @@ export function CheckClip({ copy, settings }: { copy: Copy; settings: Settings }
   const input = useRef<HTMLInputElement>(null)
   const resultPanel = useRef<HTMLElement>(null)
   const busy = phase === 'opening' || phase === 'loading' || phase === 'writing'
-  const showLargerDownload = [language, sampleLanguage].some(lang => usesLargerModel(lang) && !(lang === 'te' && teluguModel))
-  const showTeluguDownload = teluguModel && (language === 'te' || sampleLanguage === 'te')
+  const models = [whisperModelFor(language), whisperModelFor(sampleLanguage)]
+  const showLargerDownload = models.some(({ size, modelId }) => size === 'small' && !modelId)
+  const showTeluguDownload = models.some(({ modelId }) => modelId)
   const risk = text || phase === 'writing' ? scoreClip(text) : undefined
   const verdict = risk?.level === 'safe' ? c.genuine : risk ? copy[risk.level] : undefined
 
@@ -102,8 +102,7 @@ export function CheckClip({ copy, settings }: { copy: Copy; settings: Settings }
     resultPanel.current?.scrollIntoView({ block: 'nearest' })
     let decoded: Float32Array | undefined
     const sourceLanguage = source instanceof File ? language : source.lang
-    const modelSize = usesLargerModel(sourceLanguage) ? 'small' : 'base'
-    const modelId = sourceLanguage === 'te' ? teluguModel : undefined
+    const { size, modelId } = whisperModelFor(sourceLanguage)
     try {
       let bytes: ArrayBuffer
       if (source instanceof File) {
@@ -119,7 +118,7 @@ export function CheckClip({ copy, settings }: { copy: Copy; settings: Settings }
       const { transcribeClip } = await import('../speech/clip-whisper')
       signal.throwIfAborted()
       let heard = false
-      await transcribeClip(decoded, sourceLanguage, modelSize, signal, {
+      await transcribeClip(decoded, sourceLanguage, size, signal, {
         progress: setProgress,
         ready: () => setPhase('writing'),
         words: words => {

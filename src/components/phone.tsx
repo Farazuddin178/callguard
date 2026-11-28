@@ -81,11 +81,13 @@ export function GuardButton({ copy, start, label, hint }: {
   </Button>
 }
 
-export function GuardPrompt({ copy, start, picture }: {
-  copy: Copy; start?: () => void; picture?: boolean
+export function GuardPrompt({ copy, start, picture, downloadNotice, betaNotice }: {
+  copy: Copy; start?: () => void; picture?: boolean; downloadNotice?: string; betaNotice?: string
 }) {
   return <>
     {picture ? <strong>{copy.practice.realCall}</strong> : <p>{copy.speaker}</p>}
+    {downloadNotice && <p>{downloadNotice}</p>}
+    {betaNotice && <p>{betaNotice}</p>}
     <GuardButton copy={copy} start={start} hint={picture} />
   </>
 }

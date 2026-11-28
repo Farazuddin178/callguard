@@ -1,6 +1,7 @@
 import { clipChunks } from './clip-audio'
 import { prepareSpeechRuntime, wasmPaths, workerUrl } from './speech-assets'
 import type { ModelProgress, ModelSize } from './types'
+import { prefersWebGpu } from './whisper-backend'
 import type { WhisperLanguage, WhisperRequest, WhisperResponse } from './whisper-protocol'
 
 function exchange<T extends 'ready' | 'result'>(worker: Worker, request: WhisperRequest, expected: T,
@@ -50,43 +51,44 @@ export async function transcribeClip(samples: Float32Array, language: WhisperLan
   signal: AbortSignal, callbacks: { progress: (value: ModelProgress) => void; ready: () => void; words: (text: string) => void },
   modelId?: string,
 ) {
-  const { runtime, weights } = await prepareSpeechRuntime(size, signal, callbacks.progress, modelId)
-  const report = ({ loaded, total }: ModelProgress) => callbacks.progress({
-    loaded: runtime.loaded + loaded, total: runtime.total + total,
-  })
   let worker: Worker | undefined
-  async function load(preferGpu: boolean) {
-    signal.throwIfAborted()
-    worker?.terminate()
-    const next = new Worker(workerUrl, { type: 'module' })
-    worker = next
-    await exchange(next, { type: 'load', size, modelId, language, preferGpu, weights, wasmPaths }, 'ready', signal, report)
-    return next
-  }
   try {
-    let active: Worker
-    let preferGpu = 'gpu' in navigator
-    try {
-      active = await load(preferGpu)
-    } catch (error) {
-      if (!preferGpu || signal.aborted) throw error
-      preferGpu = false
-      active = await load(false)
+    const { runtime, weights } = await prepareSpeechRuntime(size, signal, callbacks.progress, modelId)
+    const report = ({ loaded, total }: ModelProgress) => callbacks.progress({
+      loaded: runtime.loaded + loaded, total: runtime.total + total,
+    })
+    let sessionLanguage = language
+    async function load(preferGpu: boolean) {
+      signal.throwIfAborted()
+      worker?.terminate()
+      const next = new Worker(workerUrl, { type: 'module' })
+      worker = next
+      const { metrics } = await exchange(next, {
+        type: 'load', size, modelId, language: sessionLanguage, preferGpu, weights, wasmPaths,
+      }, 'ready', signal, report)
+      return { worker: next, backend: metrics.backend }
     }
+    const preferGpu = prefersWebGpu()
+    let active = await load(preferGpu).catch(error => {
+      if (!preferGpu || signal.aborted) throw error
+      return load(false)
+    })
     callbacks.ready()
     for (const chunk of clipChunks(samples)) {
-      const send = () => exchange(active, { type: 'audio', samples: new Float32Array(chunk) }, 'result', signal, report)
-      let result
-      try {
-        result = await send()
-      } catch (error) {
-        if (!preferGpu || signal.aborted) throw error
-        preferGpu = false
+      signal.throwIfAborted()
+      const send = () => exchange(active.worker, { type: 'audio', samples: new Float32Array(chunk) }, 'result', signal, report)
+      let result = await send().catch(error => {
+        if (active.backend !== 'webgpu' || signal.aborted) throw error
+      })
+      if (!result || result.retryOnWasm) {
         active = await load(false)
         result = await send()
       }
       chunk.fill(0)
-      if (result.text) callbacks.words(result.text)
+      if (result.text) {
+        sessionLanguage = result.language
+        callbacks.words(result.text)
+      }
     }
   } finally {
     worker?.terminate()

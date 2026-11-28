@@ -1,5 +1,5 @@
 import { vocabulary, type Cue } from './vocabulary.ts'
-import { indicComparisonKey, normalizeIndicToken, tolerantIndicWord } from './indic-matching.ts'
+import { indicComparisonKey, indicPhoneticKey, matchIndicPattern, normalizeIndicToken, tolerantIndicWord } from './indic-matching.ts'
 
 export { patternLanguages, type PatternLanguage } from './vocabulary.ts'
 
@@ -19,10 +19,10 @@ type Clause = {
   wordCount: number
 }
 type Scope = { clause: Clause; previous?: Clause; next?: Clause; earlier?: Clause; afterComma: boolean }
-type Pattern = { cue: Cue; words: string[] }
+type Pattern = { cue: Cue; words: string[]; phonetic?: (string | undefined)[] }
 
-// Context and suppression cues stay exact. These positive cues still need their
-// existing clause, proximity and speech-act checks before a rule can fire.
+// Allow a general spelling edit only for positive cues. A cue match still
+// needs the existing clause, proximity and speech-act checks to fire a rule.
 const tolerantCues = new Set<Cue>([
   'credential', 'request', 'digitalArrest', 'legalAction', 'pressure', 'software',
   'install', 'activate', 'transfer', 'protected', 'parcel', 'find', 'contraband',
@@ -40,6 +40,7 @@ function words(text: string): string[] {
 // Index the shared vocabulary once. Each clause can contain cues from any script.
 const literal = new Map<string, Pattern[]>()
 const inflected = new Map<string, Pattern[]>()
+const phonetic = new Map<string, Pattern[]>()
 const tolerantLiteral = new Map<number, Pattern[]>()
 const tolerantStem: Pattern[] = []
 for (const cue of Object.keys(vocabulary) as Cue[]) {
@@ -51,9 +52,16 @@ for (const cue of Object.keys(vocabulary) as Cue[]) {
     const index = matchingStems ? inflected : literal
     const key = matchingStems ? first.charAt(0) : first
     const existing = index.get(key) ?? []
-    const rulePattern = { cue, words: pattern }
+    const phoneticKeys = pattern.map(word => indicPhoneticKey(word.replace(/\*$/u, '')))
+    const rulePattern = { cue, words: pattern, phonetic: phoneticKeys.some(Boolean) ? phoneticKeys : undefined }
     existing.push(rulePattern)
     index.set(key, existing)
+    const phoneticInitial = phoneticKeys[0]?.charAt(0)
+    if (phoneticInitial) {
+      const similar = phonetic.get(phoneticInitial) ?? []
+      similar.push(rulePattern)
+      phonetic.set(phoneticInitial, similar)
+    }
     const root = matchingStems ? first.slice(0, -1) : first
     if (!tolerantCues.has(cue) || !indicComparisonKey(root)) continue
     if (matchingStems) tolerantStem.push(rulePattern)
@@ -70,19 +78,24 @@ function scan(text: string, offset: number): Clause {
   const matches = Array.from(text.matchAll(/[\p{L}\p{M}\p{N}\p{Pc}]+/gu))
   // Comparison keys can change length. Evidence offsets use the original tokens.
   const tokens = matches.map(([word]) => normalizeIndicToken(word))
+  const keys = tokens.map(indicPhoneticKey)
   const offsets = matches.map(match => ({ start: offset + match.index, end: offset + match.index + match[0].length }))
   const cues = new Map<Cue, Span[]>()
   for (const [start, token] of tokens.entries()) {
     const patterns = new Set([...(literal.get(token) ?? []), ...(inflected.get(token.charAt(0)) ?? [])])
+    const phoneticInitial = keys[start]?.charAt(0)
+    if (phoneticInitial) {
+      for (const pattern of phonetic.get(phoneticInitial) ?? []) patterns.add(pattern)
+    }
     if (indicComparisonKey(token)) {
       for (const length of [token.length - 1, token.length, token.length + 1]) {
         for (const pattern of tolerantLiteral.get(length) ?? []) patterns.add(pattern)
       }
       for (const pattern of tolerantStem) patterns.add(pattern)
     }
-    for (const { cue, words } of patterns) {
+    for (const { cue, words, phonetic } of patterns) {
       let edits = 0
-      if (!words.every((word, offset) => {
+      const isWordMatch = words.every((word, offset) => {
         const heard = tokens[start + offset]
         if (heard === undefined) return false
         const exact = word.endsWith('*') ? heard.startsWith(word.slice(0, -1)) : heard === word
@@ -90,9 +103,11 @@ function scan(text: string, offset: number): Clause {
         if (edits || !tolerantCues.has(cue) || !tolerantIndicWord(word, heard)) return false
         edits++
         return true
-      })) continue
+      })
+      const end = isWordMatch ? start + words.length : phonetic && matchIndicPattern(words, phonetic, tokens, keys, start)
+      if (end === undefined) continue
       const spans = cues.get(cue) ?? []
-      spans.push({ start, end: start + words.length })
+      spans.push({ start, end })
       cues.set(cue, spans)
     }
   }

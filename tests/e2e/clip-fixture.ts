@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
 
-type Sample = { id: string; title: string; dialogue: string[] }
+type Sample = { id: string; lang: string; title: string; dialogue: string[] }
 const manifest = JSON.parse(readFileSync(new URL('../../public/samples/manifest.json', import.meta.url), 'utf8')) as Sample[]
 
 export async function mockClipWorker(page: Page, id: string) {
@@ -9,6 +9,7 @@ export async function mockClipWorker(page: Page, id: string) {
   if (!sample) throw new Error(`Missing clip fixture ${id}`)
   await page.route(/\/assets\/whisper\.worker-[\w-]+\.js$/, route => route.fulfill({
     contentType: 'text/javascript',
+    headers: { 'Cross-Origin-Embedder-Policy': 'credentialless' },
     body: `
       const dialogue = ${JSON.stringify(sample.dialogue)};
       let chunk = 0;
@@ -18,7 +19,7 @@ export async function mockClipWorker(page: Page, id: string) {
         else if (data.samples.length > 0) {
           const words = chunk === 0 ? dialogue[0] : chunk === 1 ? dialogue.slice(1).join(' ') : '';
           chunk++;
-          self.postMessage({ type: 'result', text: words, metrics });
+          self.postMessage({ type: 'result', text: words, language: ${JSON.stringify(sample.lang)}, retryOnWasm: false, metrics });
         }
       };
     `,

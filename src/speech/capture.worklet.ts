@@ -1,4 +1,5 @@
-import { AUDIO_CHUNK_SECONDS, AUDIO_SAMPLE_RATE, type CaptureMessage } from './whisper-protocol'
+import { CaptureBatch, FRAME_SAMPLES } from './capture-batch'
+import { AUDIO_SAMPLE_RATE, VOICE_RMS_THRESHOLD, type CaptureMessage } from './whisper-protocol'
 
 declare const sampleRate: number
 declare class AudioWorkletProcessor {
@@ -7,17 +8,29 @@ declare class AudioWorkletProcessor {
 declare function registerProcessor(name: string, processor: typeof AudioWorkletProcessor): void
 
 class CallAudio extends AudioWorkletProcessor {
-  private samples = new Float32Array(AUDIO_SAMPLE_RATE * AUDIO_CHUNK_SECONDS)
+  private readonly batch: CaptureBatch
+  private readonly samples: Float32Array<ArrayBuffer>
   private offset = 0
   private phase = 0
   private sum = 0
   private count = 0
   private energy = 0
   private frameSamples = 0
-  private voicedFrames = 0
-  private hasSpeech = false
+  private stopped = false
+
+  constructor(options?: AudioWorkletNodeOptions) {
+    super()
+    this.batch = new CaptureBatch(options?.processorOptions?.longBatches === true)
+    this.samples = new Float32Array(this.batch.maxSamples)
+    this.port.onmessage = () => {
+      this.samples.fill(0)
+      this.stopped = true
+      this.port.close()
+    }
+  }
 
   process(inputs: Float32Array[][]) {
+    if (this.stopped) return false
     const input = inputs[0]?.[0]
     if (!input) return true
     for (const sample of input) {
@@ -37,33 +50,22 @@ class CallAudio extends AudioWorkletProcessor {
     this.samples[this.offset++] = sample
     this.energy += sample * sample
     this.frameSamples++
+    if (this.frameSamples !== FRAME_SAMPLES) return
 
-    // Require sustained input across three 40 ms frames before reporting activity.
-    if (this.frameSamples === 640) {
-      const voiced = this.energy / this.frameSamples >= 0.008 ** 2
-      this.voicedFrames = voiced ? this.voicedFrames + 1 : 0
-      this.frameSamples = 0
-      this.energy = 0
-      if (this.voicedFrames === 3 || this.voicedFrames % 25 === 0 && voiced) {
-        this.hasSpeech = true
-        this.port.postMessage({ type: 'activity' } satisfies CaptureMessage)
-      }
-      if (this.voicedFrames >= 3) this.hasSpeech = true
+    const { activity, action } = this.batch.pushFrame(this.energy >= FRAME_SAMPLES * VOICE_RMS_THRESHOLD ** 2)
+    this.frameSamples = 0
+    this.energy = 0
+    if (activity) this.port.postMessage({ type: 'activity' } satisfies CaptureMessage)
+    if (!action) return
+    if (action === 'send') {
+      const samples = this.samples.slice(0, this.offset)
+      this.port.postMessage(
+        { type: 'audio', samples } satisfies CaptureMessage,
+        [samples.buffer],
+      )
     }
-
-    if (this.offset === this.samples.length) {
-      if (this.hasSpeech) {
-        this.port.postMessage(
-          { type: 'audio', samples: this.samples } satisfies CaptureMessage,
-          [this.samples.buffer],
-        )
-        this.samples = new Float32Array(AUDIO_SAMPLE_RATE * AUDIO_CHUNK_SECONDS)
-      } else {
-        this.samples.fill(0)
-      }
-      this.offset = 0
-      this.hasSpeech = false
-    }
+    this.samples.fill(0, 0, this.offset)
+    this.offset = 0
   }
 }
 

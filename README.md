@@ -45,7 +45,9 @@ flowchart LR
     end
 ```
 
-CallGuard has no processing server. The browser turns speech into words in four-second chunks. The rules check for tactics in the rolling text window, and a TF-IDF logistic regression model can add up to 20 points. Scores below 30 show **Safe**, 30–69 show **Be careful**, and 70 or more show **Scam likely**. The screen keeps the highest score and the rule reasons heard so far. Every red alert includes at least one rule reason. [Scoring](src/detect/score.ts) · [Classifier training and metrics](training/README.md)
+CallGuard has no processing server. English uses four-second listening windows. Hindi and Telugu send a batch after about eight seconds of voiced audio or after two seconds of silence following speech. The browser skips windows without sustained voice. If Whisper is busy, the next batch combines the waiting audio with up to half a second of overlap from the previous batch. The queue keeps the newest 24 seconds if the device falls that far behind. The rules check for tactics in the rolling text window, and a TF-IDF logistic regression model can add up to 20 points. Scores below 30 show **Safe**, 30–69 show **Be careful**, and 70 or more show **Scam likely**. The screen keeps the highest score and the rule reasons heard so far. Every red alert includes at least one rule reason. [Scoring](src/detect/score.ts) · [Classifier training and metrics](training/README.md)
+
+Phones use the device processor (WebAssembly) for live calls and clip checks. The site enables up to four processing threads in browsers that support cross-origin isolation. On desktop, CallGuard may use the graphics processor first. If a batch contains unexpected writing systems or takes more than three times its audio duration, CallGuard retries that audio on the device processor. Open **Settings → Speech check** to see the current speech engine and whether it is keeping up. The timings and audio clear when you stop. [Stage 6 real-device finding](docs/evidence/README.md#stage-6-android-live-listening)
 
 ## Privacy
 
@@ -62,7 +64,7 @@ The app shell can open offline after its first visit and service worker activati
 
 ## What it detects
 
-Thirteen rules cover ten categories across five language and script forms: English, Devanagari Hindi, romanised Hindi, Telugu script and romanised Telugu. The rules also check mixed-script calls.
+Thirteen rules cover ten categories across five language and script forms: English, Devanagari Hindi, romanised Hindi, Telugu script and romanised Telugu. The rules also check mixed-script calls. In Devanagari and Telugu, the matcher tolerates similar consonants, vowel lengths, diacritics and a misplaced word boundary inside a cue. Highlights use the original words.
 
 1. Requests for OTPs, UPI PINs, CVVs, card numbers or passwords.
 2. Impersonation of police, CBI, ED, customs, TRAI, courts or RBI.
@@ -92,7 +94,7 @@ The independent reviewer tested unseen paraphrases. The original detector caught
 
 ### Voice clip evaluation
 
-These CPU measurements use the twelve shipped synthetic clips and the app's default model for each selected language. **Telugu voice checks are in beta.** [Audio evaluation](docs/evidence/audio-eval.md#bundled-voices-and-app-defaults)
+These CPU measurements use the twelve shipped synthetic clips and the app's default model for each selected language. **Telugu live guarding and clip checks are in beta.** [Audio evaluation](docs/evidence/audio-eval.md#bundled-voices-and-app-defaults)
 
 | Shipped clips and default model | Correct verdicts | Scams caught |
 | --- | ---: | ---: |
@@ -106,7 +108,7 @@ The optional Telugu fine-tune scored 3/4 on the shipped Telugu clips. It caught 
 ### Limitations
 
 - Detection depends on the words Whisper hears. Noise, accents, mixed languages or a slow device can cause misses. Some phones reserve microphone access for the call. Open **Settings → Speech check** to try the intended phone, or put the call on speaker and run CallGuard on a second device.
-- Live guarding and auto-language clip checks use Whisper Base (about 77 MB). Selecting Hindi or Telugu for clips uses Whisper Small (about 250 MB) by default. The shared speech runtime adds about 23 MB before compression. A first download needs a connection, and browsers can evict cached files.
+- English and auto-language clip checks use Whisper Base (about 77 MB). Live guarding and clip checks use Whisper Small (about 250 MB) for Hindi and Telugu by default. Both use the same Telugu fine-tune when the host configures it (about 110 MB). The live guard prompt shows the larger model size and Wi-Fi guidance before you start. The shared speech runtime adds about 23 MB before compression. A first download needs a connection, and browsers can evict cached files. [Telugu model setup](docs/telugu-whisper.md)
 - A genuine request for a shared-login OTP can trigger a warning. A low score cannot establish the caller's identity. The text detector looks for scam tactics in what was said, including in computer-generated speech. Real-call detection accuracy is still unmeasured.
 
 ## Check your own audio file
@@ -133,14 +135,14 @@ npm run build
 ```
 
 - Run `npm run lint`, `npm run typecheck` and `npm run test:eval` for lint, types and the fixed text evaluation.
-- Install Chromium with `npx playwright install chromium`, then run `npm run test:e2e`. CI runs the desktop and Pixel 7 browser projects with retries. Automated axe checks cover WCAG 2.1 A/AA on the landing, clip checker and red alert. Playwright also checks offline startup, the manifest and on-demand caching of the speech runtime.
+- Install Chromium with `npx playwright install chromium`, then run `npm run test:e2e`. Playwright builds its own test-mode preview on port 4174 for `/?speech=mock`. CI runs the desktop and Pixel 7 projects with retries. Automated axe checks cover WCAG 2.1 A/AA on the landing, clip checker and red alert. Playwright also checks offline startup, the manifest and on-demand caching of the speech runtime.
 - On Windows, launch tests from an uppercase drive-letter path such as `C:\Users\DELL\callguard` if Vitest reports `Cannot read properties of undefined (reading 'config')` from a lowercase path.
 - On Linux, install from the project root so `.npmrc` skips the unused ONNX Runtime CUDA download.
 - Use Python 3.13 in a virtual environment for classifier training. Run `python -m pip install -r training/requirements.txt` and `python training/train.py` from the repo root. [Training and reproducibility](training/README.md)
 
 ## Stack and hosting
 
-Vite, React and strict TypeScript power the interface, with Tailwind CSS and shadcn/ui components. Vite PWA and Workbox cache the shell. Transformers.js runs Whisper through WebGPU with a WASM fallback. Web Speech Synthesis uses installed local voices. A Python/scikit-learn trainer exports JSON for browser inference. GitHub Actions runs Vitest, Playwright and the Python reproducibility check. The Git-connected Vercel project serves the static `dist` build. [Hosting configuration](vercel.json)
+Vite, React and strict TypeScript power the interface, with Tailwind CSS and shadcn/ui components. Vite PWA and Workbox cache the shell and fetch the threaded WASM runtime on demand. Transformers.js runs Whisper on the device. Web Speech Synthesis uses installed local voices. A Python/scikit-learn trainer exports JSON for browser inference. GitHub Actions runs Vitest, Playwright and the Python reproducibility check. The Git-connected Vercel project serves the static `dist` build. [Hosting configuration](vercel.json)
 
 Visual components from ThreeUI Community (MIT). The bundled clips use computer voices from eSpeak NG, Meta MMS-TTS and Sulabh Katiyar’s Indic Tiny TTS trained on AI4Bharat Rasa. [Third-party notices](THIRD_PARTY_NOTICES.md)
 

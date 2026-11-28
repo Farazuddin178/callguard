@@ -2,6 +2,8 @@ import type { ModelProgress, ModelSize, SpeechLanguage, SpeechMetrics } from './
 
 export const AUDIO_SAMPLE_RATE = 16_000
 export const AUDIO_CHUNK_SECONDS = 4
+export const MAX_BATCH_SECONDS = 24
+export const VOICE_RMS_THRESHOLD = 0.008
 export const WHISPER_MODEL_HOST = 'https://huggingface.co/'
 export const whisperModelId = (size: ModelSize) => `onnx-community/whisper-${size}`
 
@@ -38,7 +40,7 @@ export type WhisperRequest =
 export type WhisperResponse =
   | { type: 'progress'; progress: ModelProgress }
   | { type: 'ready'; metrics: SpeechMetrics }
-  | { type: 'result'; text: string; metrics: SpeechMetrics }
+  | { type: 'result'; text: string; language: SpeechLanguage; retryOnWasm: boolean; metrics: SpeechMetrics }
   | { type: 'error'; phase: 'model' | 'transcription'; backend: SpeechMetrics['backend'] }
 
 export function whisperOptions(language: SpeechLanguage, samples: number) {

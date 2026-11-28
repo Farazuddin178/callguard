@@ -32,7 +32,27 @@ The shipped Hindi set keeps the MMS-TTS SIM sample and uses Indic Tiny TTS for t
 | Telugu · Small · Indic Tiny TTS | 2/4 | 0/2 |
 | Total | 10/12 | 4/6 |
 
-This table selects the shipped clip results from the measured runs below. Selecting Hindi or Telugu uses Small and shows the approximate 250 MB model download. English and automatic language detection use Base. Live guarding defaults to Base. The Telugu check displays a beta notice. The optional Telugu fine-tune caught the OTP request in both voice sets and missed the prize fee in both. The fee cue was incomplete in the decoded text. [Model export and hosting instructions](../telugu-whisper.md).
+This table selects the shipped clip results from the measured runs below. Selecting Hindi or Telugu uses Small for both clip checks and live guarding and shows the approximate 250 MB model download. English and automatic language detection use Base. The Telugu check displays a beta notice. The optional Telugu fine-tune caught the OTP request in both voice sets and missed the prize fee in both. The fee cue was incomplete in the decoded text. [Model export and hosting instructions](../telugu-whisper.md).
+
+### Stage 6 generation comparison
+
+A paired CPU check used q8 Whisper Small, the bundled synthetic samples decoded to 16 kHz mono, the browser's 12-second clip window and the shared scorer. The two shipped Hindi scams both regressed with `no_repeat_ngram_size: 3`. The transcript filter preserved both baseline verdicts with the existing generation settings. The regressions ruled out the generation option for this stage. [Stage 6 phone retest](README.md#stage-6-android-live-listening)
+
+| Clip | Existing decoding with the transcript filter | With the generation option and the transcript filter |
+| --- | --- | --- |
+| `hi-sim.mp3` | 81 · Scam likely | 56 · Be careful |
+| `hi-parcel.mp3` | 85 · Scam likely | 11 · Looks genuine |
+
+### Stage 6c live-batch replay
+
+The same decoded samples, Small q8 transcripts and live capture boundaries were scored with the 6b detector and with phonetic matching. Scores are the highest reached as batches arrived. This CPU check uses the bundled MP3s directly. The OnePlus speaker and microphone produced a different Hindi transcript. [OnePlus reviewer evidence](README.md#stage-6c-mock-preview-and-indic-phonetic-matching)
+
+| Sample | Batch seconds | Before | After |
+| --- | --- | --- | --- |
+| `hi-parcel.mp3` | 11.44, 10.90 | 84 · Scam likely | 84 · Scam likely |
+| `te-otp.mp3` | 10.72, 12.30 | 10 · Safe | 10 · Safe |
+| `hi-family.mp3` | 11.56, 11.94 | 9 · Safe | 9 · Safe |
+| `te-courier.mp3` | 10.64, 12.70 | 9 · Safe | 9 · Safe |
 
 The Windows sandbox blocked Node from launching FFmpeg. PowerShell decoded the synthetic clips with FFmpeg to the same 16 kHz mono format, and the evaluation then ran the same Transformers.js and scoring code. Timings include synthetic inference only and some runs shared the CPU. The owner folder contained zero eligible audio files. These twelve synthetic clips measure the examples shown here. Accuracy on real calls remains unmeasured.
 

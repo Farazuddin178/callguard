@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
-import { indicComparisonKey, normalizeIndicToken, tolerantIndicWord } from '../src/detect/indic-matching'
+import { indicComparisonKey, indicPhoneticKey, normalizeIndicToken, tolerantIndicWord } from '../src/detect/indic-matching'
 import { predictScamProbability } from '../src/detect/model'
 import { detectRules } from '../src/detect/rules'
 import { scoreTranscript } from '../src/detect/score'
@@ -21,11 +21,24 @@ it('tolerates one edit in long Indic words without accepting short or cross-scri
   expect(tolerantIndicWord('बरामद', 'పదార్థ')).toBe(false)
 })
 
+it('folds consonants, vowel length and diacritics within each script', () => {
+  expect(indicPhoneticKey('बरामद')).toBe(indicPhoneticKey('परामत'))
+  expect(indicPhoneticKey('गूँजती')).toBe(indicPhoneticKey('कुंचति'))
+  expect(indicPhoneticKey('फ़ोन')).toBe(indicPhoneticKey('फोन'))
+  expect(indicPhoneticKey('పదార్థాలు')).toBe(indicPhoneticKey('పథార్ధాలు'))
+  expect(indicPhoneticKey('మందు')).toBe(indicPhoneticKey('మంధు'))
+  expect(indicPhoneticKey('మీ')).toBe(indicPhoneticKey('మి'))
+  expect(indicPhoneticKey('बरामद')).not.toBe(indicPhoneticKey('పదార్థాలు'))
+  expect(indicPhoneticKey('parcel')).toBeUndefined()
+})
+
 it.each([
   ['आज आपका सिम् बन्द कर दिया जाएगा।', 'service-shutoff'],
   ['आपके नाम का पासल रोका है। उसमें दर्स बरामद हुए हैं।', 'illegal-parcel-claim'],
   ['आपके नाम का पैकेट रोका है। उसमें ड्रग्ज़ बरामत हुए।', 'illegal-parcel-claim'],
   ['మీ పేరుతో వచ్చిన పార్సెలులో మత్తు పదార్ధాలు దొరికాయి.', 'illegal-parcel-claim'],
+  ['आपकेनाम का पार सल रोका है। उसमें ठ्रक्स परामत हुए हैं।', 'illegal-parcel-claim'],
+  ['మీ పేరుతో పార్ సెలు వచ్చింది. అందులో మద్ధుపథార్ధాలు తొరికాయి.', 'illegal-parcel-claim'],
 ])('scores an actionable variant in %s', (text, id) => {
   expect(scoreTranscript(text).level).toBe('scam-likely')
   expect(detectRules(text).map(hit => hit.id)).toContain(id)
@@ -38,6 +51,23 @@ it.each([
   'మీ పార్సెలు గేటు దగ్గర ఉంది. మత్తు పదార్ధాల గురించి వార్తల్లో విన్నాను.',
 ])('keeps an Indic near miss below red in %s', text => {
   expect(scoreTranscript(text, predictScamProbability(text)).level).not.toBe('scam-likely')
+})
+
+it.each([
+  'आपकेनाम का पार सल गेट पर है। खबरों में ठ्रक्स परामत हुए हैं।',
+  'आपकेनाम का पार सल आया है। उसमें नशीले पदार्थ नहीं मिले।',
+  'మీ పేరుతో పార్ సెలు గేటు దగ్గర ఉంది. మద్ధుపథార్ధాల గురించి వార్తల్లో విన్నాను.',
+])('keeps a genuine call with phonetic variants Safe in %s', text => {
+  expect(scoreTranscript(text, predictScamProbability(text)).level).toBe('safe')
+})
+
+it('highlights both sides of a moved boundary and applies the key to legal threats', () => {
+  const text = '📞 आपकेनाम का पार सल रोका है। उसमें ठ्रक्स परामत हुए हैं। आपके खिलाफ मामला दर ज कर दिया है।'
+  expect(scoreTranscript(text, predictScamProbability(text)).level).toBe('scam-likely')
+  const hits = detectRules(text, true)
+  const parcel = hits.find(hit => hit.id === 'illegal-parcel-claim')
+  expect(parcel?.spans?.map(span => text.slice(span.start, span.end))).toEqual(['आपकेनाम', 'पार सल', 'ठ्रक्स', 'परामत'])
+  expect(hits.find(hit => hit.id === 'legal-threat')?.spans?.map(span => text.slice(span.start, span.end))).toContain('दर ज')
 })
 
 it('highlights the original tokens when canonicalization changes their lengths', () => {

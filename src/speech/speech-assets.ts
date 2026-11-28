@@ -6,14 +6,16 @@ import { whisperModelId, whisperWeightBase, type ModelWeight, type WasmPaths } f
 import type { ModelProgress, ModelSize } from './types'
 
 export { captureUrl, workerUrl }
-export const wasmPaths: WasmPaths = { wasm: wasmUrl, mjs: wasmModuleUrl }
+// Older installs can have the same module cached without the isolation header required by its workers.
+const threadedModuleUrl = import.meta.env.DEV ? wasmModuleUrl : `${wasmModuleUrl}?isolation=1`
+export const wasmPaths: WasmPaths = { wasm: wasmUrl, mjs: threadedModuleUrl }
 
 const runtimeCache = 'callguard-speech-runtime'
 const runtimeFiles = [
   { url: workerUrl, bytes: 880_000 },
   { url: captureUrl, bytes: 2_000 },
   { url: wasmUrl, bytes: 21_596_019 },
-  { url: wasmModuleUrl, bytes: 44_484 },
+  { url: threadedModuleUrl, bytes: 44_484 },
 ]
 
 const weightSizes: Record<ModelSize, [encoderMB: number, decoderMB: number]> = {
