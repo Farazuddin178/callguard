@@ -69,6 +69,41 @@ test('home and opening Speech check leave the microphone off', async ({ page }) 
   expect(await page.evaluate(() => Reflect.get(document, 'microphoneRequests'))).toBe(0)
 })
 
+test('live Hindi and Telugu show the model download before guarding', async ({ page }) => {
+  await page.goto('/')
+  for (const [language, { ui }] of Object.entries({ hi, te })) {
+    await page.getByRole('combobox').selectOption(language)
+    await page.getByRole('button', { name: ui.practice.realCall }).click()
+    const prompt = page.getByRole('dialog', { name: ui.practice.realCall })
+    const download = language === 'te' ? prompt.getByText(ui.clip.largerDownload).or(prompt.getByText(ui.clip.teluguDownload))
+      : prompt.getByText(ui.clip.largerDownload)
+    await expect(download).toBeVisible()
+    if (language === 'te') await expect(prompt.getByText(ui.clip.teluguBeta)).toBeVisible()
+    await expect(prompt.getByRole('button', { name: ui.guard })).toBeVisible()
+    await expect(page.getByText(ui.microphoneOn)).toHaveCount(0)
+    await prompt.getByRole('button', { name: ui.close }).click()
+  }
+})
+
+test('mock guarding bypasses model downloads for every language', async ({ page }) => {
+  const preferences = [
+    { language: 'en', modelSize: 'base', ui: en.ui },
+    { language: 'hi', modelSize: 'tiny', ui: hi.ui },
+    { language: 'te', modelSize: 'small', ui: te.ui },
+  ]
+  for (const { language, modelSize, ui } of preferences) {
+    await page.goto('/?speech=mock')
+    await page.evaluate(settings => localStorage.setItem('callguard.settings', JSON.stringify(settings)), { language, modelSize })
+    await page.reload()
+    await page.getByRole('button', { name: ui.practice.realCall }).click()
+    const prompt = page.getByRole('dialog', { name: ui.practice.realCall })
+    await expect(prompt.getByText(ui.clip.largerDownload).or(prompt.getByText(ui.clip.teluguDownload))).toHaveCount(0)
+    await prompt.getByRole('button', { name: ui.guard }).click()
+    await expect(page.getByText(ui.microphoneOn)).toBeVisible()
+    await expect(page.getByText(ui.preparing)).toHaveCount(0)
+  }
+})
+
 test('Stop hides the microphone indicator and returns home', async ({ page }) => {
   await page.goto('/?speech=mock')
   await expectFullSizeControls(page.getByRole('main'))
@@ -138,6 +173,8 @@ test('speech check caches its runtime on demand for later offline use', async ({
   })
   expect(paths.some(path => path.endsWith('.wasm'))).toBe(true)
   expect(paths.some(path => path.includes('whisper.worker-'))).toBe(true)
+  const threadedModule = paths.find(path => path.includes('ort-wasm-simd-threaded.jsep-') && path.endsWith('.mjs?isolation=1'))
+  expect(threadedModule).toBeDefined()
   await context.setOffline(true)
   const results = await page.evaluate(urls => Promise.all(urls.map(async url => {
     const response = await fetch(url, { cache: 'reload' })
@@ -145,6 +182,12 @@ test('speech check caches its runtime on demand for later offline use', async ({
     return response.ok
   })), paths)
   expect(results).toEqual([true, true, true, true])
+  const embedderPolicy = await page.evaluate(async url => {
+    const response = await fetch(url)
+    await response.body?.cancel()
+    return response.headers.get('cross-origin-embedder-policy')
+  }, threadedModule!)
+  expect(embedderPolicy).toBe('credentialless')
 })
 
 for (const [language, { ui, ruleExplanations }] of Object.entries({ en, hi, te })) {

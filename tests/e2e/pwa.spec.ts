@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test'
-import { readFileSync, statSync } from 'node:fs'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
 import en from '../../src/i18n/en.json' with { type: 'json' }
 
 test('the generated shell precache stays under 2 MB and excludes speech assets', () => {
-  const dist = new URL('../../dist/', import.meta.url)
+  const dist = new URL('../../.npm-cache/playwright-dist/', import.meta.url)
   const serviceWorker = readFileSync(new URL('sw.js', dist), 'utf8')
   const manifest = /\.precacheAndRoute\((\[[\s\S]*?\]),/.exec(serviceWorker)?.[1] ?? ''
   const files = Array.from(manifest.matchAll(/(?:\burl|["']url["']):\s*["']([^"']+)["']/g), match => match[1] ?? '')
@@ -14,6 +14,10 @@ test('the generated shell precache stays under 2 MB and excludes speech assets',
     expect(files.some(file => file.startsWith(`assets/${chunk}-`) && file.endsWith('.js'))).toBe(true)
   }
   expect(files.filter(file => /\.wasm$|whisper\.worker|capture\.worklet|ort-wasm/.test(file))).toEqual([])
+  const assets = readdirSync(new URL('assets/', dist))
+  for (const extension of ['wasm', 'mjs']) {
+    expect(assets.some(file => file.startsWith('ort-wasm-simd-threaded.jsep-') && file.endsWith(`.${extension}`))).toBe(true)
+  }
   expect(files.some(file => /hero-ribbon-.*\.webp$/.test(file))).toBe(true)
   expect(files.filter(file => /landing-arc|phone-tilt|hero-field|threeui|predictivearc|neuform|halftone|ribbonfield|datapixelarc|^samples\//i.test(file))).toEqual([])
   const total = files.reduce((sum, file) => sum + statSync(new URL(file, dist)).size, 0)
@@ -21,17 +25,41 @@ test('the generated shell precache stays under 2 MB and excludes speech assets',
 })
 
 test('the app shell loads offline after the service worker activates', async ({ page, context }) => {
-  await page.goto('/')
+  const response = await page.goto('/')
+  const headers = await response?.allHeaders()
+  expect(headers?.['cross-origin-opener-policy']).toBe('same-origin')
+  expect(headers?.['cross-origin-embedder-policy']).toBe('credentialless')
+  expect(await page.evaluate(() => crossOriginIsolated)).toBe(true)
   await expect(page).toHaveTitle('CallGuard')
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', /manifest\.webmanifest$/)
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
 
   await context.setOffline(true)
   await page.reload()
+  expect(await page.evaluate(() => crossOriginIsolated)).toBe(true)
   await expect(page).toHaveTitle('CallGuard')
   await expect(page.getByRole('button', { name: en.ui.practice.realCall })).toBeVisible()
   await page.getByRole('link', { name: en.ui.guide.title }).first().click()
   await expect(page.getByRole('heading', { name: en.ui.guide.steps[0] })).toBeVisible()
+})
+
+test('the isolated app loads all three local fonts and decodes a bundled clip', async ({ page }) => {
+  await page.goto('/')
+  const assets = await page.evaluate(async () => {
+    const fonts = await Promise.all([
+      document.fonts.load('400 20px "Anek Latin"', 'Hello'),
+      document.fonts.load('400 20px "Anek Devanagari"', 'नमस्ते'),
+      document.fonts.load('400 20px "Anek Telugu"', 'తెలుగు'),
+    ])
+    const manifest = await fetch('/samples/manifest.json', { credentials: 'omit' })
+    await manifest.body?.cancel()
+    const sample = await fetch('/samples/en-arrest.mp3', { credentials: 'omit' })
+    const audio = await new OfflineAudioContext(1, 1, 16_000).decodeAudioData(await sample.arrayBuffer())
+    return { fonts: fonts.map(faces => faces.some(face => face.status === 'loaded')), manifest: manifest.ok, duration: audio.duration }
+  })
+  expect(assets.fonts).toEqual([true, true, true])
+  expect(assets.manifest).toBe(true)
+  expect(assets.duration).toBeGreaterThan(4)
 })
 
 test('the served PWA manifest has the install metadata and three usable icons', async ({ page }) => {
@@ -42,8 +70,10 @@ test('the served PWA manifest has the install metadata and three usable icons', 
   expect(response.ok()).toBe(true)
   const manifest: unknown = await response.json()
   expect(manifest).toMatchObject({
+    id: '/',
     name: 'CallGuard',
     short_name: 'CallGuard',
+    display: 'standalone',
     theme_color: expect.stringMatching(/^#[0-9a-f]{6}$/i),
     start_url: '/',
     icons: expect.arrayContaining([
