@@ -64,31 +64,33 @@ The app shell can open offline after its first visit and service worker activati
 
 ## What it detects
 
-Thirteen rules cover ten categories across five language and script forms: English, Devanagari Hindi, romanised Hindi, Telugu script and romanised Telugu. The rules also check mixed-script calls. In Devanagari and Telugu, the matcher tolerates similar consonants, vowel lengths, diacritics and a misplaced word boundary inside a cue. Highlights use the original words.
+Seventeen rules cover ten categories across English, Devanagari Hindi, romanised Hindi, Telugu script and romanised Telugu. The rules also check mixed-script calls. For positive cues in Devanagari and Telugu, the matcher folds similar sounds and allows one edit for cue words of three or more aksharas, or two edits from six. It can also recover a misplaced word boundary. Highlights use the original words.
 
 1. Requests for OTPs, UPI PINs, CVVs, card numbers or passwords.
 2. Impersonation of police, CBI, ED, customs, TRAI, courts or RBI.
-3. Threats of arrest, a case, an account freeze or digital arrest.
-4. Demands to stay on video or keep the call secret from family.
+3. Threats of arrest, a case or digital arrest. Claims that an account or netbanking is on hold, blocked or closing, paired with requests for PAN, KYC, other verification details or a sign-in.
+4. Demands to stay on video or keep the call secret from family, a bank or someone else who could help.
 5. Urgent deadlines and pressure to act immediately.
-6. Requests to open a link or install an app such as AnyDesk, TeamViewer or an APK.
-7. Transfers to an alleged safe or verification account.
-8. Claims that a parcel in your name contains drugs or illegal items.
+6. Requests to open a link, including links to verify, pay, claim a prize or reschedule a delivery. Requests to install an app such as AnyDesk, TeamViewer or an APK.
+7. Transfers to an alleged safe or verification account, and emergency requests to send money quickly or in secret through UPI, Google Pay, PhonePe or Paytm, often to a new number or someone else’s account.
+8. Claims of an illegal parcel linked to your name or ID. Failed-delivery claims that ask you to update an address, open a link or pay a redelivery fee.
 9. Threats of KYC expiry, SIM blocking or electricity disconnection.
-10. Upfront fees for a lottery, prize, refund or job offer.
+10. Prize and lottery claims that ask for bank details, personal information, a link visit or an upfront fee. Fees to receive a refund, start a job, release a held parcel or withdraw task earnings.
+
+Paste a message or type what you heard in **Try it yourself**. It uses the same rules and classifier as live guarding and shows the reasons and highlighted words when a rule fires. If no known warning signs are found, hang up if the caller asks for money, a code, or to open a link. On phones, **Menu** opens the guide, Read aloud and Settings.
 
 ### Text evaluation
 
-The fixed test set has 65 synthetic scam scripts based on public advisories and 65 synthetic safe scripts, including normal bank and courier calls. A separate set of 202 scripts trains the classifier. Recall is the share of scam scripts that reached red. The false-positive rate (FPR) is the share of safe scripts that reached red. [Test data](data/test.jsonl) · [Evaluation and per-category report](tests/eval.test.ts)
+The primary held-out set has 90 synthetic scams and 90 genuine scenarios. The independent paraphrase challenge has 55 scams and 55 genuine scenarios across all five language forms. Both sets have the same red-alert gates. A separate set of 332 scripts trains the classifier. Recall is the share of scams that reached red. The false-positive rate (FPR) is the share of genuine scenarios that reached red. [Test data](data/test.jsonl) · [Paraphrases](data/paraphrase.jsonl) · [Final Stage 7 review](docs/evidence/README.md#stage-7-final-review)
 
 | Language and script | Rules only recall | Rules only FPR | Rules + model recall | Rules + model FPR |
 | --- | ---: | ---: | ---: | ---: |
-| Overall | 100% (65/65) | 0% (0/65) | 100% (65/65) | 0% (0/65) |
-| English | 100% (20/20) | 0% (0/20) | 100% (20/20) | 0% (0/20) |
-| Hindi (romanised) | 100% (20/20) | 0% (0/20) | 100% (20/20) | 0% (0/20) |
-| Hindi (Devanagari) | 100% (10/10) | 0% (0/10) | 100% (10/10) | 0% (0/10) |
-| Telugu (romanised) | 100% (7/7) | 0% (0/7) | 100% (7/7) | 0% (0/7) |
-| Telugu (Telugu script) | 100% (8/8) | 0% (0/8) | 100% (8/8) | 0% (0/8) |
+| Overall | 100% (90/90) | 0% (0/90) | 100% (90/90) | 0% (0/90) |
+| English | 100% (25/25) | 0% (0/25) | 100% (25/25) | 0% (0/25) |
+| Hindi (romanised) | 100% (25/25) | 0% (0/25) | 100% (25/25) | 0% (0/25) |
+| Hindi (Devanagari) | 100% (15/15) | 0% (0/15) | 100% (15/15) | 0% (0/15) |
+| Telugu (romanised) | 100% (12/12) | 0% (0/12) | 100% (12/12) | 0% (0/12) |
+| Telugu (Telugu script) | 100% (13/13) | 0% (0/13) | 100% (13/13) | 0% (0/13) |
 
 The independent reviewer tested unseen paraphrases. The original detector caught **2/22** scams and flagged **3/17** safe calls. The reviewer measured **18/22** scams caught and **2/17** safe calls flagged on the first revision, before follow-up fixes. That round caught 12/15 English and romanised Hindi scams and 6/7 scams in the other three forms. The fixed-set table above measures a separate dataset. [Independent review rounds](docs/evidence/README.md#review)
 

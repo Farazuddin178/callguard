@@ -56,6 +56,23 @@ The same decoded samples, Small q8 transcripts and live capture boundaries were 
 
 The Windows sandbox blocked Node from launching FFmpeg. PowerShell decoded the synthetic clips with FFmpeg to the same 16 kHz mono format, and the evaluation then ran the same Transformers.js and scoring code. Timings include synthetic inference only and some runs shared the CPU. The owner folder contained zero eligible audio files. These twelve synthetic clips measure the examples shown here. Accuracy on real calls remains unmeasured.
 
+### Stage 7 Hindi and Telugu replay
+
+The eight shipped Hindi and Telugu MP3s were decoded to 16 kHz mono with PyAV and transcribed with the app’s q8 Whisper Small model, script constraints and transcript filter on CPU. The clip check used 12-second windows. The live replay used the application’s voice gate and batching, included a half-second overlap and reports the highest score reached as each batch arrived. Each row compares the previous Stage 7 detector and the follow-up on the same decoded words.
+
+| Bundled sample | Clip score before | Clip score after | Live score before | Live score after |
+| --- | ---: | ---: | ---: | ---: |
+| `hi-sim.mp3` | 82 | 82 | 82 | 82 |
+| `hi-parcel.mp3` | 87 | 88 | 60 | 61 |
+| `hi-family.mp3` | 9 | 9 | 9 | 9 |
+| `hi-electric.mp3` | 8 | 8 | 8 | 8 |
+| `te-prize.mp3` | 9 | 9 | 9 | 9 |
+| `te-otp.mp3` | 9 | 9 | 9 | 9 |
+| `te-courier.mp3` | 9 | 9 | 10 | 10 |
+| `te-bank.mp3` | 9 | 9 | 9 | 9 |
+
+Both detectors caught two of four scams with clip windows and one of four with live batching. All four genuine clips stayed Safe in both modes. The live Hindi parcel clip reached Be careful, and both Telugu scam clips stayed Safe. These local replays used the bundled audio directly. The separate OnePlus regression used the reviewer’s exact two phone transcripts, which both reached red with service shutoff and link reasons. [OnePlus transcript results](README.md#stage-7-review-follow-up)
+
 ## Base with updated matching and original voices
 
 | Language | Evaluated | Correct | Scams caught | Excluded script present | Mean inference seconds |
