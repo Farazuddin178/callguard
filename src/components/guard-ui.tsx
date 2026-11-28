@@ -25,11 +25,11 @@ export function LanguagePicker({ copy, language, change, compact = false }: {
   )
 }
 
-export function TopBar({ copy, microphone, navigation, guidePage, test, tools }: {
-  copy: Copy; microphone: boolean; navigation?: boolean; guidePage?: boolean; test?: boolean; tools?: ReactNode
+export function TopBar({ copy, microphone, navigation, guidePage, test, tools, compactNavigation }: {
+  copy: Copy; microphone: boolean; navigation?: boolean; guidePage?: boolean; test?: boolean; tools?: ReactNode; compactNavigation?: boolean
 }) {
   return (
-    <header className="topbar">
+    <header className={compactNavigation ? 'topbar topbar-compact' : 'topbar'}>
       <div className="topbar-inner">
         {navigation ? <a className="brand" href="#/"><ShieldCheck aria-hidden="true" />{copy.brand}</a>
           : <span className="brand"><ShieldCheck aria-hidden="true" />{copy.brand}</span>}
@@ -79,12 +79,13 @@ export function RiskGauge({ copy, risk, compact, verdict, statusHint }: {
   copy: Copy; risk: RiskResult; compact?: boolean; verdict?: string; statusHint?: ReactNode
 }) {
   const Icon = riskIcons[risk.level]
+  const noRules = !compact && risk.rules.length === 0
   return (
     <section className="risk-card surface" data-level={risk.level}>
       <h2>{copy.risk}</h2>
       <RiskDial score={risk.score} />
-      <div className="risk-label" role="status"><Icon aria-hidden="true" />{verdict ?? copy[risk.level]}{statusHint}</div>
-      {!compact && risk.rules.length === 0 && <p>{copy.safeHint}</p>}
+      <div className="risk-label" role="status"><Icon aria-hidden="true" />{verdict ?? (noRules ? copy.noWarningSigns : copy[risk.level])}{statusHint}</div>
+      {noRules && <p>{copy.safeHint}</p>}
     </section>
   )
 }

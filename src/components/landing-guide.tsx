@@ -1,60 +1,44 @@
 import { CaretLeft, CaretRight, SpeakerHigh } from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
 import type { Copy } from '../i18n'
+import { readerVoiceWaitMs, speakLocally } from '../speech/local-voices'
 import type { SpeechLanguage } from '../speech/types'
 import { scorePractice } from './demo-script'
 import { CallScreen, PhoneFrame, PhoneGuard, PhoneWarning } from './phone'
 import { Button } from './ui/button'
 import { useHorizontalSwipe } from './use-horizontal-swipe'
 
-export function PageReader({ copy, language, page }: {
+export function usePageReader({ copy, language, page }: {
   copy: Copy; language: SpeechLanguage; page: React.RefObject<HTMLElement | null>
 }) {
   const [status, setStatus] = useState<'idle' | 'reading' | 'unavailable'>('idle')
-  const reading = useRef<symbol | null>(null)
+  const reading = useRef<{ cancel?: () => void } | null>(null)
   useEffect(() => () => {
-    if (reading.current) window.speechSynthesis.cancel()
+    reading.current?.cancel?.()
     reading.current = null
   }, [language])
 
   function toggle() {
     if (reading.current) {
+      reading.current.cancel?.()
       reading.current = null
-      window.speechSynthesis.cancel()
       setStatus('idle')
       return
     }
-    const voice = window.speechSynthesis?.getVoices().find(voice =>
-      voice.localService && voice.lang.toLowerCase().split('-')[0] === language)
-    if (!voice || !page.current || !('SpeechSynthesisUtterance' in window)) {
-      setStatus('unavailable')
-      return
-    }
-    const selectedVoice = voice
-    const parts = Array.from(page.current.querySelectorAll<HTMLElement>('[data-read]'), node => node.textContent ?? '')
-    const token = Symbol()
-    function next(index: number) {
-      if (reading.current !== token) return
-      if (index === parts.length) {
-        reading.current = null
-        setStatus('idle')
-        return
-      }
-      const utterance = new SpeechSynthesisUtterance(parts[index])
-      utterance.voice = selectedVoice
-      utterance.lang = selectedVoice.lang
-      utterance.rate = 0.9
-      utterance.onend = () => next(index + 1)
-      utterance.onerror = () => {
-        if (reading.current !== token) return
-        reading.current = null
-        setStatus('unavailable')
-      }
-      window.speechSynthesis.speak(utterance)
-    }
-    reading.current = token
+    if (!page.current) return
+    const parts = Array.from(page.current.querySelectorAll<HTMLElement>('[data-read]'), node => node.textContent ?? '').filter(Boolean)
+    const request: { cancel?: () => void } = {}
+    reading.current = request
     setStatus('reading')
-    next(0)
+    request.cancel = speakLocally(parts, language, {
+      rate: 0.9,
+      waitMs: readerVoiceWaitMs,
+      complete: outcome => {
+        if (reading.current !== request) return
+        reading.current = null
+        setStatus(outcome === 'finished' ? 'idle' : 'unavailable')
+      },
+    })
   }
 
   return <div className="page-reader">

@@ -60,9 +60,11 @@
     "stop": "Stop",
     "risk": "Call risk",
     "safe": "Safe",
+    "noWarningSigns": "No known warning signs found",
     "careful": "Be careful",
     "scam-likely": "Scam likely",
-    "safeHint": "No warning signs heard so far.",
+    "safeHint": "If they ask for money, a code, or to open a link, hang up.",
+    "menu": "Menu",
     "reasons": "What CallGuard heard",
     "hangUp": "Hang up now",
     "warning": "Hang up now. This call could be a scam.",
@@ -154,9 +156,10 @@
       "title": "Try it yourself",
       "prompt": "What did the caller say?",
       "examples": "Try an example",
-      "empty": "Type or choose an example to see the warning signs.",
-      "normal": "Looks normal",
-      "scam": "Looks like a scam",
+      "empty": "Type, paste, or choose an example to see the warning signs.",
+      "paste": "Paste",
+      "clear": "Clear",
+      "pasteHint": "Use your keyboard or the text box menu to paste.",
       "chips": [
         [
           "Digital arrest",
@@ -177,6 +180,14 @@
         [
           "Courier delivery",
           "Your parcel is at the front desk. You can pick it up this afternoon."
+        ],
+        [
+          "Prize message",
+          "You won a cash prize. Reply with your bank account details to claim it."
+        ],
+        [
+          "Parcel link",
+          "Your parcel could not be delivered. Update your delivery address here: https://example.com/parcel"
         ]
       ]
     },
