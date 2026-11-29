@@ -139,15 +139,20 @@ internal fun limitPcm(samples: ShortArray, count: Int): Int {
     return peak
 }
 
-internal data class SpeechCounts(val partials: Int, val segments: Int)
+internal data class SpeechCounts(val partials: Int, val segments: Int, val clippedChunks: Int = 0)
 
 internal class RecognitionCounts {
     private val partials = AtomicInteger()
     private val segments = AtomicInteger()
+    private val clippedChunks = AtomicInteger()
 
     fun heard(final: Boolean) {
         (if (final) segments else partials).incrementAndGet()
     }
 
-    fun drain() = SpeechCounts(partials.getAndSet(0), segments.getAndSet(0))
+    fun clipped() {
+        clippedChunks.incrementAndGet()
+    }
+
+    fun drain() = SpeechCounts(partials.getAndSet(0), segments.getAndSet(0), clippedChunks.getAndSet(0))
 }
