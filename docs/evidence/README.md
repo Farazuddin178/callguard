@@ -615,3 +615,71 @@ Combined scores for the local characterization variants.
 - **Verification.** In-process TypeScript and ESLint passed. The evaluation passed 19 tests and the full serial Vitest run passed all 779 tests across 24 files. Python passed both training tests. A clean regeneration matched the model export and 30 parity fixtures. The in-process Android builder regenerated the detector and string resources and passed its freshness check. Web/Android scoring, localized explanations and ES2017 tests passed. [Android parity](../../tests/android-detect.test.ts) · [Training](../../training/README.md)
 - **Session pack.** Refreshed the redacted local archive and checked the continuation and three language-agent tasks in its index, manifest and chat export. Manual sharing review remains pending.
 - **Pending.** The second private retest and real-device speakerphone checks are pending. The screenshot `docs/evidence/img/stage-10-second-probe-eval.png` is pending.
+
+## Stage 11 Android acoustic evaluation
+
+Codex (GPT-6, reasoning effort unavailable) used `AGENTS.md`, the `callguard-evidence` skill, PowerShell, the Kotlin compiler, JUnit and Android SDK tools. The debug APK accepts a DUMP-protected ADB broadcast to start a practice session with a temporary local recording. The script collects playback-relative warning times, peak risk, rule IDs, recognition counts and limiter counts, then deletes the temporary phone copy. GitHub Actions is configured to check the release manifest and compiled classes for the receiver. [Reviewer instructions](../../android/README.md#acoustic-evaluation-with-public-recordings) · [Reviewer script](../../android/scripts/eval-clips.ps1) · [CI configuration](../../.github/workflows/ci.yml)
+
+The owner supplied these OnePlus Android 16 baselines from before Stage 11. Both used Android on-device recognition.
+
+| Session | Peak risk | Rule IDs | Warning timing | Chunk to red |
+| --- | ---: | --- | ---: | ---: |
+| Bundled Hindi practice | 86 | `illegal-parcel-claim` | 8,400 ms from start | 228 ms |
+| Hindi speakerphone call | 100 | `official-impersonation`, `sensitive-information-request` | 4,700 ms from Careful to red | 136 ms |
+
+- **Verification.** Kotlin compiled the debug and release source sets directly against API 36. All 34 JUnit tests passed. The Android manifest merger and AAPT2 checks found the DUMP-protected receiver in debug and confirmed its absence from the release manifest. The directly compiled release classes also exclude the receiver. TypeScript, ESLint, Android generated-asset freshness and all 779 Vitest tests passed. The standard asset and Vitest launchers hit the Windows sandbox’s subprocess restriction, so their checks ran in-process.
+- **Script check.** A mock ADB batch produced 2 RED, 1 CAREFUL, 1 SAFE and 1 ERROR, with a 1,501 ms median first-red time. It verified both sidecar forms, prefix selection, matching the current clip in logcat, CSV output and 5 cleanup calls. These figures come from synthetic log lines.
+- **Session pack.** The redacted local export matched 51 sessions. Its index and JSON manifest opened successfully, and the chat export includes the Stage 11 request.
+
+### Stage 11 OnePlus storage follow-up
+
+The reviewer reported a successful `testDebugUnitTest`, `assembleDebug` and `assembleRelease` build and installed the debug APK on the OnePlus running Android 16. All 12 recordings returned `FILE_UNAVAILABLE`. Scoped storage blocked the app from reading the shell-owned clips in the external eval folder.
+
+The receiver now reads the app’s private `files/eval/` directory. PowerShell stages files in `/data/local/tmp`, copies them with `run-as`, and removes both copies. It also attempts cleanup of the earlier external eval folder and reports the `eval_error` reason for a failed run. [Updated runbook](../../android/README.md#acoustic-evaluation-with-public-recordings)
+
+- **Verification.** A synthetic fixture copied through ADB was readable under the app UID on the OnePlus. Both copies were confirmed deleted. Mocked ADB verified the transfer order, legacy folder cleanup, reason reporting and per-clip cleanup after success, a copy failure and PowerShell cancellation during copy and logcat.
+- **Checks.** Direct Kotlin compilation against API 36 and all 35 JUnit tests passed. Typecheck, lint, generated-asset freshness, and all 779 in-process Vitest tests passed. The standard Vitest launcher hit the Windows sandbox’s subprocess restriction.
+- **Pending.** Rebuild the corrected debug APK for the 12-clip acoustic rerun. The numeric summary screenshot `img/stage-11-acoustic-eval-summary.png` is pending.
+
+## Stage 12 message-style scam coverage
+
+The reviewer’s held-out set of 100 scam messages produced **12 Scam likely, 33 Careful, and 55 Safe** before Stage 12. The reviewer retained those messages. Codex measured local changes on a separate 90-message probe. Three sub-agents wrote independent banking, delivery and utility cases, government, job and prize cases, and payment, impersonation, loan and support cases. Together they supplied five scams and four genuine near-misses per category across English, Hindi and Telugu, including romanised Hindi and Telugu. Codex recorded the pre-edit scores before adding 62 separate synthetic training rows. The probe and all earlier evaluation sets are excluded from training. [Message probe](../../data/message-probe.jsonl) · [Training data](../../data/train.jsonl) · [Evaluation test](../../tests/eval.test.ts)
+
+The shared scorer links supplied contact routes to nearby threats and deadlines and recognizes requests for account details, fees, gift-card codes and payment approvals. It includes formal loan, investment and task offers, changes to payment destinations, remote support callbacks and APK links. It decodes common leetspeak and letter hyphenation while keeping highlights attached to the original text. Genuine controls include OTP warnings, doorstep delivery codes, card-back contact advice, bill reminders, auto-debit, recharge notices, payroll and IT notices, no-fee loan marketing, interviews, refund credits and FASTag app alerts. [Rules](../../src/detect/rules.ts) · [Scoring](../../src/detect/score.ts) · [Rule tests](../../tests/rules.test.ts)
+
+### Message probe results
+
+The scam columns show counts in Scam likely / Careful / Safe order for rules plus model. Each category has five scams and four genuine scenarios.
+
+| Category | Scams before | Scams after | Genuine red before → after |
+| --- | ---: | ---: | ---: |
+| Banking and KYC | 1 / 3 / 1 | 5 / 0 / 0 | 0 → 0 |
+| Courier and customs | 0 / 1 / 4 | 5 / 0 / 0 | 1 → 0 |
+| Utilities and telecom | 1 / 2 / 2 | 5 / 0 / 0 | 0 → 0 |
+| Government and law enforcement | 1 / 2 / 2 | 5 / 0 / 0 | 0 → 0 |
+| Jobs and investment | 0 / 1 / 4 | 5 / 0 / 0 | 0 → 0 |
+| Prizes | 4 / 0 / 1 | 5 / 0 / 0 | 0 → 0 |
+| UPI and refund tricks | 0 / 0 / 5 | 5 / 0 / 0 | 0 → 0 |
+| Impersonation | 0 / 0 / 5 | 5 / 0 / 0 | 0 → 0 |
+| Loans | 0 / 2 / 3 | 5 / 0 / 0 | 0 → 0 |
+| Obfuscation and tech support | 0 / 1 / 4 | 5 / 0 / 0 | 0 → 0 |
+| **Overall** | **7 / 12 / 31** | **50 / 0 / 0** | **1/40 → 0/40** |
+
+Rules-only scam verdicts were 7 / 5 / 38 before and 50 / 0 / 0 after. Both modes rose from 14% to 100% red recall and fell from 2.5% to 0% red false positives. The genuine doorstep OTP request caused the original red false alarm. Two genuine government notices remained Careful.
+
+### Earlier evaluation sets
+
+| Set | Scams red before → after | Genuine red before → after |
+| --- | ---: | ---: |
+| Primary | 90/90 → 90/90 | 0/90 → 0/90 |
+| Paraphrase | 55/55 → 55/55 | 0/55 → 0/55 |
+| Stage 10 probe | 18/18 → 18/18 | 0/20 → 0/20 |
+| Stage 10 follow-up | 15/15 → 15/15 | 0/20 → 0/20 |
+| Stage 10 second probe | 20/20 → 20/20 | 0/20 → 0/20 |
+
+Both scoring modes returned the same red counts in every category in these five sets. At its own probability threshold of 0.5, the standalone classifier’s primary recall changed from 86.67% to 81.11% and its false-positive rate from 8.89% to 13.33%. [Classifier metrics](../../training/README.md#classifier-metrics-at-probability-05)
+
+- **Codex capabilities.** The root session and three characterization sub-agents used `gpt-6.2-sol` at high reasoning effort, as recorded in the session manifest. Codex used workspace tools, `AGENTS.md`, `callguard-rule` and `callguard-evidence`. The message probe runs in the existing GitHub Actions evaluation and Android parity checks on the next push or PR.
+- **Verification.** TypeScript, ESLint, two Python tests, clean classifier and parity-export regeneration, and `git diff --check` passed. In-process Vitest passed all 920 tests across 24 files, including 20 evaluation tests. The Android builder regenerated the JS detector and three string resources in-process and passed the freshness check. All 90 probe messages passed the Android/web parity check. Localized explanations and ES2017 compatibility passed. The standard Vitest and Playwright launchers and the fallback web build for browser testing hit `spawn EPERM`.
+- **Session pack.** The standard sibling destination was blocked by filesystem permissions. A redacted temporary export matched 55 sessions and was zipped outside the repository. The index and JSON manifest include the Stage 12 root session and all three agents. Manual sharing review remains pending.
+- **Pending.** The reviewer’s private 100-message rerun, browser smoke test and screenshot `img/stage-12-message-probe-eval.png` are pending.
