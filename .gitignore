@@ -10,4 +10,10 @@ coverage/
 /.codex-commit-plan.md
 /.venv-training/
 /callguard-owner-clips/
+eval/
+eval-clips/
+acoustic-eval/
+eval-results*.csv
+callguard-eval*.csv
+acoustic-eval*.csv
 /public/models/

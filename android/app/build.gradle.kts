@@ -1,3 +1,7 @@
+import com.android.build.api.artifact.ScopedArtifact
+import com.android.build.api.artifact.SingleArtifact
+import com.android.build.api.variant.ScopedArtifacts
+import java.util.zip.ZipFile
 import javax.inject.Inject
 
 plugins {
@@ -75,6 +79,40 @@ androidComponents.onVariants { variant ->
         inputsToCopy.from(repository.file("../THIRD_PARTY_NOTICES.md"))
     }
     variant.sources.assets?.addGeneratedSourceDirectory(practice, PreparePracticeAssets::outputDirectory)
+}
+
+abstract class CheckReleaseEvalIsolation : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val manifest: RegularFileProperty
+
+    @get:Classpath
+    abstract val classJars: ListProperty<RegularFile>
+
+    @get:Classpath
+    abstract val classDirectories: ListProperty<Directory>
+
+    @TaskAction
+    fun verify() {
+        val receiver = "org/callguard/android/EvalClipReceiver.class"
+        val xml = manifest.get().asFile.readText()
+        check("EvalClipReceiver" !in xml && "org.callguard.android.debug.EVAL_CLIP" !in xml) {
+            "The release manifest contains the debug acoustic evaluation receiver or action."
+        }
+        check(classDirectories.get().none { it.file(receiver).asFile.exists() } &&
+            classJars.get().none { jar -> ZipFile(jar.asFile).use { it.getEntry(receiver) != null } }) {
+            "The release classes contain EvalClipReceiver."
+        }
+    }
+}
+
+androidComponents.onVariants(androidComponents.selector().withBuildType("release")) { variant ->
+    val verification = tasks.register<CheckReleaseEvalIsolation>("checkReleaseEvalIsolation") {
+        manifest.set(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST))
+    }
+    variant.artifacts.forScope(ScopedArtifacts.Scope.PROJECT).use(verification)
+        .toGet(ScopedArtifact.CLASSES, CheckReleaseEvalIsolation::classJars, CheckReleaseEvalIsolation::classDirectories)
+    tasks.named("check").configure { dependsOn(verification) }
 }
 
 dependencies {

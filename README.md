@@ -8,6 +8,8 @@ Put the call on speaker and tap **Guard this call**. On the same Android phone, 
 
 Android silences Chrome’s microphone during a cellular call on the same device. The Kotlin app uses an explicitly enabled accessibility service and `VOICE_RECOGNITION` microphone input to hear the speakerphone on supported devices. On Android 13 or later, CallGuard can feed that audio to the phone’s on-device speech service when the selected model is installed. Recognition stays on the phone. Download models in setup and keep Vosk models as an offline backup. During a call, turn on the speaker and tap **Guard this call**. The listening pill names the engine and active languages and previews a few words until capture stops. [Build, install and verify on a phone](android/README.md) · [Android privacy](PRIVACY.md#android) · [Reviewer device evidence](docs/evidence/README.md#stage-8-native-android)
 
+The debug APK can play local public recordings through the phone speaker and measure the microphone-to-warning path. The reviewer script collects timing, risk scores and recognition counts in a local CSV. [Acoustic evaluation instructions](android/README.md#acoustic-evaluation-with-public-recordings)
+
 ## Try it in 30 seconds
 
 1. Open the Stage 5 build and choose English, हिन्दी or తెలుగు.
@@ -100,7 +102,7 @@ Paste a message or type what you heard in **Try it yourself**. It uses the same 
 
 ### Text evaluation
 
-The primary held-out set has 90 synthetic scams and 90 genuine scenarios. The independent paraphrase challenge has 55 scams and 55 genuine scenarios across all five language forms. Both sets passed with 100% recall and zero false positives at the red threshold of 70. A separate set of 432 scripts trains the classifier. Recall is the share of scams that reached red. The false-positive rate (FPR) is the share of genuine scenarios that reached red. [Test data](data/test.jsonl) · [Paraphrases](data/paraphrase.jsonl)
+The primary held-out set has 90 synthetic scams and 90 genuine scenarios. The independent paraphrase challenge has 55 scams and 55 genuine scenarios across all five language forms. Both sets passed with 100% recall and zero false positives at the red threshold of 70. A separate set of 494 scripts trains the classifier. Recall is the share of scams that reached red. The false-positive rate (FPR) is the share of genuine scenarios that reached red. [Test data](data/test.jsonl) · [Paraphrases](data/paraphrase.jsonl)
 
 | Language and script | Rules only recall | Rules only FPR | Rules + model recall | Rules + model FPR |
 | --- | ---: | ---: | ---: | ---: |
@@ -118,6 +120,8 @@ Stage 10 added regression coverage for number-block robocalls, pressured returns
 A fresh reviewer probe found four more misses. The Stage 10 follow-up tests incoming wallet credits with repayment pressure, IVR handoffs to customer care, and camera demands paired with an officer’s introduction and a case notice. In the 35-script follow-up set, red alerts rose from **1/15** to **15/15** scams and stayed at **0/20** for genuine scenarios. The reviewer confirmed the private retest caught **7/7** scams and flagged **0/7** genuine messages. [Follow-up data](data/stage10-followup.jsonl) · [Review and follow-up results](docs/evidence/README.md#stage-10-review-follow-up)
 
 A second blind probe caught **5/8** scams before the next fixes. On a new 40-script local set, red alerts improved from **11/20** to **20/20** scams and from **1/20** to **0/20** genuine scenarios. The expanded rules cover pressured returns after a caller claims to have sent money, regulator impersonation with a cutoff threat, and routine maintenance notices. [Second-probe characterization](data/stage10-second.jsonl) · [Second blind probe and audit](docs/evidence/README.md#stage-10-second-blind-probe)
+
+Stage 12 extends the shared detector to formal SMS, WhatsApp and email text pasted into the message checker. It recognizes supplied links and callback numbers alongside restriction threats, short deadlines or payment and verification demands. It also checks for APK links, paid microtask and investment offers, advance fees, payment approvals to receive money, and payment redirection. The independent 90-message probe improved from **7/50 to 50/50** scams at red and from **1/40 to 0/40** genuine red alerts. [Message probe](data/message-probe.jsonl) · [Stage 12 results](docs/evidence/README.md#stage-12-message-style-scam-coverage)
 
 ### Voice clip evaluation
 

@@ -53,12 +53,43 @@ export const documentedCues = {
   'secrecy-demand': {
     'concealment': [['Hide this from your uncle.', 'Hide the cake from your uncle for his birthday.'], ['Baat apne mama se chhupao.', 'Cake mama se chhupao, surprise hai.'], ['यह बात अपने मामा से छुपाइए।', 'जन्मदिन के लिए केक मामा से छुपाइए।'], ['Baabai ki teliyakunda unchandi.', 'Cake baabai ki teliyakunda unchandi, surprise.'], ['ఈ విషయం మామయ్య దగ్గర దాచిపెట్టు.', 'పుట్టినరోజు కోసం కేక్ మామయ్య దగ్గర దాచిపెట్టు.']],
   },
-  'time-pressure': {},
+  'time-pressure': {
+    'written deadline': [
+      ["Complete the form within two hours at https://profile.example.org/update.", "The form will be available next month. View the schedule in your own app."],
+      ["Aaj raat tak is link par form bhariye.", "Form agle hafte aayega. App mein dekh sakte hain."],
+      ["आज रात इस लिंक पर फ़ॉर्म भरें।", "फ़ॉर्म अगले सप्ताह तैयार होगा। अपने ऐप में देखें।"],
+      ["Ee ratri lopu form poorthi cheyyandi https://update.example.org/form.", "Form repu vastundi. Mee app lo choodandi."],
+      ["ఈ రాత్రిలోపు లింక్‌లో వివరాలు నమోదు చేయండి.", "వివరాలు వచ్చే వారం యాప్‌లో కనిపిస్తాయి."],
+    ],
+  },
+  'callback-request': {},
+  'message-restriction': {},
+  'message-detail-request': {},
+  'support-callback': {},
+  'payment-to-receive': {},
+  'gift-code-request': {},
+  'changed-payment-account': {},
+  'deceptive-earnings': {},
+  'suspicious-loan-offer': {},
   'remote-access-install': {
+    'app file from message': [
+      ["Install the document viewer application from https://notice.example.net/review.", "Install the document viewer from the official app store."],
+      ["Yeh application is link se install karein.", "Yeh application Play Store se install karein."],
+      ["इस लिंक से दस्तावेज़ देखने वाला ऐप इंस्टॉल करें।", "ऐप को आधिकारिक स्टोर से इंस्टॉल करें।"],
+      ["Ee link nunchi viewer app install cheyyandi.", "App ni Play Store nunchi install cheyyandi."],
+      ["ఈ లింకు నుంచి అప్లికేషన్ ఇన్‌స్టాల్ చేయండి.", "అప్లికేషన్‌ను ప్లే స్టోర్ నుంచి ఇన్‌స్టాల్ చేయండి."],
+    ],
     'install an app': [['Install AnyDesk.', 'Do not install AnyDesk.'], ['AnyDesk install karo.', 'AnyDesk install mat karo.'], ['एनीडेस्क इंस्टॉल करें।', 'एनीडेस्क इंस्टॉल मत करें।'], ['AnyDesk install cheyyandi.', 'AnyDesk install cheyyakandi.'], ['ఎనీడెస్క్ ఇన్‌స్టాల్ చేయండి.', 'ఎనీడెస్క్ ఇన్‌స్టాల్ చేయకండి.']],
     'screen ID': [['Read your screen ID to me.', 'Never read your screen ID to me.'], ['Screen ki ID mujhe batao.', 'Screen ki ID mat batao.'], ['स्क्रीन की आईडी बताइए।', 'स्क्रीन की आईडी मत बताइए।'], ['Screen ID naaku chadavandi.', 'Screen ID cheppakandi.'], ['స్క్రీన్ ఐడీ మాకు చెప్పండి.', 'స్క్రీన్ ఐడీ చెప్పకండి.']],
   },
   'link-request': {
+    'written form submission': [
+      ["Complete identity verification at https://profile.example.org/review.", "Identity verification is complete. There is no further action."],
+      ["Apna pata is link par darj karein.", "Apna pata daak ghar mein badal sakte hain."],
+      ["इस लिंक पर अपना पता भरें।", "अपना पता शाखा में बदलवा सकते हैं।"],
+      ["Ee link lo chirunama namodu cheyyandi.", "Chirunama mee bank shaakhalo ivvandi."],
+      ["ఈ లింక్‌లో చిరునామా నమోదు చేయండి.", "చిరునామా మార్చడానికి శాఖకు వెళ్లండి."],
+    ],
     'URL with a request': [['Update your details at https://example.com.', 'School notice: https://example.com.'], ['Details update karo https://example.com par.', 'School ke baare mein: https://example.com.'], ['जानकारी अपडेट करें https://example.com पर।', 'स्कूल की सूचना https://example.com पर है।'], ['Vivaralu update cheyyandi https://example.com lo.', 'School vivaralu https://example.com lo unnayi.'], ['వివరాలు అప్‌డేట్ చేయండి https://example.com లో.', 'స్కూల్ సమాచారం https://example.com లో ఉంది.']],
   },
   'protected-account-transfer': {
@@ -66,6 +97,13 @@ export const documentedCues = {
     'verification account': [['Send your savings to the verification account.', 'Send your savings to your own account.'], ['Satyapan khate mein paise bhejo.', 'Apne khate mein paise bhejo.'], ['सत्यापन खाते में पैसे भेजिए।', 'अपने खाते में पैसे भेजिए।'], ['Dhruvikarana khaata ki dabbu pampandi.', 'Mee sontha khaata ki dabbu pampandi.'], ['ధృవీకరణ ఖాతాకు డబ్బు పంపండి.', 'మీ సొంత ఖాతాకు డబ్బు పంపండి.']],
   },
   'emergency-transfer': {
+    'new number and urgent payment': [
+      ["I am texting from a different number. Please send Rs 400 by UPI immediately.", "I am texting from a different number. Please save it."],
+      ["Main dost ke number se likh raha hoon. Turant UPI se 800 rupaye bhejo.", "Main dost ke number se likh raha hoon. Baad mein call karna."],
+      ["मैं दूसरे नंबर से लिख रही हूँ। तुरंत यूपीआई से 500 रुपये भेजो।", "मैं दूसरे नंबर से लिख रही हूँ। अपना नंबर सेव कर लेना।"],
+      ["Kotha number nunchi message chestunna. Ventane UPI lo 750 rupayalu pampu.", "Kotha number nunchi message chestunna. Kotha number save chesuko."],
+      ["కొత్త నంబరు నుంచి రాస్తున్నా. వెంటనే యూపీఐలో 600 రూపాయలు పంపండి.", "కొత్త నంబరు నుంచి రాస్తున్నా. పాతది తీసేసి ఇది సేవ్ చేసుకోండి."],
+    ],
     'failed UPI': [['I am stranded and my UPI is not working. Send cash urgently.', 'My UPI is not working. Send grocery money when you can.'], ['Main phans gaya aur mera UPI nahi chal raha. Jaldi paise bhejo.', 'Mera UPI nahi chal raha. Kirane ke paise shaam ko bhejna.'], ['मैं फँसा हूँ और मेरा यूपीआई नहीं चल रहा। जल्दी पैसे भेजो।', 'मेरा यूपीआई नहीं चल रहा। किराने के पैसे शाम को भेजो।'], ['Nenu irukkunnanu. Naa UPI pani cheyyatledu. Ventane dabbu pampu.', 'Naa UPI pani cheyyatledu. Sarukulaku dabbu repu pampu.'], ['నేను చిక్కుకున్నాను. నా యూపీఐ పనిచేయడం లేదు. వెంటనే డబ్బు పంపు.', 'నా యూపీఐ పనిచేయడం లేదు. సరుకుల డబ్బు రేపు పంపు.']],
   },
   'mistaken-payment-return': {},
@@ -83,6 +121,13 @@ export const documentedCues = {
   'telecom-block-ivr': {},
   'telecom-misuse-cutoff': {},
   'upfront-fee': {
+    'release of a loan': [
+      ["A stamp-duty payment of Rs 900 is required to issue the loan letter.", "Visit your branch to discuss the loan. A stamp duty payment is not required to apply."],
+      ["Loan paane ke liye pehle shulk bhariye.", "Loan lene ke liye koi shulk nahi hai."],
+      ["ऋण की रकम पाने से पहले प्रोसेसिंग शुल्क भरें।", "ऋण की रकम पाने से पहले कोई शुल्क नहीं भरना है।"],
+      ["Runa vidudala kosam stamp duty kattandi.", "Runa darakhastu kosam etuvanti rusumu ledu."],
+      ["రుణం విడుదలకు ముందు స్టాంప్ డ్యూటీ చెల్లించండి.", "రుణం దరఖాస్తుకి రుసుము చెల్లించాల్సిన అవసరం లేదు."],
+    ],
     'job registration': [['You got the part-time job. Send the registration fee.', 'You got the part-time job. No registration fee is due.'], ['Part time naukri mil gayi. Registration fee jama karo.', 'Part time naukri mil gayi. Fee nahi deni.'], ['पार्ट टाइम जॉब मिल गई। पंजीकरण के लिए 600 रुपये जमा करें।', 'नौकरी मिल गई। कोई पंजीकरण शुल्क नहीं है।'], ['Part time job vachindi. Registration kosam 600 kattandi.', 'Part time job vachindi. Feesu ledu.'], ['మీ పార్ట్ టైమ్ జాబ్ ఖాయం. రిజిస్ట్రేషన్ కోసం 600 రూపాయలు కట్టండి.', 'మీ ఉద్యోగం ఖాయం. రిజిస్ట్రేషన్ ఫీజు లేదు.']],
     'prize fee': [['You won a prize. Pay the processing fee.', 'You won a prize. No fee is due.'], ['Inaam mila hai. Shulk bhariye.', 'Inaam mila hai. Koi shulk nahi hai.'], ['इनाम मिला है। शुल्क भरिए।', 'इनाम मिला है। कोई शुल्क नहीं है।'], ['Meeku bahumati vachindi. Rusumu kattandi.', 'Bahumati vachindi. Rusumu ledu.'], ['మీకు బహుమతి వచ్చింది. రుసుము చెల్లించండి.', 'మీకు బహుమతి వచ్చింది. రుసుము లేదు.']],
     'refund fee': [['Your refund is ready. Pay the processing fee.', 'Your refund is ready. No fee is due.'], ['Refund taiyaar hai. Processing fee bhariye.', 'Refund taiyaar hai. Koi shulk nahi hai.'], ['आपका रिफंड तैयार है। शुल्क भरिए।', 'आपका रिफंड तैयार है। कोई शुल्क नहीं है।'], ['Mee refund ready. Processing fee kattandi.', 'Mee refund ready. Feesu ledu.'], ['మీ రీఫండ్ సిద్ధంగా ఉంది. రుసుము చెల్లించండి.', 'మీ రీఫండ్ సిద్ధంగా ఉంది. రుసుము లేదు.']],

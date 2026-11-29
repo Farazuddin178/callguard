@@ -12,17 +12,18 @@ it('places the compact microphone label and Stop before the scrolling details', 
   expect(compact).toContain('details.modelStatus')
 })
 
-it('clears practice playback on every engine switch and ignores stale player callbacks', () => {
+it('restarts bundled practice on an engine switch and ignores stale player callbacks', () => {
   const service = androidSource('CallGuardAccessibilityService')
   expect(service).toMatch(/private fun startNextEngine[\s\S]*?resetCapture\(current\)[\s\S]*?remaining\.removeFirstOrNull/u)
-  expect(service).toMatch(/private fun resetCapture[^}]+current\.sampleStarted = false[^}]+practiceFinishAt = null[^}]+previousSample\?\.release\(\)/u)
-  expect(service).toMatch(/setOnCompletionListener\s*\{[^}]*sample === it/u)
+  expect(service).toMatch(/private fun resetCapture[^}]+if \(current\.playbackStartedAt == null\) resetPlayback\(current\)/u)
+  expect(service).toMatch(/private fun resetPlayback[^}]+practiceFinishAt = null[^}]+current\.sample\?\.release\(\)[^}]+current\.sampleStarted = false/u)
+  expect(service).toMatch(/setOnCompletionListener\s*\{[^}]*session === current && current\.sample === it/u)
 })
 
 it('releases capture on a phone-state boundary and updates silence from raw PCM', () => {
   const service = androidSource('CallGuardAccessibilityService')
   const capture = androidSource('VoiceCapture')
-  expect(service).toMatch(/state\.phoneState\(subscription, next\)\)\s*\{\s*releaseCapture\(\)/u)
+  expect(service).toMatch(/state\.phoneState\(subscription, next\)\)\s*\{\s*releaseCapture\(PracticeFailure\.INTERRUPTED\)/u)
   expect(service).toMatch(/capture\?\.lastActivityAt\(\)[\s\S]*?state\.soundActivity\(activityAt\)[\s\S]*?state\.checkSilence/u)
   expect(capture).toMatch(/activity\.receive\(pcm\.samples, count, chunkAt\)[\s\S]*?limitPcm/u)
   expect(capture).toMatch(/speech\.clear\(\)\s*activity\.clear\(\)/u)

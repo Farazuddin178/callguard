@@ -11,6 +11,9 @@ import hi from '../src/i18n/hi.json'
 import te from '../src/i18n/te.json'
 import { androidScoringFixtures } from './fixtures/android-detect'
 
+const messageFixtures = readFileSync(new URL('../data/message-probe.jsonl', import.meta.url), 'utf8')
+  .trimEnd().split(/\r?\n/u).map((line): { id: string; text: string; lang: 'en' | 'hi' | 'te' } => JSON.parse(line))
+
 it('returns the web score and localized explanations through the Android evaluation interface', () => {
   const bundle = readFileSync(new URL('../android/app/src/main/assets/detect.js', import.meta.url), 'utf8')
   const vm = createContext({})
@@ -21,7 +24,7 @@ it('returns the web score and localized explanations through the Android evaluat
     Intl.Segmenter = undefined
   `, vm)
   expect(runInContext(bundle + "\n; 'ready'", vm)).toBe('ready')
-  for (const { id, text, lang } of androidScoringFixtures) {
+  for (const { id, text, lang } of [...androidScoringFixtures, ...messageFixtures]) {
     const result = JSON.parse(runInContext(
       `JSON.stringify(CallGuardDetect.score(${JSON.stringify(text)}, ${JSON.stringify(lang)}))`, vm,
     ))

@@ -128,6 +128,9 @@ internal class VoiceCapture(
                 activity.receive(pcm.samples, count, chunkAt)
             }
             val peak = limitPcm(pcm.samples, count)
+            if (BuildConfig.DEBUG && peak > PCM_LIMIT_THRESHOLD) synchronized(lock) {
+                if (!closed) counts.clipped()
+            }
             val pending = secondary?.submit(pcm.samples, count)
             val decoded = pcm.consume {
                 if (platform != null) platform.offer(it, count, chunkAt)

@@ -71,6 +71,38 @@ During a controlled call, inspect routing and debug metrics with these commands.
 
 Verify the Android web notice and **Try it** route with `npm run test:e2e`. On the OnePlus, start a separate test call and open the web app on the same phone. The Android-only microphone notice appears after three seconds of exact-zero samples once capture has started. Other browsers use the normal 60-second silence timeout.
 
+## Acoustic evaluation with public recordings
+
+Use the debug APK on an unlocked phone with CallGuard open, microphone permission granted, and the accessibility service enabled. In **Speech Check**, verify an on-device or offline Vosk model for each test language. Stay off calls, disconnect headphones and Bluetooth audio, and set a repeatable media volume. The debug receiver requires Android’s `DUMP` permission, which is available to the authorized ADB shell. An explicit ADB broadcast starts the same capture, limiter, recognizer, scorer, overlays and offline warning voice as **Test it**, with audio played through the phone speaker.
+
+Keep public recordings and the results CSV in a local folder **outside the repository**. Use anonymous file IDs such as `hi_001.mp3` with letters, digits, dots, underscores or hyphens and no `..`. Never commit recordings, transcripts, original filenames with identifiers, or raw CSVs. The script pushes each recording into `/data/local/tmp`, copies it into the debug app’s private `files/eval/` with `run-as`, and removes the staging copy before starting playback. It removes the private copy after each run, including errors and Ctrl+C while ADB remains connected. At startup it also removes the old external `/sdcard/Android/data/org.callguard.android/files/eval` folder created by the earlier script. Delete the local recordings after use and record only numeric metrics, outcome enums and rule IDs in [the evidence log](../docs/evidence/README.md#stage-11-android-acoustic-evaluation).
+
+From the repo root, run PowerShell with one authorized ADB device:
+
+```powershell
+.\android\scripts\eval-clips.ps1 -Folder 'C:\local\callguard-clips' -MaxSeconds 180 -OutCsv 'C:\local\callguard-eval.csv'
+```
+
+Pass `-Lang hi`, `-Lang en` or `-Lang te` to use one language for the folder. Without it, the script checks `hi_001.mp3.lang` and then `hi_001.lang` for a language tag, then checks the `hi_`, `en_` or `te_` prefix. The script recognizes common audio extensions including MP3, M4A, WebM, Ogg and WAV. Actual codec support comes from Android’s MediaPlayer. An unsupported codec or unreadable media stream returns `ERROR` with the reason ID `PLAYBACK_UNSUPPORTED_OR_UNREADABLE`.
+
+Playback stops at the first red warning, end of clip, the playback limit, or **Stop**. `-MaxSeconds` defaults to 180 and accepts 1–3600. Use `-ContinueAfterRed` to keep evaluating after the first warning. The normal warning speaks over the clip in this mode and may be picked up by the microphone. At natural clip end, capture allows the same 2.5 seconds for the last recognition results as **Test it**. The usual silence, screen lock and call-interruption behavior still applies.
+
+The script appends one row per collected `eval_result`, prints the `eval_error` reason for an ERROR result, and summarizes RED, CAREFUL, SAFE, errors, missing results and median first-red time for this batch. It waits for playback setup and then for the shorter of the clip length or playback limit plus 20 seconds. First-alert times are from playback start, with `-1` for a threshold the clip never reached. `played_ms` is the MediaPlayer position when the run stopped. `engine` is the last selected engine if recognition fell back mid-clip. `rule_ids` lists unique hits across the run. Counts cover accepted recognition hypotheses and limited chunks, including the recognition period after natural clip end.
+
+For a manual run, use the same staging steps. Android 16 scoped storage can leave files pushed directly to the external app folder owned by the ADB shell, causing `FILE_UNAVAILABLE`. The Gradle task `:app:checkReleaseEvalIsolation` verifies the release manifest and classes.
+
+```powershell
+& $adb shell run-as org.callguard.android mkdir -p files/eval
+& $adb push 'C:\local\callguard-clips\hi_001.mp3' /data/local/tmp/cg_eval_hi_001.mp3
+& $adb shell chmod 644 /data/local/tmp/cg_eval_hi_001.mp3
+& $adb shell run-as org.callguard.android cp /data/local/tmp/cg_eval_hi_001.mp3 files/eval/hi_001.mp3
+& $adb shell rm -f /data/local/tmp/cg_eval_hi_001.mp3
+& $adb shell am broadcast -n org.callguard.android/.EvalClipReceiver -a org.callguard.android.debug.EVAL_CLIP --es file hi_001.mp3 --es lang hi --ei max_seconds 180 --ez continue_after_red false
+& $adb logcat -v raw -s 'CallGuard:D'
+# After the result, press Ctrl+C to exit logcat, then delete the private copy.
+& $adb shell run-as org.callguard.android rm -f files/eval/hi_001.mp3
+```
+
 ## Release APKs
 
 Once the checks and device review pass, a repository owner can tag the reviewed commit. The workflow runs the Android tests and attaches the APK to the matching GitHub Release.

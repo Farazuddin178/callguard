@@ -23,6 +23,7 @@ import android.telephony.TelephonyManager
 import android.view.accessibility.AccessibilityEvent
 import android.widget.Toast
 import java.io.File
+import java.io.FileInputStream
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 import org.vosk.LibVosk
@@ -33,7 +34,7 @@ class CallGuardAccessibilityService : AccessibilityService() {
     private val audio by lazy { requireNotNull(getSystemService(AudioManager::class.java)) }
     private val phone = PhoneCallMonitor(this, changed = { subscription, next ->
         if (connected && state.phoneState(subscription, next)) {
-            releaseCapture()
+            releaseCapture(PracticeFailure.INTERRUPTED)
             if (state.risk == null) {
                 clearAlert()
                 missingWithoutCapture = emptyList()
@@ -52,8 +53,6 @@ class CallGuardAccessibilityService : AccessibilityService() {
     private val keyguard by lazy { requireNotNull(getSystemService(KeyguardManager::class.java)) }
     private lateinit var overlay: CallOverlay
     private var session: CaptureSession? = null
-    private var sample: MediaPlayer? = null
-    private var practiceFinishAt: Long? = null
     private var practiceAlert = false
     private var practiceWarningMs: Long? = null
     private var practiceEngine: RecognitionEngine? = null
@@ -74,6 +73,7 @@ class CallGuardAccessibilityService : AccessibilityService() {
         val models: Map<CallLanguage, File>,
         val engine: ScoreEngine,
         val startedAt: Long,
+        val clip: PracticeClip?,
     ) {
         val throttle = ScoreThrottle(250)
         val scoreTask = Runnable { score(this) }
@@ -87,6 +87,13 @@ class CallGuardAccessibilityService : AccessibilityService() {
         var microphoneReady = false
         var streamCount: Int? = null
         var sampleStarted = false
+        var sample: MediaPlayer? = null
+        var practiceFinishAt: Long? = null
+        var playbackStartedAt: Long? = null
+        var clipDurationMs = 0
+        var playbackCompleted = false
+        val prepareLimit = Runnable { playbackFailed(this) }
+        val playbackLimit = Runnable { finishPractice(this) }
         var countsStart = 0L
         var partialRuleAt: Long? = null
         var capture: VoiceCapture? = null
@@ -160,7 +167,7 @@ class CallGuardAccessibilityService : AccessibilityService() {
         val previously = state.inCall
         if (active && !previously && state.kind == null) clearAlert()
         state.updateCall(active)
-        if (state.kind == null) releaseCapture()
+        if (state.kind == null) releaseCapture(PracticeFailure.INTERRUPTED)
         if (!active) missingWithoutCapture = emptyList()
         if (previously && !active && state.risk?.level == RiskLevel.SCAM_LIKELY) {
             state.showCallControls(false)
@@ -174,7 +181,7 @@ class CallGuardAccessibilityService : AccessibilityService() {
         updateCall()
         if (!visible() || !NativeSettings.microphonePermission(this)) {
             state.stop()
-            releaseCapture()
+            releaseCapture(PracticeFailure.INTERRUPTED)
             clearAlert()
         }
         val now = SystemClock.elapsedRealtime()
@@ -195,9 +202,8 @@ class CallGuardAccessibilityService : AccessibilityService() {
                     toast(R.string.silence)
                 } else {
                     score(current)
-                    if (practiceFinishAt?.let { now >= it } == true && session === current) {
-                        MainActivity.reportPractice((current.capture?.snapshot()?.heardAt ?: 0) > 0)
-                        stop()
+                    if (current.practiceFinishAt?.let { now >= it } == true && session === current) {
+                        finishPractice(current)
                     }
                 }
             }
@@ -218,16 +224,23 @@ class CallGuardAccessibilityService : AccessibilityService() {
         return begin(SessionKind.PRACTICE)
     }
 
+    internal fun evaluateClip(clip: PracticeClip): Boolean {
+        if (!BuildConfig.DEBUG || !connected) return false
+        updateCall()
+        if (phoneBusy() || !visible()) return false
+        return begin(SessionKind.PRACTICE, clip)
+    }
+
     internal fun isGuarding() = session != null
 
     internal fun stopPractice() {
         if (session?.kind == SessionKind.PRACTICE || practiceAlert) stop()
     }
 
-    private fun begin(kind: SessionKind): Boolean {
+    private fun begin(kind: SessionKind, clip: PracticeClip? = null): Boolean {
         val tappedAt = SystemClock.elapsedRealtime()
         if (NativeSettings.modelMaintenance || !NativeSettings.microphonePermission(this) || session != null) return false
-        val language = NativeSettings.language(this)
+        val language = clip?.language ?: NativeSettings.language(this)
         val store = NativeSettings.models(this)
         val models = language.requestedModels().mapNotNull { requested ->
             store.installed(requested)?.let { requested to it }
@@ -242,7 +255,7 @@ class CallGuardAccessibilityService : AccessibilityService() {
         clearAlert()
         missingWithoutCapture = emptyList()
         if (!state.tap(kind, SystemClock.elapsedRealtime())) return false
-        val current = CaptureSession(kind, language, models, ScoreEngine(this), tappedAt)
+        val current = CaptureSession(kind, language, models, ScoreEngine(this), tappedAt, clip)
         session = current
         if (!render()) return false
 
@@ -353,6 +366,8 @@ class CallGuardAccessibilityService : AccessibilityService() {
 
     private fun score(current: CaptureSession) {
         if (session !== current || !state.ready) return
+        val playbackStartedAt = current.playbackStartedAt
+        if (current.clip != null && playbackStartedAt == null) return
         val speech = current.capture?.snapshot() ?: return
         if (speech.revision == current.revision) return
         current.throttle.changed()
@@ -365,7 +380,8 @@ class CallGuardAccessibilityService : AccessibilityService() {
         }
         if (!current.throttle.take(now)) return
         current.revision = speech.revision
-        val candidates = speech.candidates()
+        val inputs = speech.candidates()
+        val candidates = if (playbackStartedAt == null) inputs else inputs.filter { it.chunkAt >= playbackStartedAt }
         if (candidates.isEmpty()) {
             current.throttle.finished()
             return
@@ -387,14 +403,17 @@ class CallGuardAccessibilityService : AccessibilityService() {
             val previous = state.risk
             if (current.partialRuleAt == null) current.partialRuleAt = scored.partialRuleAt
             state.scored(scored.risk)
+            current.clip?.scored(SystemClock.elapsedRealtime(), scored.risk)
             if (state.risk != previous) state.risk?.let(GuardDiagnostics::risk)
             if (previous?.level != RiskLevel.SCAM_LIKELY && scored.risk.level == RiskLevel.SCAM_LIKELY) {
                 practiceAlert = current.kind == SessionKind.PRACTICE
                 if (practiceAlert) {
                     practiceEngine = current.activeEngine
                     practiceWarningMs = SystemClock.elapsedRealtime() - current.startedAt
-                    state.stop(keepAlert = true)
-                    releaseCapture()
+                    if (current.clip?.continueAfterRed != true) {
+                        state.stop(keepAlert = true)
+                        releaseCapture()
+                    }
                 }
                 warningLanguage = current.language
                 alertLanguage = current.language
@@ -402,7 +421,7 @@ class CallGuardAccessibilityService : AccessibilityService() {
                     val alertedAt = SystemClock.elapsedRealtime()
                     GuardDiagnostics.alert((alertedAt - scored.chunkAt).coerceAtLeast(0),
                         current.partialRuleAt?.let { alertedAt - it })
-                    practiceWarningMs?.let { MainActivity.reportPracticeWarning(it) }
+                    if (current.clip == null) practiceWarningMs?.let { MainActivity.reportPracticeWarning(it) }
                     speakWarning()
                 }
             } else render()
@@ -413,7 +432,7 @@ class CallGuardAccessibilityService : AccessibilityService() {
     private fun playSample(current: CaptureSession) {
         try {
             val player = MediaPlayer()
-            sample = player
+            current.sample = player
             player.setAudioAttributes(AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_MEDIA)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
@@ -423,26 +442,62 @@ class CallGuardAccessibilityService : AccessibilityService() {
                     .firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
                     ?.let { player.setPreferredDevice(it) }
             }
-            assets.openFd(current.language.sample).use {
-                player.setDataSource(it.fileDescriptor, it.startOffset, it.length)
+            val clip = current.clip
+            if (clip != null) {
+                FileInputStream(clip.file).use { player.setDataSource(it.fd) }
+            } else {
+                assets.openFd(current.language.sample).use {
+                    player.setDataSource(it.fileDescriptor, it.startOffset, it.length)
+                }
             }
             player.setOnPreparedListener {
-                if (session === current && sample === it) {
-                    runCatching { it.start() }.onFailure { captureFailed(current) }
+                if (session === current && current.sample === it) {
+                    handler.removeCallbacks(current.prepareLimit)
+                    runCatching {
+                        val duration = if (clip != null) it.duration.also { require(it > 0) } else 0
+                        it.start()
+                        if (clip != null) {
+                            val now = SystemClock.elapsedRealtime()
+                            current.capture?.drainCounts()
+                            current.clipDurationMs = duration
+                            current.playbackStartedAt = now
+                            clip.playbackStarted(now, duration)
+                            if (clip.maxPlaybackMs <= duration) {
+                                handler.postDelayed(current.playbackLimit, clip.maxPlaybackMs)
+                            }
+                        }
+                    }.onFailure { playbackFailed(current) }
                 }
             }
             player.setOnCompletionListener {
-                if (session === current && sample === it) practiceFinishAt = SystemClock.elapsedRealtime() + 2_500
+                if (session === current && current.sample === it) {
+                    current.playbackCompleted = clip != null
+                    current.practiceFinishAt = SystemClock.elapsedRealtime() + 2_500
+                }
             }
             player.setOnErrorListener { failed, _, _ ->
-                if (session === current && sample === failed) captureFailed(current)
+                if (session === current && current.sample === failed) playbackFailed(current)
                 true
             }
             player.prepareAsync()
+            if (clip != null) handler.postDelayed(current.prepareLimit, 20_000)
         } catch (_: Exception) {
-            captureFailed(current)
+            playbackFailed(current)
         }
     }
+
+    private fun finishPractice(current: CaptureSession) {
+        if (session !== current) return
+        if (current.clip == null) MainActivity.reportPractice((current.capture?.snapshot()?.heardAt ?: 0) > 0)
+        if (current.clip != null && practiceAlert) {
+            state.stop(keepAlert = true)
+            releaseCapture()
+            render()
+        } else stop()
+    }
+
+    private fun playbackFailed(current: CaptureSession) =
+        captureFailed(current, failure = PracticeFailure.PLAYBACK_UNSUPPORTED_OR_UNREADABLE)
 
     private fun speakWarning() {
         val language = warningLanguage ?: return
@@ -469,28 +524,40 @@ class CallGuardAccessibilityService : AccessibilityService() {
         if (voiceUnavailable) render()
     }
 
-    private fun captureFailed(current: CaptureSession, message: Int = R.string.android_capture_failed) {
+    private fun captureFailed(
+        current: CaptureSession,
+        message: Int = R.string.android_capture_failed,
+        failure: PracticeFailure = PracticeFailure.CAPTURE_FAILED,
+    ) {
         if (session !== current) return
         state.stop(keepAlert = true)
-        releaseCapture()
+        releaseCapture(failure)
         render()
         toast(message)
     }
 
     private fun reportCounts(current: CaptureSession, now: Long) {
         if (BuildConfig.DEBUG && current.countsStart != 0L) {
-            current.capture?.drainCounts()?.let { GuardDiagnostics.speechCounts(now - current.countsStart, it) }
+            current.capture?.drainCounts()?.let {
+                GuardDiagnostics.speechCounts(now - current.countsStart, it)
+                if (current.playbackStartedAt != null) current.clip?.counts(it)
+            }
         }
         if (current.countsStart != 0L) current.countsStart = now
     }
 
+    private fun resetPlayback(current: CaptureSession) {
+        handler.removeCallbacks(current.prepareLimit)
+        handler.removeCallbacks(current.playbackLimit)
+        current.practiceFinishAt = null
+        current.sample?.release()
+        current.sample = null
+        current.sampleStarted = false
+    }
+
     private fun resetCapture(current: CaptureSession) {
         current.captureEpoch++
-        current.sampleStarted = false
-        val previousSample = sample
-        sample = null
-        practiceFinishAt = null
-        previousSample?.release()
+        if (current.playbackStartedAt == null) resetPlayback(current)
         current.platform?.close()
         current.platform = null
         current.capture?.close()
@@ -504,14 +571,23 @@ class CallGuardAccessibilityService : AccessibilityService() {
         handler.removeCallbacks(current.scoreTask)
     }
 
-    private fun releaseCapture() {
+    private fun releaseCapture(failure: PracticeFailure? = null) {
         val current = session ?: return
         session = null
+        val playedMs = when {
+            current.playbackCompleted -> current.clipDurationMs
+            current.playbackStartedAt == null -> 0
+            else -> runCatching { current.sample?.currentPosition ?: 0 }.getOrDefault(0)
+                .coerceIn(0, current.clipDurationMs)
+        }
+        if (current.playbackStartedAt != null) resetPlayback(current)
         current.modelProbe?.close()
         resetCapture(current)
         current.throttle.clear()
         current.engine.close()
         tts?.stop()
+        current.clip?.finished(current.activeEngine, playedMs,
+            failure ?: PracticeFailure.INTERRUPTED.takeIf { current.playbackStartedAt == null })
     }
 
     private fun clearAlert() {
@@ -569,7 +645,7 @@ class CallGuardAccessibilityService : AccessibilityService() {
         if (!result) {
             val wasGuarding = session != null
             clearAlert()
-            releaseCapture()
+            releaseCapture(PracticeFailure.OVERLAY_FAILED)
             overlay.remove()
             if (wasGuarding) toast(R.string.android_capture_failed)
         }
@@ -654,7 +730,7 @@ class CallGuardAccessibilityService : AccessibilityService() {
         missingWithoutCapture = emptyList()
         handler.removeCallbacksAndMessages(null)
         clearAlert()
-        releaseCapture()
+        releaseCapture(PracticeFailure.INTERRUPTED)
         phone.close()
         removeModeListener?.invoke()
         removeModeListener = null
