@@ -1,0 +1,674 @@
+package org.callguard.android
+
+import android.accessibilityservice.AccessibilityService
+import android.annotation.SuppressLint
+import android.app.KeyguardManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.res.Configuration
+import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import android.media.MediaPlayer
+import android.net.Uri
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
+import android.os.SystemClock
+import android.speech.tts.TextToSpeech
+import android.telephony.TelephonyManager
+import android.view.accessibility.AccessibilityEvent
+import android.widget.Toast
+import java.io.File
+import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
+import org.vosk.LibVosk
+
+class CallGuardAccessibilityService : AccessibilityService() {
+    private val handler = Handler(Looper.getMainLooper())
+    private val state = GuardState()
+    private val audio by lazy { requireNotNull(getSystemService(AudioManager::class.java)) }
+    private val phone = PhoneCallMonitor(this, changed = { subscription, next ->
+        if (connected && state.phoneState(subscription, next)) {
+            releaseCapture()
+            if (state.risk == null) {
+                clearAlert()
+                missingWithoutCapture = emptyList()
+            }
+            poll()
+        }
+    }, reset = {
+        state.clearPhoneStates()
+        if (session?.kind == SessionKind.CALL) {
+            clearAlert()
+            releaseCapture()
+        }
+    })
+    private var removeModeListener: (() -> Unit)? = null
+    private val power by lazy { requireNotNull(getSystemService(PowerManager::class.java)) }
+    private val keyguard by lazy { requireNotNull(getSystemService(KeyguardManager::class.java)) }
+    private lateinit var overlay: CallOverlay
+    private var session: CaptureSession? = null
+    private var sample: MediaPlayer? = null
+    private var practiceFinishAt: Long? = null
+    private var practiceAlert = false
+    private var practiceWarningMs: Long? = null
+    private var practiceEngine: RecognitionEngine? = null
+    private var missingWithoutCapture = emptyList<CallLanguage>()
+    private var setupAfterCall = false
+    private var lastPresentation = Overlay.HIDDEN
+    private var connected = false
+    private var screenReceiverRegistered = false
+    private var tts: TextToSpeech? = null
+    private var ttsReady: Boolean? = null
+    private var warningLanguage: CallLanguage? = null
+    private var alertLanguage: CallLanguage? = null
+    private var voiceUnavailable = false
+
+    private inner class CaptureSession(
+        val kind: SessionKind,
+        val language: CallLanguage,
+        val models: Map<CallLanguage, File>,
+        val engine: ScoreEngine,
+        val startedAt: Long,
+    ) {
+        val throttle = ScoreThrottle(250)
+        val scoreTask = Runnable { score(this) }
+        val changePosted = AtomicBoolean()
+        val remaining = ArrayDeque<RecognitionEngine>()
+        var activeEngine: RecognitionEngine? = null
+        var modelProbe: AutoCloseable? = null
+        var platform: DeviceSpeechSession? = null
+        var captureEpoch = 0
+        var captureStartedAt = startedAt
+        var microphoneReady = false
+        var streamCount: Int? = null
+        var sampleStarted = false
+        var countsStart = 0L
+        var partialRuleAt: Long? = null
+        var capture: VoiceCapture? = null
+        var revision = 0L
+        var scoreStartedAt: Long? = null
+    }
+
+    private val heartbeat = Runnable { poll() }
+    private val screenReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            poll()
+        }
+    }
+
+    // Accessibility events are never inspected or used to identify the call screen.
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (connected) {
+            overlay.invalidateLayout()
+            render()
+        }
+    }
+
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        if (connected) return
+        connected = true
+        instance = this
+        overlay = CallOverlay(this)
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_USER_PRESENT)
+        }
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(screenReceiver, filter, RECEIVER_NOT_EXPORTED)
+        else {
+            @Suppress("UnspecifiedRegisterReceiverFlag")
+            registerReceiver(screenReceiver, filter)
+        }
+        screenReceiverRegistered = true
+        if (Build.VERSION.SDK_INT >= 31) removeModeListener = observeAudioMode()
+        tts = TextToSpeech(this) { status ->
+            handler.post {
+                if (connected) {
+                    ttsReady = status == TextToSpeech.SUCCESS
+                    speakWarning()
+                }
+            }
+        }
+        poll()
+        MainActivity.refreshSetup()
+    }
+
+    private fun visible() = power.isInteractive && !keyguard.isKeyguardLocked
+
+    @android.annotation.TargetApi(31)
+    private fun observeAudioMode(): () -> Unit {
+        val listener = AudioManager.OnModeChangedListener {
+            if (connected) {
+                updateCall(it == AudioManager.MODE_IN_CALL)
+                poll()
+            }
+        }
+        audio.addOnModeChangedListener(mainExecutor, listener)
+        return { audio.removeOnModeChangedListener(listener) }
+    }
+
+    private fun updateCall(active: Boolean = audio.mode == AudioManager.MODE_IN_CALL) {
+        val previously = state.inCall
+        if (active && !previously && state.kind == null) clearAlert()
+        state.updateCall(active)
+        if (state.kind == null) releaseCapture()
+        if (!active) missingWithoutCapture = emptyList()
+        if (previously && !active && state.risk?.level == RiskLevel.SCAM_LIKELY) {
+            state.showCallControls(false)
+        }
+    }
+
+    private fun poll() {
+        handler.removeCallbacks(heartbeat)
+        if (!connected) return
+        phone.update()
+        updateCall()
+        if (!visible() || !NativeSettings.microphonePermission(this)) {
+            state.stop()
+            releaseCapture()
+            clearAlert()
+        }
+        val now = SystemClock.elapsedRealtime()
+        session?.let { current ->
+            if (current.capture == null && now - current.startedAt > 25_000 ||
+                !current.microphoneReady && now - current.captureStartedAt > 30_000 ||
+                current.scoreStartedAt?.let { now - it > 5_000 } == true
+            ) {
+                captureFailed(current)
+            } else {
+                current.platform?.checkProgress(now)
+                if (session !== current) return@let
+                if (current.countsStart != 0L && now - current.countsStart >= 60_000) reportCounts(current, now)
+                val activityAt = current.capture?.lastActivityAt() ?: 0
+                if (activityAt > 0) state.soundActivity(activityAt)
+                if (state.checkSilence(now)) {
+                    releaseCapture()
+                    toast(R.string.silence)
+                } else {
+                    score(current)
+                    if (practiceFinishAt?.let { now >= it } == true && session === current) {
+                        MainActivity.reportPractice((current.capture?.snapshot()?.heardAt ?: 0) > 0)
+                        stop()
+                    }
+                }
+            }
+        }
+        render()
+        if (power.isInteractive) handler.postDelayed(heartbeat, if (session != null || state.inCall) 125 else 500)
+    }
+
+    private fun tapCall() {
+        updateCall()
+        if (!state.inCall || !visible()) return
+        begin(SessionKind.CALL)
+    }
+
+    internal fun test(): Boolean {
+        updateCall()
+        if (phoneBusy() || !visible()) return false
+        return begin(SessionKind.PRACTICE)
+    }
+
+    internal fun isGuarding() = session != null
+
+    internal fun stopPractice() {
+        if (session?.kind == SessionKind.PRACTICE || practiceAlert) stop()
+    }
+
+    private fun begin(kind: SessionKind): Boolean {
+        val tappedAt = SystemClock.elapsedRealtime()
+        if (NativeSettings.modelMaintenance || !NativeSettings.microphonePermission(this) || session != null) return false
+        val language = NativeSettings.language(this)
+        val store = NativeSettings.models(this)
+        val models = language.requestedModels().mapNotNull { requested ->
+            store.installed(requested)?.let { requested to it }
+        }.toMap()
+        if (models.isEmpty() && !onDeviceSpeechAvailable(this)) {
+            if (kind == SessionKind.CALL) {
+                missingWithoutCapture = language.requestedModels()
+                render()
+            }
+            return false
+        }
+        clearAlert()
+        missingWithoutCapture = emptyList()
+        if (!state.tap(kind, SystemClock.elapsedRealtime())) return false
+        val current = CaptureSession(kind, language, models, ScoreEngine(this), tappedAt)
+        session = current
+        if (!render()) return false
+
+        val bundle = runCatching { assets.open("detect.js").bufferedReader().use { it.readText() } }.getOrNull()
+        if (bundle == null) {
+            captureFailed(current)
+            return false
+        }
+        current.engine.open(bundle) { success ->
+            if (session === current) {
+                if (success) selectEngine(current) else captureFailed(current)
+            }
+        }
+        poll()
+        return true
+    }
+
+    private fun selectEngine(current: CaptureSession) {
+        val choose: (OfflineModel) -> Unit = { status ->
+            if (session === current) {
+                current.remaining.addAll(engineOrder(Build.VERSION.SDK_INT, status, current.models.size))
+                startNextEngine(current)
+            }
+        }
+        if (onDeviceSpeechAvailable(this)) current.modelProbe = checkOfflineModel(this, current.language, choose)
+        else choose(OfflineModel.UNAVAILABLE)
+    }
+
+    private fun canCapture(current: CaptureSession): Boolean = visible() && NativeSettings.microphonePermission(this) &&
+        if (current.kind == SessionKind.CALL) audio.mode == AudioManager.MODE_IN_CALL else !phoneBusy()
+
+    private fun startNextEngine(current: CaptureSession) {
+        updateCall()
+        if (session !== current || !canCapture(current)) return
+        resetCapture(current)
+        val mode = current.remaining.removeFirstOrNull()
+        if (mode == null) {
+            val missing = current.language.requestedModels() - current.models.keys
+            if (current.kind == SessionKind.CALL && missing.isNotEmpty()) missingWithoutCapture = missing
+            captureFailed(current, if (current.models.isEmpty()) R.string.android_model_required else R.string.android_capture_failed)
+            return
+        }
+        current.activeEngine = mode
+        GuardDiagnostics.engine(mode)
+        current.captureStartedAt = SystemClock.elapsedRealtime()
+        current.revision = 0
+        val epoch = current.captureEpoch
+        fun live() = session === current && current.captureEpoch == epoch
+        fun startPractice() {
+            if (current.kind == SessionKind.PRACTICE && !current.sampleStarted) {
+                current.sampleStarted = true
+                playSample(current)
+            }
+        }
+        var models = when (mode) {
+            RecognitionEngine.ANDROID_ON_DEVICE -> current.models.filterKeys { it == CallLanguage.EN && it != current.language }
+            RecognitionEngine.VOSK_DUAL -> current.models
+            RecognitionEngine.VOSK_SINGLE -> current.models.entries.take(1).associate { it.key to it.value }
+        }
+        if (models.isNotEmpty()) {
+            // Only CallGuard's allowlisted debug metrics are needed.
+            val voskReady = runCatching { LibVosk.vosk_set_log_level(Int.MIN_VALUE) }.isSuccess
+            if (!voskReady && mode != RecognitionEngine.ANDROID_ON_DEVICE) {
+                captureFailed(current)
+                return
+            }
+            if (!voskReady) models = emptyMap()
+        }
+        val platform = if (Build.VERSION.SDK_INT >= 33 && mode == RecognitionEngine.ANDROID_ON_DEVICE) {
+            DeviceSpeechSession(this, current.language, active = { live() && canCapture(current) },
+                result = { words, final, chunkAt, resultAt ->
+                    if (live()) {
+                        current.capture?.receivePlatform(words, final, chunkAt, resultAt)
+                        if (words.isNotBlank()) score(current)
+                    }
+                }, ready = { if (live()) startPractice() }, failed = { if (live()) startNextEngine(current) })
+        } else null
+        current.platform = platform
+        val microphone = VoiceCapture(models, current.language, platform, canRecord = {
+            canCapture(current)
+        }, ready = {
+            handler.post {
+                if (live() && canCapture(current)) {
+                    val now = SystemClock.elapsedRealtime()
+                    if (!state.ready) state.microphoneStarted(now)
+                    current.microphoneReady = true
+                    current.countsStart = now
+                    GuardDiagnostics.microphone(true)
+                    if (render()) {
+                        if (platform != null) platform.start() else startPractice()
+                    }
+                }
+            }
+        }, changed = {
+            if (current.changePosted.compareAndSet(false, true)) handler.post {
+                current.changePosted.set(false)
+                if (live()) {
+                    render()
+                    score(current)
+                }
+            }
+        }, failure = {
+            handler.post { if (live()) startNextEngine(current) }
+        })
+        current.capture = microphone
+        if (render()) microphone.start()
+    }
+
+    private fun score(current: CaptureSession) {
+        if (session !== current || !state.ready) return
+        val speech = current.capture?.snapshot() ?: return
+        if (speech.revision == current.revision) return
+        current.throttle.changed()
+        val now = SystemClock.elapsedRealtime()
+        val delay = current.throttle.remaining(now) ?: return
+        handler.removeCallbacks(current.scoreTask)
+        if (delay > 0) {
+            handler.postDelayed(current.scoreTask, delay)
+            return
+        }
+        if (!current.throttle.take(now)) return
+        current.revision = speech.revision
+        val candidates = speech.candidates()
+        if (candidates.isEmpty()) {
+            current.throttle.finished()
+            return
+        }
+        current.scoreStartedAt = now
+        val epoch = current.captureEpoch
+        current.engine.score(candidates, current.language) result@{ scored ->
+            if (session !== current) return@result
+            current.scoreStartedAt = null
+            current.throttle.finished()
+            if (current.captureEpoch != epoch) {
+                score(current)
+                return@result
+            }
+            if (scored == null) {
+                captureFailed(current)
+                return@result
+            }
+            val previous = state.risk
+            if (current.partialRuleAt == null) current.partialRuleAt = scored.partialRuleAt
+            state.scored(scored.risk)
+            if (state.risk != previous) state.risk?.let(GuardDiagnostics::risk)
+            if (previous?.level != RiskLevel.SCAM_LIKELY && scored.risk.level == RiskLevel.SCAM_LIKELY) {
+                practiceAlert = current.kind == SessionKind.PRACTICE
+                if (practiceAlert) {
+                    practiceEngine = current.activeEngine
+                    practiceWarningMs = SystemClock.elapsedRealtime() - current.startedAt
+                    state.stop(keepAlert = true)
+                    releaseCapture()
+                }
+                warningLanguage = current.language
+                alertLanguage = current.language
+                if (render()) {
+                    val alertedAt = SystemClock.elapsedRealtime()
+                    GuardDiagnostics.alert((alertedAt - scored.chunkAt).coerceAtLeast(0),
+                        current.partialRuleAt?.let { alertedAt - it })
+                    practiceWarningMs?.let { MainActivity.reportPracticeWarning(it) }
+                    speakWarning()
+                }
+            } else render()
+            score(current)
+        }
+    }
+
+    private fun playSample(current: CaptureSession) {
+        try {
+            val player = MediaPlayer()
+            sample = player
+            player.setAudioAttributes(AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                .build())
+            if (Build.VERSION.SDK_INT >= 28) {
+                audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+                    .firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+                    ?.let { player.setPreferredDevice(it) }
+            }
+            assets.openFd(current.language.sample).use {
+                player.setDataSource(it.fileDescriptor, it.startOffset, it.length)
+            }
+            player.setOnPreparedListener {
+                if (session === current && sample === it) {
+                    runCatching { it.start() }.onFailure { captureFailed(current) }
+                }
+            }
+            player.setOnCompletionListener {
+                if (session === current && sample === it) practiceFinishAt = SystemClock.elapsedRealtime() + 2_500
+            }
+            player.setOnErrorListener { failed, _, _ ->
+                if (session === current && sample === failed) captureFailed(current)
+                true
+            }
+            player.prepareAsync()
+        } catch (_: Exception) {
+            captureFailed(current)
+        }
+    }
+
+    private fun speakWarning() {
+        val language = warningLanguage ?: return
+        val ready = ttsReady ?: return
+        warningLanguage = null
+        val engine = tts
+        val voice = if (ready && engine != null) runCatching {
+            val locale = Locale.forLanguageTag("${language.tag}-IN")
+            engine.voices.orEmpty()
+                .filter { !it.isNetworkConnectionRequired && it.locale.language == locale.language &&
+                    "notInstalled" !in it.features.orEmpty() }
+                .maxWithOrNull(compareBy({ it.locale.country == "IN" }, { it.quality }))
+        }.getOrNull() else null
+        val spoken = voice != null && engine != null && runCatching {
+            engine.setAudioAttributes(AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                .build())
+            engine.setVoice(voice) == TextToSpeech.SUCCESS &&
+                engine.speak(localized(language).getString(R.string.warning), TextToSpeech.QUEUE_FLUSH,
+                    null, "callguard-warning") == TextToSpeech.SUCCESS
+        }.getOrDefault(false)
+        voiceUnavailable = !spoken
+        if (voiceUnavailable) render()
+    }
+
+    private fun captureFailed(current: CaptureSession, message: Int = R.string.android_capture_failed) {
+        if (session !== current) return
+        state.stop(keepAlert = true)
+        releaseCapture()
+        render()
+        toast(message)
+    }
+
+    private fun reportCounts(current: CaptureSession, now: Long) {
+        if (BuildConfig.DEBUG && current.countsStart != 0L) {
+            current.capture?.drainCounts()?.let { GuardDiagnostics.speechCounts(now - current.countsStart, it) }
+        }
+        if (current.countsStart != 0L) current.countsStart = now
+    }
+
+    private fun resetCapture(current: CaptureSession) {
+        current.captureEpoch++
+        current.sampleStarted = false
+        val previousSample = sample
+        sample = null
+        practiceFinishAt = null
+        previousSample?.release()
+        current.platform?.close()
+        current.platform = null
+        current.capture?.close()
+        if (current.microphoneReady) GuardDiagnostics.microphone(false)
+        reportCounts(current, SystemClock.elapsedRealtime())
+        current.microphoneReady = false
+        current.countsStart = 0
+        current.capture = null
+        current.streamCount = null
+        overlay.clearWords()
+        handler.removeCallbacks(current.scoreTask)
+    }
+
+    private fun releaseCapture() {
+        val current = session ?: return
+        session = null
+        current.modelProbe?.close()
+        resetCapture(current)
+        current.throttle.clear()
+        current.engine.close()
+        tts?.stop()
+    }
+
+    private fun clearAlert() {
+        state.stop()
+        warningLanguage = null
+        voiceUnavailable = false
+        practiceAlert = false
+        practiceWarningMs = null
+        practiceEngine = null
+        alertLanguage = null
+        tts?.stop()
+    }
+
+    private fun stop() {
+        clearAlert()
+        releaseCapture()
+        render()
+    }
+
+    private fun render(): Boolean {
+        val presentation = when {
+            !visible() -> Overlay.HIDDEN
+            state.inCall && missingWithoutCapture.isNotEmpty() -> Overlay.MODELS
+            !state.inCall && setupAfterCall && state.kind == null && state.risk == null -> Overlay.MODEL_SETUP
+            else -> state.overlay(canOffer = NativeSettings.microphonePermission(this))
+        }
+        val current = session
+        val snapshot = current?.capture?.snapshot()
+        val languages = snapshot?.streams?.map { it.language }.orEmpty()
+        if (current != null && current.streamCount != languages.size) {
+            current.streamCount = languages.size
+            GuardDiagnostics.streams(languages.size)
+            if (current.activeEngine == RecognitionEngine.VOSK_DUAL && languages.size == 1) {
+                current.activeEngine = RecognitionEngine.VOSK_SINGLE
+                current.remaining.remove(RecognitionEngine.VOSK_SINGLE)
+                GuardDiagnostics.engine(RecognitionEngine.VOSK_SINGLE)
+            }
+        }
+        if (presentation != lastPresentation) {
+            lastPresentation = presentation
+            GuardDiagnostics.state(presentation)
+        }
+        val hearing = current?.let {
+            val installed = if (it.activeEngine == RecognitionEngine.ANDROID_ON_DEVICE) it.models.keys + it.language
+                else it.models.keys
+            hearingStatus(it.language, installed, languages)
+        }
+            ?: HearingStatus(emptyList(), missingWithoutCapture)
+        val result = overlay.show(
+            presentation, selectedLanguage(), state.risk, current?.capture != null,
+            state.inCall, practiceAlert, voiceUnavailable, NativeSettings.family(this),
+            hearing, setupAfterCall, current?.activeEngine ?: practiceEngine,
+            pillWords(state.ready, snapshot?.streams.orEmpty()), practiceWarningMs,
+        )
+        if (!result) {
+            val wasGuarding = session != null
+            clearAlert()
+            releaseCapture()
+            overlay.remove()
+            if (wasGuarding) toast(R.string.android_capture_failed)
+        }
+        return result
+    }
+
+    internal fun overlayAction(action: CallOverlay.Action) {
+        when (action) {
+            CallOverlay.Action.GUARD -> tapCall()
+            CallOverlay.Action.SETUP -> if (state.inCall || phoneBusy()) {
+                setupAfterCall = true
+                render()
+            } else if (open(Intent(this, MainActivity::class.java), newTask = true)) {
+                setupAfterCall = false
+                stop()
+            }
+            CallOverlay.Action.STOP -> {
+                if (missingWithoutCapture.isNotEmpty()) missingWithoutCapture = emptyList()
+                if (!state.inCall) setupAfterCall = false
+                state.stop(keepAlert = session?.kind == SessionKind.CALL)
+                if (state.risk == null) clearAlert()
+                releaseCapture()
+                render()
+            }
+            CallOverlay.Action.SHOW_CALL -> {
+                state.showCallControls(true)
+                render()
+            }
+            CallOverlay.Action.SHOW_WARNING -> {
+                state.showCallControls(false)
+                render()
+            }
+            CallOverlay.Action.HUNG_UP -> if (practiceAlert || !phoneBusy()) stop()
+                else toast(R.string.android_hang_up_first)
+            CallOverlay.Action.DIAL -> if (phoneBusy()) toast(R.string.android_hang_up_first)
+                else if (open(Intent(Intent.ACTION_DIAL, Uri.parse("tel:1930")), newTask = true)) stop()
+            CallOverlay.Action.FAMILY -> if (!practiceAlert && !phoneBusy() && NativeSettings.family(this)) {
+                val text = localized(selectedLanguage()).getString(R.string.android_family_generic)
+                val uri = Uri.Builder().scheme("https").authority("wa.me").appendQueryParameter("text", text).build()
+                if (open(Intent(Intent.ACTION_VIEW, uri), newTask = true)) stop()
+            }
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    @Suppress("DEPRECATION")
+    private fun phoneBusy(): Boolean {
+        if (audio.mode == AudioManager.MODE_IN_CALL) return true
+        if (!NativeSettings.phonePermission(this)) return false
+        val telephony = getSystemService(TelephonyManager::class.java)
+        return runCatching { telephony?.callState }.getOrNull()?.let {
+            it != TelephonyManager.CALL_STATE_IDLE
+        } ?: false
+    }
+
+    private fun selectedLanguage() = session?.language ?: alertLanguage ?: NativeSettings.language(this)
+
+    private fun toast(text: Int) {
+        val message = localized(selectedLanguage()).getString(text)
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+    }
+
+    override fun onInterrupt() {
+        if (connected) stop()
+    }
+
+    override fun onUnbind(intent: Intent?): Boolean {
+        disconnect()
+        return super.onUnbind(intent)
+    }
+
+    override fun onDestroy() {
+        disconnect()
+        super.onDestroy()
+    }
+
+    private fun disconnect() {
+        if (!connected) return
+        connected = false
+        instance = null
+        setupAfterCall = false
+        missingWithoutCapture = emptyList()
+        handler.removeCallbacksAndMessages(null)
+        clearAlert()
+        releaseCapture()
+        phone.close()
+        removeModeListener?.invoke()
+        removeModeListener = null
+        overlay.remove()
+        tts?.shutdown()
+        tts = null
+        ttsReady = null
+        if (screenReceiverRegistered) unregisterReceiver(screenReceiver)
+        screenReceiverRegistered = false
+        MainActivity.refreshSetup()
+    }
+
+    internal companion object {
+        var instance: CallGuardAccessibilityService? = null
+            private set
+    }
+}
