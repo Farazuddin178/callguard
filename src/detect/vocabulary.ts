@@ -3,8 +3,14 @@ export type PatternLanguage = (typeof patternLanguages)[number]
 
 // Columns are English, romanised Hindi, Devanagari Hindi, romanised Telugu, Telugu.
 // A trailing * is reserved for inflected stems. Other words match complete tokens.
-const terms = (...columns: [string, string, string, string, string]) =>
-  [...new Set(columns.flatMap((column) => column ? column.split('|') : []))]
+function terms(...columns: [string, string, string, string, string]) {
+  const words = new Set<string>()
+  for (const column of columns) {
+    if (!column) continue
+    for (const word of column.split('|')) words.add(word)
+  }
+  return [...words]
+}
 
 export const vocabulary = {
   credential: terms(

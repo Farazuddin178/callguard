@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from src/i18n by npm run build:android-detect. -->
+<resources>
+    <string name="brand" formatted="false">"CallGuard"</string>
+    <string name="guard" formatted="false">"इस कॉल में मेरी मदद करें"</string>
+    <string name="stop" formatted="false">"रोकें"</string>
+    <string name="preparing" formatted="false">"सुनने की तैयारी हो रही है"</string>
+    <string name="careful" formatted="false">"सावधान रहें"</string>
+    <string name="scam_likely" formatted="false">"धोखाधड़ी की आशंका"</string>
+    <string name="hang_up" formatted="false">"अभी फ़ोन काट दें"</string>
+    <string name="warning" formatted="false">"अभी फ़ोन काट दें। यह धोखाधड़ी वाली कॉल हो सकती है।"</string>
+    <string name="reasons" formatted="false">"CallGuard ने क्या सुना"</string>
+    <string name="family_alert" formatted="false">"परिवार को बताने का विकल्प"</string>
+    <string name="family_help" formatted="false">"आप WhatsApp में तैयार संदेश खोलकर तय कर सकते हैं कि उसे भेजना है या नहीं।"</string>
+    <string name="call_1930" formatted="false">"1930 पर कॉल करें"</string>
+    <string name="hung_up" formatted="false">"मैंने फ़ोन काट दिया"</string>
+    <string name="settings" formatted="false">"सेटिंग्स"</string>
+    <string name="silence" formatted="false">"60 सेकंड तक आवाज़ न आने पर CallGuard ने सुनना बंद कर दिया।"</string>
+    <string name="close" formatted="false">"बंद करें"</string>
+    <string name="language" formatted="false">"भाषा"</string>
+    <string name="android_mic_on" formatted="false">"माइक चालू है, CallGuard सुन रहा है"</string>
+    <string name="android_model_download">"आवाज़ का मॉडल डाउनलोड करें (%1$d MB)"</string>
+    <string name="android_model_downloading" formatted="false">"आवाज़ का मॉडल डाउनलोड और जाँचा जा रहा है…"</string>
+    <string name="android_model_ready" formatted="false">"आवाज़ का मॉडल ऑफ़लाइन इस्तेमाल के लिए तैयार है"</string>
+    <string name="android_model_failed" formatted="false">"आवाज़ का मॉडल इंस्टॉल नहीं हुआ। इंटरनेट कनेक्शन जाँचें और फिर कोशिश करें।"</string>
+    <string name="android_model_delete" formatted="false">"डाउनलोड किए गए आवाज़ के मॉडल हटाएँ"</string>
+    <string name="android_model_delete_title" formatted="false">"आवाज़ के सभी डाउनलोड किए गए मॉडल हटाएँ?"</string>
+    <string name="android_model_delete_failed" formatted="false">"मॉडल की कुछ फ़ाइलें हट नहीं पाईं। फिर कोशिश करें।"</string>
+    <string name="android_model_network" formatted="false">"Vosk के मॉडल Vosk से डाउनलोड होते हैं। आवाज़ की पहचान इसी फ़ोन पर होती है।"</string>
+    <string name="android_model_required" formatted="false">"कॉल जाँचने से पहले आवाज़ का मॉडल डाउनलोड करें।"</string>
+    <string name="android_telugu_beta" formatted="false">"तेलुगु अभी बीटा में है। आवाज़ का मॉडल अक्सर शब्द छोड़ देता है या गलत सुनता है।"</string>
+    <string name="android_permissions" formatted="false">"माइक और फ़ोन की स्थिति की अनुमति दें"</string>
+    <string name="android_permissions_help" formatted="false">"माइक स्पीकर की आवाज़ सुनता है। फ़ोन की अनुमति देना वैकल्पिक है। इससे पता चलता है कि दूसरी कॉल आ रही है या मौजूदा कॉल खत्म हो गई है।"</string>
+    <string name="android_permissions_ready" formatted="false">"माइक और फ़ोन की स्थिति की अनुमति मिल गई"</string>
+    <string name="android_permissions_retry" formatted="false">"अगर Android अनुमति नहीं माँगता, तो CallGuard की ऐप की जानकारी में अनुमतियाँ दें।"</string>
+    <string name="android_accessibility" formatted="false">"सुलभता सेटिंग खोलें"</string>
+    <string name="android_accessibility_ready" formatted="false">"सुलभता में CallGuard चालू है"</string>
+    <string name="android_disclosure" formatted="false">"CallGuard सुलभता का इस्तेमाल कॉल के ऊपर बटन और चेतावनी दिखाने के लिए करता है। माइक तभी सुनता है जब आप कॉल जाँचना शुरू करते हैं या आज़माएँ पर टैप करते हैं। ऐप स्क्रीन नहीं पढ़ सकता और फ़ोन को नियंत्रित नहीं कर सकता।"</string>
+    <string name="android_restricted" formatted="false">"प्रतिबंधित सेटिंग की अनुमति दें"</string>
+    <string name="android_restricted_help" formatted="false">"Android 13 या बाद के वर्शन में सुलभता बंद हो, तो CallGuard की ऐप की जानकारी खोलें। तीन बिंदु वाले मेन्यू में प्रतिबंधित सेटिंग की अनुमति दें। सुलभता में वापस जाकर CallGuard चालू करें।"</string>
+    <string name="android_app_info" formatted="false">"ऐप की जानकारी"</string>
+    <string name="android_accessibility_step" formatted="false">"इंस्टॉल की गई सुलभता सेवाओं की सूची में CallGuard ढूँढें और उसे चालू करें।"</string>
+    <string name="android_call_setup" formatted="false">"कॉल के दौरान स्पीकर चालू करें। फिर सामने दिख रहे “इस कॉल में मेरी मदद करें” बटन पर टैप करें।"</string>
+    <string name="android_test" formatted="false">"आज़माएँ"</string>
+    <string name="android_test_help" formatted="false">"मीडिया की आवाज़ बढ़ाएँ और हेडफ़ोन हटाएँ। CallGuard स्पीकर पर एक नमूना चलाकर उसे माइक से सुनता है।"</string>
+    <string name="android_test_ready" formatted="false">"नमूना कॉल सुनें"</string>
+    <string name="android_test_heard" formatted="false">"CallGuard ने नमूना सुना। अगर चेतावनी नहीं दिखी तो फिर आज़माएँ।"</string>
+    <string name="android_test_quiet" formatted="false">"नमूने की आवाज़ धीमी थी या समझ में नहीं आई। मीडिया की आवाज़ बढ़ाकर फिर कोशिश करें।"</string>
+    <string name="android_test_busy" formatted="false">"आज़माने से पहले मौजूदा कॉल खत्म करें।"</string>
+    <string name="android_busy" formatted="false">"भाषा बदलने या मॉडल हटाने से पहले कॉल की जाँच रोक दें।"</string>
+    <string name="android_show_call" formatted="false">"कॉल के बटन दिखाएँ"</string>
+    <string name="android_show_warning" formatted="false">"धोखाधड़ी की चेतावनी दिखाएँ"</string>
+    <string name="android_dial_help" formatted="false">"पहले कॉल काटें। 1930 पर कॉल करें दबाने से डायलर खुलेगा। फिर कॉल बटन दबाएँ।"</string>
+    <string name="android_hang_up_first" formatted="false">"पहले फ़ोन के कॉल बटन से कॉल काटें।"</string>
+    <string name="android_voice_unavailable" formatted="false">"इस भाषा में चेतावनी सुनाने के लिए फ़ोन में ऑफ़लाइन आवाज़ उपलब्ध नहीं है।"</string>
+    <string name="android_capture_failed" formatted="false">"CallGuard यह कॉल सुन या जाँच नहीं पाया। फिर कोशिश करें।"</string>
+    <string name="android_family_open" formatted="false">"WhatsApp में चेतावनी खोलें"</string>
+    <string name="android_family_generic" formatted="false">"शायद मुझे धोखाधड़ी वाली कॉल आई थी। कृपया मेरा हाल पूछ लें।"</string>
+    <string name="android_open_failed" formatted="false">"फ़ोन यह काम नहीं कर सका।"</string>
+    <string name="android_language_en" formatted="false">"English"</string>
+    <string name="android_language_hi" formatted="false">"हिन्दी"</string>
+    <string name="android_language_te" formatted="false">"తెలుగు"</string>
+    <string name="android_model_deleting" formatted="false">"डाउनलोड किए गए आवाज़ के मॉडल हटाए जा रहे हैं…"</string>
+    <string name="android_recognition_en" formatted="false">"अंग्रेज़ी"</string>
+    <string name="android_recognition_hi" formatted="false">"हिन्दी"</string>
+    <string name="android_recognition_te" formatted="false">"तेलुगु"</string>
+    <string name="android_model_languages">"इस सेटअप में %1$s का इस्तेमाल होता है।"</string>
+    <string name="android_model_download_both">"आवाज़ के दोनों मॉडल डाउनलोड करें (%1$d MB)"</string>
+    <string name="android_hearing">"ये भाषाएँ सुन रहा है: %1$s"</string>
+    <string name="android_models_missing">"इन भाषाओं के आवाज़ मॉडल डाउनलोड नहीं हैं: %1$s"</string>
+    <string name="android_no_recognition" formatted="false">"कॉल जाँचने के लिए आवाज़ का मॉडल डाउनलोड करें।"</string>
+    <string name="android_recognizer_limited" formatted="false">"कॉल की गति बनाए रखने के लिए इस बार अंग्रेज़ी सुनना रोक दिया गया है।"</string>
+    <string name="android_english_only" formatted="false">"हिन्दी या तेलुगु कॉल के लिए सेटअप में वह भाषा चुनें।"</string>
+    <string name="android_setup_after_call" formatted="false">"कॉल के बाद भाषा सेट करें"</string>
+    <string name="android_setup_queued" formatted="false">"कॉल खत्म होने पर आप भाषा सेटअप खोल सकते हैं।"</string>
+    <string name="android_open_language_setup" formatted="false">"भाषा सेटअप खोलें"</string>
+    <string name="android_live_words">"%1$s · %2$s"</string>
+    <string name="android_practice_warning_time">"परीक्षण में %1$.1f सेकंड बाद चेतावनी आई"</string>
+    <string name="android_engine_platform" formatted="false">"फ़ोन पर Android की आवाज़ पहचान"</string>
+    <string name="android_engine_vosk_dual" formatted="false">"फ़ोन पर Vosk की आवाज़ पहचान · दो भाषाएँ"</string>
+    <string name="android_engine_vosk_single" formatted="false">"फ़ोन पर Vosk की आवाज़ पहचान · एक भाषा"</string>
+    <string name="android_speech_check" formatted="false">"आवाज़ की जाँच"</string>
+    <string name="android_platform_privacy" formatted="false">"जब Android की ऑफ़लाइन आवाज़ पहचान उपलब्ध होती है, तो CallGuard इसी फ़ोन की आवाज़ सेवा को ऑडियो देता है। पहचान फ़ोन पर होती है। भाषा के मॉडल डाउनलोड करने के लिए सेवा को इंटरनेट की ज़रूरत पड़ सकती है।"</string>
+    <string name="android_platform_status">"फ़ोन पर Android · %1$s: %2$s"</string>
+    <string name="android_model_checking" formatted="false">"जाँच हो रही है"</string>
+    <string name="android_platform_installed" formatted="false">"इंस्टॉल है"</string>
+    <string name="android_platform_downloadable" formatted="false">"डाउनलोड के लिए उपलब्ध"</string>
+    <string name="android_platform_pending" formatted="false">"डाउनलोड का अनुरोध भेजा गया"</string>
+    <string name="android_platform_unavailable" formatted="false">"उपलब्ध नहीं"</string>
+    <string name="android_platform_download" formatted="false">"Android की आवाज़ के मॉडल डाउनलोड करें"</string>
+    <string name="android_platform_refresh" formatted="false">"मॉडल की स्थिति देखें"</string>
+    <string name="android_vosk_fallback" formatted="false">"ऑफ़लाइन विकल्प के लिए Vosk मॉडल"</string>
+</resources>

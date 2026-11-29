@@ -711,3 +711,20 @@ button.phone-control { cursor: pointer; }
 @media (max-width: 22rem) {
   .topbar .brand svg { display: none; }
 }
+.android-call-options {
+  display: grid;
+  gap: .65rem;
+  padding: 1rem;
+  border: 1px solid currentColor;
+  border-radius: 1rem;
+}
+
+.android-call-options p { margin: 0; }
+
+.android-call-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .65rem;
+}
+
+.android-call-actions a { white-space: normal; text-align: center; }

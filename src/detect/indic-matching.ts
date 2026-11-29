@@ -19,7 +19,7 @@ const teluguSounds = soundGroups([
 ])
 
 export function normalizeIndicToken(word: string): string {
-  return word.replace(nasalClusters, 'ं').replaceAll('ँ', 'ं').replace(/्(?=\*?$)/u, '')
+  return word.replace(nasalClusters, 'ं').replace(/ँ/gu, 'ं').replace(/्(?=\*?$)/u, '')
 }
 
 export function indicPhoneticKey(word: string): string | undefined {
@@ -39,8 +39,8 @@ export function indicSoundWord(word: string): IndicSoundWord | undefined {
   const key = indicPhoneticKey(word)
   if (!key) return undefined
   // Virama followed by another letter keeps the conjunct inside one akshara.
-  const aksharas = Array.from(word.matchAll(/\p{L}(?:[\u094d\u0c4d]\p{L}|\p{M})*/gu),
-    ([unit]) => indicPhoneticKey(unit) ?? unit)
+  const aksharas = (word.match(/\p{L}(?:[\u094d\u0c4d]\p{L}|\p{M})*/gu) ?? [])
+    .map(unit => indicPhoneticKey(unit) ?? unit)
   return aksharas.length ? { key, script: devanagari.test(word) ? 'hi' : 'te', aksharas } : undefined
 }
 

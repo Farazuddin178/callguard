@@ -45,3 +45,9 @@ SOFTWARE.
 ## Telugu Whisper evaluation
 
 The local Telugu evaluation used `vasista22/whisper-telugu-base`, a Telugu fine-tune of OpenAI Whisper Base released under Apache-2.0. The q8 conversion uses Optimum and ONNX Runtime. The checkpoint and converted weights are outside the repository. [Model card](https://huggingface.co/vasista22/whisper-telugu-base), [pinned source revision](https://huggingface.co/vasista22/whisper-telugu-base/tree/58520d69478a7ec42a6683c3f94fd5eab0b91366), [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0).
+
+## Android
+
+- Vosk Android `0.3.75` and the three model downloads use Apache-2.0. Model archives come directly from Alpha Cephei. [Vosk source and licence](https://github.com/alphacep/vosk-api/blob/master/COPYING) · [Vosk model catalog](https://alphacephei.com/vosk/models)
+- Java Native Access `5.18.1` provides Vosk’s native binding. JNA is dual-licensed under LGPL-2.1-or-later and Apache-2.0. AndroidX JavaScriptEngine `1.1.1` uses Apache-2.0. [JNA source and licences](https://github.com/java-native-access/jna/tree/5.18.1) · [AndroidX JavaScriptEngine](https://developer.android.com/jetpack/androidx/releases/javascriptengine) · [Apache-2.0 text](https://www.apache.org/licenses/LICENSE-2.0)
+- Native practice reuses `hi-parcel.mp3` and `te-otp.mp3`. The Android-only English sample was synthesized with eSpeak NG `en-in+f3` at 132 words per minute and encoded as a mono MP3. Its synthetic line is “Hello. I need to check your account. Please tell me your password. I need your password now. Tell me your password.”

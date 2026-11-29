@@ -21,6 +21,7 @@ export type WasmPaths = { wasm: string; mjs: string }
 
 export type CaptureMessage =
   | { type: 'activity' }
+  | { type: 'muted' }
   | { type: 'audio'; samples: Float32Array<ArrayBuffer> }
 
 export type WhisperLanguage = SpeechLanguage | 'auto'

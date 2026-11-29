@@ -100,13 +100,15 @@ for (const cue of Object.keys(vocabulary) as Cue[]) {
   }
 }
 
-const urlPattern = /(?:https?:\/\/|www\.)[^\s<>"'“”‘’।॥]+(?<![.,!?;:)\]])|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|in|gov|edu)\b(?:\/[^\s<>"'“”‘’।॥]*[^\s<>"'“”‘’।॥.,!?;:)\]])?/giu
-const scanPattern = new RegExp(`${urlPattern.source}|[\\p{L}\\p{M}\\p{N}\\p{Pc}]+`, 'giu')
+const urlPattern = /(?:https?:\/\/|www\.)[^\s<>"'“”‘’।॥]*[^\s<>"'“”‘’।॥.,!?;:)\]]|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|in|gov|edu)\b(?:\/[^\s<>"'“”‘’।॥]*[^\s<>"'“”‘’।॥.,!?;:)\]])?/giu
+const wordPattern = /[\p{L}\p{M}\p{N}\p{Pc}]+/u
+const scanPattern = new RegExp(`${urlPattern.source}|${wordPattern.source}`, 'giu')
 const wholeUrl = new RegExp(`^(?:${urlPattern.source})$`, 'iu')
 
 function scan(text: string, offset: number): Clause {
   // An asterisk in a transcript is punctuation. Stems apply only in the vocabulary.
-  const matches = Array.from(text.matchAll(scanPattern))
+  const matches: RegExpExecArray[] = []
+  for (let match = scanPattern.exec(text); match; match = scanPattern.exec(text)) matches.push(match)
   // Comparison keys can change length. Evidence offsets use the original tokens.
   const tokens = matches.map(([word]) => normalizeIndicToken(word))
   const sounds = tokens.map(indicSoundWord)
@@ -566,9 +568,10 @@ export type RuleId = (typeof rules)[number]['id']
 /** Half-open UTF-16 offsets into the original transcript. */
 export type RuleHit = { id: RuleId; category: RuleCategory; weight: number; spans?: MatchSpan[] }
 
-const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+let graphemes: Intl.Segmenter | undefined
 
 function originalOffsets(text: string) {
+  graphemes ??= new Intl.Segmenter(undefined, { granularity: 'grapheme' })
   const offsets: MatchSpan[] = []
   for (const { segment, index } of graphemes.segment(text)) {
     const end = index + segment.length
@@ -579,21 +582,30 @@ function originalOffsets(text: string) {
 }
 
 export function detectRules(transcript: string, includeSpans = false): RuleHit[] {
-  let offset = 0
   const normalized = normalize(transcript)
-  const clauses = normalized
+  const separated = normalized
     .replace(urlPattern, match => 'x'.repeat(match.length))
-    .replace(/(?<=\d)[,.](?=\d)|(?<=\brs)\.(?=\s*\d)/gu, ' ')
+    .replace(/(\d)[,.](?=\d)|(\brs)\.(?=\s*\d)/gu, '$1$2 ')
     .replace(/,\s*(please|sir|कृपया|దయచేసి)\s*,/gu, (match, word: string) => word.padStart(match.indexOf(word) + word.length).padEnd(match.length))
     .replace(/,\s*(?=["“‘])/gu, match => ' '.repeat(match.length))
-    .split(/([.!?;,।॥\r\n]+|(?<![\p{L}\p{M}\p{N}\p{Pc}])(?:but|however|so|and now|instead|lekin|magar|isliye|लेकिन|मगर|इसलिए|కానీ|కాబట్టి|kaani|kabatti|kaabatti)(?![\p{L}\p{M}\p{N}\p{Pc}]))/gu)
-    .flatMap((part, index, parts) => {
-      const start = offset
-      offset += part.length
-      return index % 2 === 0 && part.trim()
-        ? [{ clause: scan(normalized.slice(start, offset), start), afterComma: parts[index - 1] === ',' }]
-        : []
-    })
+  const delimiter = /[.!?;,।॥\r\n]+|(but|however|so|and now|instead|lekin|magar|isliye|लेकिन|मगर|इसलिए|కానీ|కాబట్టి|kaani|kabatti|kaabatti)(?![\p{L}\p{M}\p{N}\p{Pc}])/gu
+  const wordEnd = /[\p{L}\p{M}\p{N}\p{Pc}]$/u
+  const clauses: { clause: Clause; afterComma: boolean }[] = []
+  let offset = 0
+  let afterComma = false
+  function addClause(end: number) {
+    if (separated.slice(offset, end).trim()) {
+      clauses.push({ clause: scan(normalized.slice(offset, end), offset), afterComma })
+    }
+  }
+  for (let match = delimiter.exec(separated); match; match = delimiter.exec(separated)) {
+    // A connector must begin outside a word, including a preceding supplementary code point.
+    if (match[1] && wordEnd.test(separated.slice(Math.max(0, match.index - 2), match.index))) continue
+    addClause(match.index)
+    offset = delimiter.lastIndex
+    afterComma = match[0] === ','
+  }
+  addClause(separated.length)
   const scopes = clauses.map((part, index): Scope => ({
     ...part, previous: clauses[index - 1]?.clause, next: clauses[index + 1]?.clause,
     earlier: clauses[index - 2]?.clause,

@@ -1,4 +1,5 @@
 import { CaptureBatch, FRAME_SAMPLES } from './capture-batch'
+import { SilentMic } from './silent-mic'
 import { AUDIO_SAMPLE_RATE, VOICE_RMS_THRESHOLD, type CaptureMessage } from './whisper-protocol'
 
 declare const sampleRate: number
@@ -10,6 +11,7 @@ declare function registerProcessor(name: string, processor: typeof AudioWorkletP
 class CallAudio extends AudioWorkletProcessor {
   private readonly batch: CaptureBatch
   private readonly samples: Float32Array<ArrayBuffer>
+  private readonly silentMic?: SilentMic
   private offset = 0
   private phase = 0
   private sum = 0
@@ -21,6 +23,7 @@ class CallAudio extends AudioWorkletProcessor {
   constructor(options?: AudioWorkletNodeOptions) {
     super()
     this.batch = new CaptureBatch(options?.processorOptions?.longBatches === true)
+    if (options?.processorOptions?.detectMuted === true) this.silentMic = new SilentMic(Math.ceil(sampleRate * 3))
     this.samples = new Float32Array(this.batch.maxSamples)
     this.port.onmessage = () => {
       this.samples.fill(0)
@@ -33,6 +36,11 @@ class CallAudio extends AudioWorkletProcessor {
     if (this.stopped) return false
     const input = inputs[0]?.[0]
     if (!input) return true
+    if (this.silentMic?.push(input)) {
+      this.samples.fill(0)
+      this.port.postMessage({ type: 'muted' } satisfies CaptureMessage)
+      return false
+    }
     for (const sample of input) {
       this.sum += sample
       this.count++

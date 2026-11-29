@@ -2,7 +2,11 @@
 
 CallGuard warns older adults in India about scam calls in Telugu, Hindi or English while keeping their audio and words on their device.
 
-Put the call on speaker, choose **Guard a real call** and tap **Guard this call**. If CallGuard hears strong scam cues, it gives a red **Hang up now** warning, explains the cues and offers India's **1930** helpline for online financial fraud. It can also speak the warning using an installed voice. Built for the GeeksforGeeks × OpenAI Build with Codex challenge. [Live app](https://callguard-six.vercel.app) · [National Cyber Crime Reporting Portal](https://cybercrime.gov.in/Webform/Accept.aspx)
+Put the call on speaker and tap **Guard this call**. On the same Android phone, use the native APK. To guard with the web app, open it on a second phone or tablet next to the speakerphone. CallGuard gives a red **Hang up now** warning when it hears strong scam cues, explains those cues, and offers India's **1930** helpline for online financial fraud. It can speak the warning using an installed voice. Built for the GeeksforGeeks × OpenAI Build with Codex challenge. [Get the Android app](https://github.com/Farazuddin178/callguard/releases?q=android-v) · [Live web app](https://callguard-six.vercel.app) · [National Cyber Crime Reporting Portal](https://cybercrime.gov.in/Webform/Accept.aspx)
+
+## Native Android
+
+Android silences Chrome’s microphone during a cellular call on the same device. The Kotlin app uses an explicitly enabled accessibility service and `VOICE_RECOGNITION` microphone input to hear the speakerphone on supported devices. On Android 13 or later, CallGuard can feed that audio to the phone’s on-device speech service when the selected model is installed. Recognition stays on the phone. Download models in setup and keep Vosk models as an offline backup. During a call, turn on the speaker and tap **Guard this call**. The listening pill names the engine and active languages and previews a few words until capture stops. [Build, install and verify on a phone](android/README.md) · [Android privacy](PRIVACY.md#android) · [Reviewer device evidence](docs/evidence/README.md#stage-8-native-android)
 
 ## Try it in 30 seconds
 
@@ -109,7 +113,7 @@ The optional Telugu fine-tune scored 3/4 on the shipped Telugu clips. It caught 
 
 ### Limitations
 
-- Detection depends on the words Whisper hears. Noise, accents, mixed languages or a slow device can cause misses. Some phones reserve microphone access for the call. Open **Settings → Speech check** to try the intended phone, or put the call on speaker and run CallGuard on a second device.
+- Web detection depends on the words Whisper hears. Noise, accents, mixed languages or a slow device can cause misses. During an Android cellular call, run the browser on a second device or use the native Android app. After a call or message, paste the suspicious words into **Try it**.
 - English and auto-language clip checks use Whisper Base (about 77 MB). Live guarding and clip checks use Whisper Small (about 250 MB) for Hindi and Telugu by default. Both use the same Telugu fine-tune when the host configures it (about 110 MB). The live guard prompt shows the larger model size and Wi-Fi guidance before you start. The shared speech runtime adds about 23 MB before compression. A first download needs a connection, and browsers can evict cached files. [Telugu model setup](docs/telugu-whisper.md)
 - A genuine request for a shared-login OTP can trigger a warning. A low score cannot establish the caller's identity. The text detector looks for scam tactics in what was said, including in computer-generated speech. Real-call detection accuracy is still unmeasured.
 

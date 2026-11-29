@@ -1,7 +1,7 @@
 # AGENTS.md — CallGuard
 
 ## What this project is
-CallGuard is a privacy-first web app (PWA) that warns elderly people, in their own language, when a phone call they are on looks like a scam (digital arrest, fake police/CBI, KYC/bank, courier/parcel, OTP/UPI PIN requests).
+CallGuard is a privacy-first web app (PWA) and native Android app that warn elderly people, in their own language, when a phone call looks like a scam (digital arrest, fake police/CBI, KYC/bank, courier/parcel, OTP/UPI PIN requests).
 The user puts the call on speaker and taps **"Guard this call"**. The app listens through the microphone, turns speech into text, scores scam risk, and speaks a warning aloud in Telugu, Hindi or English.
 
 Built for the GeeksforGeeks × OpenAI "Build with Codex" challenge. Every stage (Understand, Plan, Build, Test, Review, Document, Ship, Automate) must leave evidence in the repo.
@@ -16,6 +16,8 @@ These are product requirements, not suggestions. Never break them, and flag any 
 6. If a feature needs a cloud service (for example, a browser speech API that uses a server), it must be clearly labelled in the UI and README, and an on-device option must stay the default where possible.
 
 ## Architecture
+- **Android:** Kotlin in `android/` (min SDK 26, target SDK 36). Android browsers cannot hear a cellular call on the same phone. The native accessibility service shows the guard controls without inspecting screen content. An explicit tap starts 16 kHz speakerphone capture with `VOICE_RECOGNITION`. On API 33+, the app feeds that audio to Android on-device speech when the selected model is installed and the provider reads the PCM pipe. Vosk dual and single streams are local fallbacks. Indian English Vosk can run alongside Hindi or Telugu when installed and able to keep up. The selected language controls copy and offline warning voice. The live preview clears when capture stops. Release builds emit no CallGuard diagnostics.
+- **Shared Android scorer:** `npm run build:android-detect` builds `src/detect/android.ts` and writes the self-contained JS asset and Android string resources. Android uses Jetpack JavaScriptEngine or a local WebView with network access blocked. CI verifies regeneration and parity with the web scorer.
 - **Frontend:** Vite + React + TypeScript, installable PWA, works offline after first load.
 - **UI:** Tailwind CSS + shadcn/ui. Large text (min 20px body), big buttons (min 56px), high contrast — the users are elderly.
 - **Speech-to-text:** on-device Whisper via transformers.js (WebGPU, falling back to WASM). Languages: te, hi, en. Keep the STT behind an interface (`SpeechSource`) so it can be swapped.
@@ -47,11 +49,13 @@ These are product requirements, not suggestions. Never break them, and flag any 
 - Vitest for unit tests. Every rule has tests for at least one hit and one near-miss in each language it supports.
 - `tests/eval.test.ts` runs the full `/data/test.jsonl` set and fails if scam recall < 0.90 or false-positive rate > 0.10. Print a per-category table.
 - Playwright smoke test: start guarding, feed a scripted transcript through a mock `SpeechSource`, expect the red alert.
+- Android JVM tests cover call state, silence, rolling speech windows, dual-stream scoring, live preview, scorer throttle, model installation, engine fallback, the PCM pipe writer, restart policy and the limiter. Test the platform engine, offline fallback, mixed-language recognition and warning latency on a real speakerphone cellular call before publishing an Android build.
 - Run `npm test` before every commit. Do not mark work done if tests fail.
 
 ## Automation
 - GitHub Action `.github/workflows/ci.yml`: install, lint, typecheck, unit tests, eval test, build — on every push and PR.
 - GitHub Action that comments the eval table on each PR.
+- CI checks Android generated assets and runs the JVM tests and debug APK build. The Android release workflow attaches an APK to GitHub Releases on `android-v*` tags.
 - Use `@codex review` on pull requests.
 
 ## Skills

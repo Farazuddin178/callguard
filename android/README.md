@@ -1,0 +1,92 @@
+# CallGuard for Android
+
+CallGuard checks speakerphone cellular calls after you tap **Guard this call**. Choose the language you expect to hear, allow microphone access, and turn on CallGuard under installed accessibility services. Grant optional phone-state access to detect call waiting and call changes reported by telephony. Without that permission, CallGuard relies on Android’s call audio mode changing. Android’s public call-state callbacks report ringing, off-hook and idle, so switches that leave both call state and audio mode unchanged are indistinguishable to CallGuard. On Android 13 or later, if Android blocks a sideloaded APK, open CallGuard’s **App info → ⋮ → Allow restricted settings**, then return to Accessibility. [Android call-state listener](https://developer.android.com/reference/android/telephony/TelephonyCallback.CallStateListener)
+
+On Android 13 (API 33) or later, CallGuard first asks Android’s on-device recognizer to use the installed model for the selected language (`hi-IN`, `te-IN`, or `en-IN`). Android selects the provider. The reviewer’s OnePlus has Google’s speech service. Setup and **Speech Check** show each language’s status, with a download action for supported models and a refresh action for pending downloads. Hindi and Telugu setup also requests the Indian English model when it is available to download.
+
+CallGuard captures speakerphone audio and sends PCM through a pipe to the speech service on the same phone for offline recognition. The provider can need internet to download models. CallGuard uses the on-device factory exclusively. Some providers can open their microphone if they ignore Android’s external-audio option. During an explicitly started session, CallGuard checks for bytes consumed from the pipe before accepting results and cancels a provider that fails to read it. If Android on-device speech is unavailable, CallGuard uses installed Vosk models locally. [Android on-device recognition](https://developer.android.com/reference/android/speech/SpeechRecognizer) · [External audio and segmented sessions](https://developer.android.com/reference/android/speech/RecognizerIntent#EXTRA_AUDIO_SOURCE)
+
+### Vosk backup models
+
+| Language | Model | Download |
+| --- | --- | ---: |
+| Indian English | `vosk-model-small-en-in-0.4` | 36 MB |
+| Hindi | `vosk-model-small-hi-0.22` | 42 MB |
+| Telugu (beta) | `vosk-model-small-te-0.42` | 58 MB |
+
+The sizes are approximate. Vosk setup downloads about 78 MB for Hindi plus English or 94 MB for Telugu plus English when both are missing. It reuses verified models. The installer checks exact byte length and SHA-256 and unpacks each model in private app storage. The Vosk Telugu model’s reported FLEURS word error rate is 87.9%. **Delete downloaded speech models** removes CallGuard’s Vosk files. Android manages its own speech models. [Vosk model catalog](https://alphacephei.com/vosk/models)
+
+The listening pill keeps the microphone indicator and **Stop** above the scrolling details. The details name the engine and active languages and show up to four recent words per language. With Hindi or Telugu as the primary language, an installed Vosk Indian English model can run alongside Android on-device speech. If English falls behind, the primary language continues. Full fallback tries dual Vosk and then single Vosk. When a language is missing, tap **Set up languages after the call** and then **Open language setup** after hang-up.
+
+CallGuard evaluates changed partials as soon as the 250 ms scoring interval allows. It scores each active stream and their combined text, displays the highest risk, and keeps the rule explanations from every result. The device target is 2–3 seconds from the start of a clear warning cue while already listening. **Test it** uses the same capture, engine selection, and scoring as live calls. It plays the bundled clip for the selected language and reports tap-to-warning time, including startup and the clip’s lead-in.
+
+After a completed segment, Android recognition can restart within the same guard session. Recoverable errors and sessions that end without a final use bounded back-off before Vosk takes over. If Speech Check switches engines, it stops the old playback and replays the clip once the replacement is ready. Audio chunks can be skipped during a restart or pipe backpressure because CallGuard keeps no audio backlog. Stop, hang-up, detected call waiting or handover, and 60 seconds of silence measured from the microphone cancel pending restarts. The generated scorer targets ES2017 for the Android 8 WebView fallback.
+
+## Build and install on Windows
+
+Run these commands from the repository root. The project uses Gradle 9.1.0 with Android Gradle Plugin 9.0.1 and a Java/Kotlin 17 toolchain. Gradle can run on the reviewer’s Android Studio JBR 25 and obtain JDK 17 through Foojay if it is missing locally. Install API 36 explicitly. The installed API 34 and 37 platforms do not satisfy `compileSdk = 36`. Node 22 is used to regenerate the Android assets. [Gradle JVM compatibility](https://docs.gradle.org/current/userguide/compatibility.html) · [AGP requirements](https://developer.android.com/build/releases/agp-9-0-0-release-notes)
+
+```powershell
+$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+$sdkManager = Join-Path $env:ANDROID_HOME 'cmdline-tools\latest\bin\sdkmanager.bat'
+& $sdkManager --licenses
+& $sdkManager 'platforms;android-36' 'build-tools;36.0.0' 'platform-tools'
+
+npm ci
+npm run build:android-detect
+npm run build:android-detect -- --check
+npm run typecheck
+npm run lint
+npm test
+
+Push-Location android
+.\gradlew.bat --version
+.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug
+Pop-Location
+
+$adb = Join-Path $env:ANDROID_HOME 'platform-tools\adb.exe'
+& $adb devices -l
+& $adb install -r android\app\build\outputs\apk\debug\app-debug.apk
+& $adb shell am start -n org.callguard.android/.MainActivity
+```
+
+## Verify on the OnePlus
+
+Use a test call with a consenting caller and synthetic phrases. Keep any screenshot free of call identifiers.
+
+1. Choose Hindi. Download the Android Hindi model if available and check **Speech Check** for its installed status. With the media volume up and headphones disconnected, tap **Test it**. Confirm the Android on-device engine, recognized Hindi words, and the timed red warning on the bundled Hindi clip. Repeat after disconnecting Wi-Fi and mobile data.
+2. Start a cellular call, keep the phone unlocked, and turn on speaker. Confirm the floating button appears and can be moved. Wait before tapping and confirm Android shows no microphone use by CallGuard. Tap the button and confirm the microphone indicator and **Stop** stay visible.
+3. Stay quiet while the remote test caller speaks in Hindi and English. Check the active engine and time the warning from the start of a clear warning cue. Ask the caller to continue speaking to test partial recognition. Check **Show call controls** and compare a quiet test with a loud test at a safe distance. Note raw peaks and limiter counts.
+4. Try **Call 1930** while the call is active and verify it prompts you to hang up. After hang-up, open the dialer from the red warning and check that 1930 is prefilled. Cancel the dialer during the test. In a separate red test, enable Family alert and check that WhatsApp has only a generic one-line alert. Cancel before sending.
+5. In separate sessions, verify that Stop, call end, 60 seconds without microphone activity, screen lock, and disabling the service each end microphone use. Turn on call waiting and have a second caller ring while guard is active. Check that the microphone and preview switch off as soon as the second call appears, and stay off after answering until another guard tap. Repeat with phone-state access denied to check the audio-mode fallback. Try landscape with the largest system font and check that the microphone indicator and **Stop** stay visible while the other details scroll. Check that **I hung up** closes a red warning.
+6. Turn off Wi-Fi and mobile data while keeping cellular voice available, then repeat the call. Verify Vosk fallback on a configuration without an installed Android model for the selected language. If only English Vosk is installed, confirm the pill shows English and the missing language. Queue language setup, end the call and check the post-call shortcut.
+
+During a controlled call, inspect routing and debug metrics with these commands. `engine` is the active backend. `rtf_*_x1000` reports Vosk or CallGuard’s pipeline time divided by audio duration, multiplied by 1,000. A value of 1,000 is real time. The Android service’s internal decoder time is unavailable to CallGuard. `clipped_chunks` counts raw chunks above a peak of 28,000 that went through the software limiter. The limiter gives decoders headroom after capture. `partials` and `segments` count accepted nonempty hypotheses over each minute, with shorter windows flushed when capture ends or switches engines. `partial_to_alert_ms` uses the first scored partial containing a rule hit. For Android results, `chunk_to_alert_ms` uses the pipe’s most recent successful write when the hypothesis arrived. Measure the full spoken-cue latency separately on the OnePlus. Debug logs contain no words or PCM. Release builds emit no CallGuard diagnostics.
+
+```powershell
+& $adb shell dumpsys audio | Select-String 'MODE_IN_CALL|VOICE_RECOGNITION|org.callguard.android|silenced'
+& $adb logcat -v time -s 'CallGuard:D' '*:S'
+```
+
+Verify the Android web notice and **Try it** route with `npm run test:e2e`. On the OnePlus, start a separate test call and open the web app on the same phone. The Android-only microphone notice appears after three seconds of exact-zero samples once capture has started. Other browsers use the normal 60-second silence timeout.
+
+## Release APKs
+
+Once the checks and device review pass, a repository owner can tag the reviewed commit. The workflow runs the Android tests and attaches the APK to the matching GitHub Release.
+
+```powershell
+git tag android-v0.1.0
+git push origin android-v0.1.0
+```
+
+The default artifact is `CallGuard-debug.apk`. Android requires the same signing key for an in-place update. The runner’s debug key can differ on later builds. To publish with a persistent key, create a keystore offline, back it up securely and add these GitHub Actions repository secrets before pushing a new tag.
+
+| Secret | Value |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | Base64 of the release keystore file |
+| `ANDROID_STORE_PASSWORD` | Keystore password |
+| `ANDROID_KEY_ALIAS` | Alias of the signing key |
+| `ANDROID_KEY_PASSWORD` | Signing key password |
+
+With these secrets the release workflow runs `:app:assembleRelease` and attaches `CallGuard.apk`. A phone with a differently signed copy must uninstall it before installing the new one, which also removes settings and downloaded models. [Android signing](https://developer.android.com/studio/publish/app-signing) · [GitHub Releases](https://github.com/Farazuddin178/callguard/releases?q=android-v)
