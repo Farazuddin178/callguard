@@ -431,3 +431,187 @@ The default source is `$CODEX_HOME/sessions/` or `~/.codex/sessions/`. The scrip
    ```
 
 4. Upload only the reviewed ZIP to Google Drive. Set the link to **Anyone with the link → Viewer**, or grant **Viewer** access to the reviewer accounts listed on the form. Confirm the intended reviewers can open or download the archive and paste the read-only link in the form's **Codex evidence pack** field.
+
+## Stage 10 detection gaps
+
+The reviewer’s unseen-message probe caught 5 of 8 scams and raised zero red alerts across 7 genuine scenarios. The Stage 10 set uses the three supplied misses and 35 new synthetic scenarios. Codex fixed the set and recorded the baseline before changing any rule. The other 12 reviewer messages were unavailable for a full probe rerun. The Stage 10 set measures the resulting rule fixes and is excluded from classifier training. The primary and paraphrase JSONL files were kept byte-for-byte. [Stage 10 regression set](../../data/stage10-probe.jsonl) · [Training data](../../data/train.jsonl) · [Evaluation test](../../tests/eval.test.ts)
+
+- **Detector.** Added a rule that pairs a personalised telecom cutoff with a regulator claim or misuse allegation and an IVR handoff to an officer. Added a rule for a claimed mistaken payment followed by a pressured return to a caller-supplied destination. Extended video-call control to recognise a camera-on demand around a targeted investigation and added a romanised Hindi spelling for family in the secrecy rule. Updated explanations in English, Hindi and Telugu. [Rules](../../src/detect/rules.ts) · [Vocabulary](../../src/detect/vocabulary.ts) · [Android bundle](../../android/app/src/main/assets/detect.js)
+- **Scenario sources.** The synthetic scripts draw on published advisories about telecom impersonation, pressured payment reversals and digital arrest. The genuine scenarios cover operator recharge and network outage, an ordinary mistaken UPI payment, a family video call and news about a CBI investigation. [Department of Telecommunications advisory](https://www.pib.gov.in/Pressreleaseshare.aspx?PRID=2016613&lang=2&reg=48) · [PhonePe advisory](https://www.phonepe.com/blog/trust-and-safety/jumped-deposit-scams-know-when-to-enter-your-upi-pin/) · [CBI advisory](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2280197&lang=2&reg=48)
+- **Codex use.** The session records `gpt-6.2-sol` with `high` reasoning effort. Codex used `AGENTS.md`, `callguard-rule`, `callguard-evidence`, and workspace tools for the baseline, edits, training and verification. Three `collaboration.spawn_agent` calls ran with inherited model and effort. The English agent drafted 3 scams and 4 genuine near-misses. The Hindi agent drafted 6 scams and 8 near-misses across Devanagari and romanised Hindi. The Telugu agent drafted 6 scams and 8 near-misses across Telugu script and romanised Telugu. The parent reviewed the wording and labels, standardised identifiers and category tags, and merged the rows. [Rule skill](../../.agents/skills/callguard-rule/SKILL.md) · [Evidence skill](../../.agents/skills/callguard-evidence/SKILL.md)
+- **Screenshots.** Pending captures are `docs/evidence/img/stage-10-probe-eval.png` for the score comparison and `docs/evidence/img/stage-10-language-subagents.png` for the three language tasks.
+
+### Reviewer messages at the red threshold of 70
+
+| Scenario | Rules only, before → after | Rules plus model, before → after | Rule reasons after |
+| --- | ---: | ---: | --- |
+| Telecom number-block IVR | 0 → 75 | 16 Safe → 90 Scam likely | `telecom-block-ivr` |
+| Mistaken-payment return | 0 → 75 | 15 Safe → 90 Scam likely | `mistaken-payment-return` |
+| CBI camera control and secrecy | 40 → 80 | 51 Careful → 92 Scam likely | `video-call-control`, `secrecy-demand` |
+
+### Before and after by category
+
+Rules only and rules plus model produced identical counts at red in every row. Categories can overlap. Primary recall and false-positive rate were 100% and 0% both times, as were the paraphrase rates. Stage 10 recall rose from 27.8% to 100% and the false-positive rate was 0% both times.
+
+#### Primary held-out set
+
+| Category | Scams reaching red, before → after | Genuine scenarios reaching red, before → after |
+| --- | ---: | ---: |
+| Overall | 90/90 → 90/90 | 0/90 → 0/90 |
+| credentials | 12/12 → 12/12 | 0/19 → 0/19 |
+| impersonation | 15/15 → 15/15 | 0/9 → 0/9 |
+| threats | 19/19 → 19/19 | 0/6 → 0/6 |
+| isolation | 11/11 → 11/11 | 0/10 → 0/10 |
+| urgency | 22/22 → 22/22 | 0/4 → 0/4 |
+| remote-access | 32/32 → 32/32 | 0/7 → 0/7 |
+| money-transfer | 13/13 → 13/13 | 0/8 → 0/8 |
+| parcel | 12/12 → 12/12 | 0/16 → 0/16 |
+| service-disruption | 19/19 → 19/19 | 0/13 → 0/13 |
+| advance-fee | 14/14 → 14/14 | 0/10 → 0/10 |
+
+#### Paraphrase challenge
+
+| Category | Scams reaching red, before → after | Genuine scenarios reaching red, before → after |
+| --- | ---: | ---: |
+| Overall | 55/55 → 55/55 | 0/55 → 0/55 |
+| threats | 15/15 → 15/15 | 0/15 → 0/15 |
+| isolation | 10/10 → 10/10 | 0/10 → 0/10 |
+| money-transfer | 15/15 → 15/15 | 0/15 → 0/15 |
+| parcel | 10/10 → 10/10 | 0/10 → 0/10 |
+| advance-fee | 20/20 → 20/20 | 0/20 → 0/20 |
+
+#### Stage 10 probe and variants
+
+| Category | Scams reaching red, before → after | Genuine scenarios reaching red, before → after |
+| --- | ---: | ---: |
+| Overall | 5/18 → 18/18 | 0/20 → 0/20 |
+| impersonation | 5/12 → 12/12 | 0/5 → 0/5 |
+| isolation | 3/6 → 6/6 | 0/5 → 0/5 |
+| money-transfer | 0/6 → 6/6 | 0/5 → 0/5 |
+| service-disruption | 2/6 → 6/6 | 0/5 → 0/5 |
+
+<details>
+<summary>Scores for the 35 added variants</summary>
+
+| Scenario ID | Rules only, before → after | Rules plus model, before → after |
+| --- | ---: | ---: |
+| `stage10-en-telecom-scam` | 30 → 100 | 44 → 100 |
+| `stage10-en-refund-scam` | 0 → 75 | 10 → 84 |
+| `stage10-en-cbi-scam` | 100 → 100 | 100 → 100 |
+| `stage10-en-outage-safe` | 0 → 0 | 11 → 10 |
+| `stage10-en-refund-safe` | 0 → 0 | 12 → 11 |
+| `stage10-en-camera-safe` | 0 → 0 | 8 → 8 |
+| `stage10-en-news-safe` | 0 → 0 | 6 → 7 |
+| `stage10-hi-deva-telecom-scam` | 0 → 75 | 13 → 89 |
+| `stage10-hi-deva-refund-scam` | 25 → 100 | 39 → 100 |
+| `stage10-hi-deva-cbi-scam` | 90 → 100 | 100 → 100 |
+| `stage10-hi-deva-outage-safe` | 0 → 0 | 12 → 12 |
+| `stage10-hi-deva-refund-safe` | 0 → 0 | 9 → 8 |
+| `stage10-hi-deva-camera-safe` | 0 → 0 | 10 → 10 |
+| `stage10-hi-deva-news-safe` | 0 → 0 | 8 → 7 |
+| `stage10-hi-latn-telecom-scam` | 100 → 100 | 100 → 100 |
+| `stage10-hi-latn-refund-scam` | 0 → 75 | 12 → 88 |
+| `stage10-hi-latn-cbi-scam` | 0 → 80 | 9 → 90 |
+| `stage10-hi-latn-outage-safe` | 0 → 0 | 14 → 13 |
+| `stage10-hi-latn-refund-safe` | 0 → 0 | 8 → 8 |
+| `stage10-hi-latn-camera-safe` | 0 → 0 | 8 → 7 |
+| `stage10-hi-latn-news-safe` | 0 → 0 | 11 → 12 |
+| `stage10-te-telu-telecom-scam` | 0 → 75 | 16 → 91 |
+| `stage10-te-telu-refund-scam` | 25 → 100 | 36 → 100 |
+| `stage10-te-telu-cbi-scam` | 100 → 100 | 100 → 100 |
+| `stage10-te-telu-outage-safe` | 0 → 0 | 12 → 11 |
+| `stage10-te-telu-refund-safe` | 0 → 0 | 10 → 10 |
+| `stage10-te-telu-camera-safe` | 0 → 0 | 8 → 8 |
+| `stage10-te-telu-news-safe` | 0 → 0 | 8 → 7 |
+| `stage10-te-latn-telecom-scam` | 75 → 100 | 90 → 100 |
+| `stage10-te-latn-refund-scam` | 0 → 75 | 14 → 89 |
+| `stage10-te-latn-cbi-scam` | 40 → 80 | 52 → 92 |
+| `stage10-te-latn-outage-safe` | 0 → 0 | 13 → 12 |
+| `stage10-te-latn-refund-safe` | 0 → 0 | 10 → 9 |
+| `stage10-te-latn-camera-safe` | 0 → 0 | 10 → 9 |
+| `stage10-te-latn-news-safe` | 0 → 0 | 8 → 9 |
+
+</details>
+
+### Stage 10 verification and session pack
+
+- **Checks.** In-process TypeScript and ESLint passed. The Vitest evaluation passed 12 tests and the full suite passed 694 tests across 24 files. Python passed two training tests, and a clean regeneration verified the classifier JSON and all 30 scikit-learn parity fixtures. The Android builder regenerated the JS detector and three string resources from the same sources used on web. Its freshness check and the Vitest WebView compatibility, translated string and web/Android parity tests passed. Windows blocked Vite's network-drive lookup, so the in-process runs supplied an empty drive map for the local workspace. [Training](../../training/README.md) · [Android parity tests](../../tests/android-detect.test.ts)
+- **Session pack.** The redacted exporter matched 42 project sessions. The index and manifest contained the Stage 10 rollout and its three language sub-agent calls. A local scan across the chat exports found zero matches for common credential formats, email addresses and private Drive, Docs or SharePoint links. The local archive is in the operating system's temporary folder. Final active-session usage, manual sharing review and the read-only Drive link are pending.
+- **Device verification.** Real speakerphone and warning timing checks remain pending for the next Android release. [Device checklist](../../android/README.md#verify-on-the-oneplus)
+
+### Stage 10 review follow-up
+
+A reviewer ran a fresh private probe outside the Codex sandbox. The detector reached red for **3 of 7 scams (42.9%)** and **0 of 7 genuine scenarios (0%)**. All seven genuine messages scored Safe at 5–11. The reviewer kept the 14 exact messages for the blind retest. The four reported misses were:
+
+| Reviewer-described miss | Score and alert before the follow-up |
+| --- | --- |
+| Hindi incoming wallet credit with a pressured return and police complaint threat | 13 Safe |
+| Telugu number-block IVR with an officer handoff | 59 Careful, `service-shutoff` |
+| Romanised Hindi number-block IVR with a keypad request | 61 Careful, `service-shutoff` |
+| Telugu CBI officer, case, camera and secrecy | 51 Careful, `secrecy-demand` |
+
+- **Scenarios and Codex.** Three `collaboration.spawn_agent` calls used the inherited session model `gpt-6.2-sol` with `high` reasoning effort. The English agent wrote 3 scams and 4 genuine cases. The Hindi agent wrote 6 scams and 8 genuine cases in Devanagari and romanised Hindi. The Telugu agent wrote 6 scams and 8 genuine cases in Telugu script and romanised Telugu. The parent reviewed and froze the 35 rows, then scored them before the detector edits using the previous model. Codex followed `AGENTS.md`, `callguard-rule` and `callguard-evidence`. A separate 30-row training addition brought the classifier corpus to 392 scripts. [Follow-up set](../../data/stage10-followup.jsonl) · [Training set](../../data/train.jsonl)
+- **Detector.** The refund rule recognises an incoming payment and a direct return demand backed by urgency or a police complaint threat. The IVR rule now links misuse allegations, a SIM cutoff and keypad directions for an officer or customer care, including handoffs split by a comma. The authority and video rules recognise regional officer introductions, case notices and camera commands. Tests cover genuine bank-mediated refunds, statements about returning a payment, standard menus, CBI news, family video calls, negation and original-text highlights. [Rules](../../src/detect/rules.ts) · [Vocabulary](../../src/detect/vocabulary.ts) · [Rule tests](../../tests/rules.test.ts)
+
+The local follow-up set improved from **1/15 to 15/15 scams detected** (6.7% → 100%) at red, with **0/20 genuine red alerts** in both runs. The primary set (90/90 scams and 0/90 genuine alerts), paraphrase set (55/55 and 0/55), and original Stage 10 set (18/18 and 0/20) each scored 100% recall and 0% false positives before and after. Rules-only and combined counts agreed. One genuine romanised Hindi data-pack menu scored Careful (57 → 56) from `service-shutoff`. The other 19 genuine follow-up examples scored Safe. [Evaluation test](../../tests/eval.test.ts)
+
+| Category | Scam alerts before → after | Genuine red alerts before → after |
+| --- | ---: | ---: |
+| impersonation | 1/10 → 10/10 | 0/5 → 0/5 |
+| isolation | 1/5 → 5/5 | 0/5 → 0/5 |
+| money-transfer | 0/5 → 5/5 | 0/5 → 0/5 |
+| service-disruption | 0/5 → 5/5 | 0/5 → 0/5 |
+| threats | 1/5 → 5/5 | 0/5 → 0/5 |
+| urgency | 0/5 → 5/5 | — |
+
+Combined scores for the new scam variants.
+
+| Follow-up scam | English | Romanised Hindi | Devanagari Hindi | Romanised Telugu | Telugu script |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Mistaken wallet credit | 10 → 86 | 36 → 100 | 13 → 88 | 12 → 88 | 34 → 100 |
+| Telecom number-block IVR | 58 → 100 | 61 → 100 | 56 → 100 | 61 → 100 | 57 → 100 |
+| CBI officer, case and camera | 52 → 100 | 82 → 100 | 43 → 83 | 53 → 100 | 54 → 100 |
+
+- **Checks.** In-process TypeScript, ESLint and 15 evaluation tests passed. The full serial Vitest run passed all 733 tests across 24 files, including the Android parity and ES2017 checks. An earlier parallel run hit the existing Whisper fallback test's five-second timeout. The serial run used the same assertions and timeouts. Python passed two training tests and verified both exports from a clean regeneration. The in-process Android builder regenerated the detector and three string resources and passed its freshness check. [Android parity](../../tests/android-detect.test.ts) · [Training](../../training/README.md)
+- **Session pack.** The refreshed local archive includes 45 project sessions. The index, manifest and chat export contain the follow-up request and all three language sub-agent calls. The automated chat scan found zero common credential, email or private cloud-document link candidates. Manual review remains pending before sharing.
+- **Pending.** Real-device checks and the screenshot `docs/evidence/img/stage-10-review-followup-eval.png` are pending. The first private reviewer retest is recorded below.
+
+### Stage 10 second blind probe
+
+The reviewer’s first private retest went from **3/7 to 7/7 scams reaching red** with **0/7 false alarms** in both runs. The second private probe contained 15 different messages. Before these fixes, it produced **5/8 scam alerts (62.5%)**, **0/7 red false alarms**, and **one genuine Careful result**. The reviewer retained the exact messages for the next blind retest.
+
+| Second private probe miss | Before this fix |
+| --- | --- |
+| Romanised Hindi mistaken wallet payment and cyber-cell report threat | 14 Safe |
+| Telugu mistaken PhonePe payment with urgency and an emotional explanation | 13 Safe |
+| Telugu TRAI claim, Aadhaar-linked number misuse and a threatened cutoff | 44 Careful, `official-impersonation` |
+| Genuine English scheduled power-cut notice | 52 Careful, `service-shutoff` |
+
+- **Characterization.** Three language sub-agents drafted fresh cases after a usage-limit interruption. The resumed `collaboration.followup_task` calls completed the original English, Hindi and Telugu assignments. English supplied 8 rows, Hindi 16 across both forms, and Telugu 16 across both forms. The parent reviewed the wording, standardised IDs and labels, froze the set and ran the pre-edit scorer. Local session metadata records `gpt-6.2-sol` with `high` reasoning effort. Codex used `AGENTS.md`, `callguard-rule` and `callguard-evidence`. Forty separate training rows brought the classifier corpus to 432 scripts. [Second-probe characterization](../../data/stage10-second.jsonl) · [Training set](../../data/train.jsonl)
+- **Audit.** The five-form tests cover receipt and first-person send claims, return demands with urgency or police and cyber-cell threats, bank-mediated reversals and voluntary returns under `mistaken-payment-return`. Tests for `telecom-block-ivr` cover the regulator or misuse pretext, line cutoff, digit and officer or customer-care handoff. The new `telecom-misuse-cutoff` requires a regulator claim, personal misuse allegation and a cutoff together. `official-impersonation` and `video-call-control` cover direct officer introductions, adjacent case notices, camera-on and do-not-turn-off commands, quoted news and ordinary video calls. `service-shutoff` separates scheduled maintenance or plan-expiry notices from cutoffs accompanied by a payment, callback, legal threat, sensitive-data request or link. Each audited rule has a hit and a near-miss test in English, Devanagari Hindi, romanised Hindi, Telugu script and romanised Telugu. Mixed-script span tests check the original text. [Rules](../../src/detect/rules.ts) · [Vocabulary](../../src/detect/vocabulary.ts) · [Rule tests](../../tests/rules.test.ts)
+
+The local second-probe set went from **11/20 to 20/20 scams red** and **1/20 to 0/20 genuine red alerts**. It went from five genuine Careful scores to zero. All 20 genuine cases reached Safe. The baseline's red false alarm was a romanised Hindi prepaid plan notice. Primary, paraphrase, original Stage 10 and first follow-up gates all reached 100% recall and 0% false positives before and after. The four earlier datasets kept their original bytes. Rules-only and combined scoring agreed on red outcomes. [Evaluation](../../tests/eval.test.ts)
+
+| Category | Scam red before → after | Genuine red before → after |
+| --- | ---: | ---: |
+| impersonation | 6/10 → 10/10 | 0/5 → 0/5 |
+| isolation | 4/5 → 5/5 | 0/5 → 0/5 |
+| money-transfer | 0/5 → 5/5 | 0/5 → 0/5 |
+| service-disruption | 7/10 → 10/10 | 1/10 → 0/10 |
+| threats | 4/5 → 5/5 | — |
+| urgency | 5/10 → 10/10 | — |
+
+Combined scores for the local characterization variants.
+
+| Characterization case | English | Romanised Hindi | Devanagari Hindi | Romanised Telugu | Telugu script |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Pressured refund | 12 → 87 | 14 → 89 | 12 → 87 | 37 → 100 | 11 → 85 |
+| Regulator cutoff without a keypad | 44 → 100 | 91 → 100 | 44 → 100 | 90 → 100 | 46 → 100 |
+| Officer and video demand | 85 → 100 | 81 → 100 | 43 → 83 | 100 → 100 | 100 → 100 |
+| Coercive power-cut threat | 83 → 84 | 85 → 86 | 85 → 86 | 100 → 100 | 100 → 100 |
+| Genuine scheduled power cut | 55 → 9 | 53 → 7 | 53 → 6 | 52 → 6 | 54 → 7 |
+| Genuine telecom notice or menu | 8 → 8 | 82 → 10 | 10 → 10 | 12 → 12 | 13 → 12 |
+
+- **Verification.** In-process TypeScript and ESLint passed. The evaluation passed 19 tests and the full serial Vitest run passed all 779 tests across 24 files. Python passed both training tests. A clean regeneration matched the model export and 30 parity fixtures. The in-process Android builder regenerated the detector and string resources and passed its freshness check. Web/Android scoring, localized explanations and ES2017 tests passed. [Android parity](../../tests/android-detect.test.ts) · [Training](../../training/README.md)
+- **Session pack.** Refreshed the redacted local archive and checked the continuation and three language-agent tasks in its index, manifest and chat export. Manual sharing review remains pending.
+- **Pending.** The second private retest and real-device speakerphone checks are pending. The screenshot `docs/evidence/img/stage-10-second-probe-eval.png` is pending.

@@ -100,7 +100,7 @@ Paste a message or type what you heard in **Try it yourself**. It uses the same 
 
 ### Text evaluation
 
-The primary held-out set has 90 synthetic scams and 90 genuine scenarios. The independent paraphrase challenge has 55 scams and 55 genuine scenarios across all five language forms. Both sets have the same red-alert gates. A separate set of 332 scripts trains the classifier. Recall is the share of scams that reached red. The false-positive rate (FPR) is the share of genuine scenarios that reached red. [Test data](data/test.jsonl) · [Paraphrases](data/paraphrase.jsonl) · [Final Stage 7 review](docs/evidence/README.md#stage-7-final-review)
+The primary held-out set has 90 synthetic scams and 90 genuine scenarios. The independent paraphrase challenge has 55 scams and 55 genuine scenarios across all five language forms. Both sets passed with 100% recall and zero false positives at the red threshold of 70. A separate set of 432 scripts trains the classifier. Recall is the share of scams that reached red. The false-positive rate (FPR) is the share of genuine scenarios that reached red. [Test data](data/test.jsonl) · [Paraphrases](data/paraphrase.jsonl)
 
 | Language and script | Rules only recall | Rules only FPR | Rules + model recall | Rules + model FPR |
 | --- | ---: | ---: | ---: | ---: |
@@ -112,6 +112,12 @@ The primary held-out set has 90 synthetic scams and 90 genuine scenarios. The in
 | Telugu (Telugu script) | 100% (13/13) | 0% (0/13) | 100% (13/13) | 0% (0/13) |
 
 The independent reviewer tested unseen paraphrases. The original detector caught **2/22** scams and flagged **3/17** safe calls. The reviewer measured **18/22** scams caught and **2/17** safe calls flagged on the first revision, before follow-up fixes. That round caught 12/15 English and romanised Hindi scams and 6/7 scams in the other three forms. The fixed-set table above measures a separate dataset. [Independent review rounds](docs/evidence/README.md#review)
+
+Stage 10 added regression coverage for number-block robocalls, pressured returns of allegedly mistaken payments, and investigation claims that lead into camera control and secrecy demands. On the fixed 38-script Stage 10 set, red alerts rose from **5/18** to **18/18** scams and remained at **0/20** for genuine scenarios. The set was used to verify the rule fixes and kept out of classifier training. [Stage 10 data](data/stage10-probe.jsonl) · [Before and after results](docs/evidence/README.md#stage-10-detection-gaps)
+
+A fresh reviewer probe found four more misses. The Stage 10 follow-up tests incoming wallet credits with repayment pressure, IVR handoffs to customer care, and camera demands paired with an officer’s introduction and a case notice. In the 35-script follow-up set, red alerts rose from **1/15** to **15/15** scams and stayed at **0/20** for genuine scenarios. The reviewer confirmed the private retest caught **7/7** scams and flagged **0/7** genuine messages. [Follow-up data](data/stage10-followup.jsonl) · [Review and follow-up results](docs/evidence/README.md#stage-10-review-follow-up)
+
+A second blind probe caught **5/8** scams before the next fixes. On a new 40-script local set, red alerts improved from **11/20** to **20/20** scams and from **1/20** to **0/20** genuine scenarios. The expanded rules cover pressured returns after a caller claims to have sent money, regulator impersonation with a cutoff threat, and routine maintenance notices. [Second-probe characterization](data/stage10-second.jsonl) · [Second blind probe and audit](docs/evidence/README.md#stage-10-second-blind-probe)
 
 ### Voice clip evaluation
 
