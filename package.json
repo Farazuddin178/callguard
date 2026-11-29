@@ -18,6 +18,7 @@
     "test:eval": "vitest run tests/eval.test.ts",
     "test:e2e": "playwright test",
     "eval:audio": "node --experimental-strip-types scripts/eval-audio.mjs",
+    "evidence:pack": "node scripts/codex-evidence-pack.mjs",
     "screenshots": "playwright test --config playwright.screenshots.config.ts"
   },
   "dependencies": {

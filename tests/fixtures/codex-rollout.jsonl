@@ -1,0 +1,17 @@
+{"timestamp":"2026-11-29T09:00:00.000Z","type":"session_meta","payload":{"id":"019abcde-1234-7890-abcd-0123456789ab","timestamp":"2026-11-29T09:00:00.000Z","cwd":"C:\\Users\\Example\\CallGuard","cli_version":"0.0.0","originator":"codex_exec","source":"exec"}}
+{"timestamp":"2026-11-29T09:00:01.000Z","type":"turn_context","payload":{"cwd":"c:/users/example/callguard","model":"gpt-test-one","effort":"high","approval_policy":"never","sandbox_policy":{"type":"workspace-write"}}}
+{"timestamp":"2026-11-29T09:00:02.000Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"First request: read the local files."}]}}
+{"timestamp":"2026-11-29T09:00:02.000Z","type":"event_msg","payload":{"type":"user_message","message":"First request: read the local files."}}
+{"timestamp":"2026-11-29T09:00:03.000Z","type":"response_item","payload":{"type":"reasoning","summary":[{"type":"summary_text","text":"Captured reasoning summary."}]}}
+{"timestamp":"2026-11-29T09:00:04.000Z","type":"response_item","payload":{"type":"function_call","name":"exec_command","arguments":"{\"cmd\":\"Get-ChildItem C:\\\\Users\\\\Example\\\\CallGuard\"}","call_id":"call_1"}}
+{"timestamp":"2026-11-29T09:00:05.000Z","type":"response_item","payload":{"type":"function_call_output","call_id":"call_1","output":"Listed files for nobody@example.invalid.\nOutput line two.\nOutput line three.\nOutput line four.\nOutput line five.\nOutput line six.\nOutput line seven.\nOutput line eight.\nOutput line nine.\nTail that must not appear."}}
+{"timestamp":"2026-11-29T09:00:06.000Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":100,"cached_input_tokens":25,"output_tokens":30,"reasoning_output_tokens":10,"total_tokens":130}}}}
+{"timestamp":"2026-11-29T09:00:07.000Z","type":"response_item","payload":{"type":"message","role":"assistant","content":[{"type":"output_text","text":"First answer."}]}}
+{malformed fixture line
+{"timestamp":"2026-11-29T09:00:08.000Z","type":"turn_context","payload":{"cwd":"C:\\Users\\Example\\CallGuard","model":"gpt-test-two","effort":"medium","approval_policy":"never","sandbox_policy":{"type":"workspace-write"}}}
+{"timestamp":"2026-11-29T09:00:09.000Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"Second request."}]}}
+{"timestamp":"2026-11-29T09:00:10.000Z","type":"response_item","payload":{"type":"custom_tool_call","name":"apply_patch","input":"*** Begin Patch\n*** End Patch","call_id":"call_2"}}
+{"timestamp":"2026-11-29T09:00:11.000Z","type":"response_item","payload":{"type":"custom_tool_call_output","call_id":"call_2","output":"Updated."}}
+{"timestamp":"2026-11-29T09:00:12.000Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":160,"cached_input_tokens":44,"output_tokens":50,"reasoning_output_tokens":16,"total_tokens":210}}}}
+{"timestamp":"2026-11-29T09:00:13.000Z","type":"event_msg","payload":{"type":"token_count","info":null}}
+{"timestamp":"2026-11-29T09:00:14.000Z","type":"response_item","payload":{"type":"message","role":"assistant","content":[{"type":"output_text","text":"Second answer."}]}}
