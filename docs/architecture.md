@@ -1,0 +1,31 @@
+# CallGuard architecture
+
+CallGuard listens to a speakerphone after an explicit **Guard this call** tap. Use the Android app to guard on the same phone, or open the web PWA on a second device next to the speakerphone.
+
+```mermaid
+flowchart TB
+    subgraph Web["Web PWA · on device · call audio and text stay here"]
+        direction TB
+        webTap["Tap Guard this call"] --> webMic["Speakerphone microphone"]
+        webMic --> worklet["AudioWorklet · resample and batch"]
+        worklet --> whisper["Whisper worker · WebGPU or WASM"]
+        whisper --> webDetect["Scam rules + text classifier"]
+        webDetect --> webScore["Risk score and rule reasons"]
+        webScore --> webAlert["Red alert and local speech"]
+    end
+    subgraph Android["Android · on device · call audio and text stay here"]
+        direction TB
+        overlayTap["Tap Guard this call on accessibility overlay"] --> androidMic["Speakerphone microphone · VOICE_RECOGNITION · 16 kHz"]
+        androidMic --> limiter["PCM limiter"]
+        limiter --> deviceSpeech["On-device SpeechRecognizer via PCM pipe"]
+        limiter --> vosk["Vosk fallback or English companion"]
+        deviceSpeech --> detectJs["Shared detect.js · JavaScriptSandbox or network-blocked WebView"]
+        vosk --> detectJs
+        detectJs --> androidScore["Risk score and rule reasons"]
+        androidScore --> androidAlert["Red overlay and offline Android TTS"]
+    end
+```
+
+- **Web.** The PWA batches microphone samples in an AudioWorklet, transfers them to the Whisper worker, and scores a rolling text window in the browser. [AudioWorklet](../src/speech/capture.worklet.ts) · [Whisper worker](../src/speech/whisper.worker.ts) · [Guard session](../src/session/guard-session.ts)
+- **Android.** The accessibility service displays the guard control without reading screen content. On API 33 and later, the app tries the on-device speech provider when the selected model is installed and the provider reads the PCM pipe. Installed Vosk models can supply a fallback or an English stream alongside Hindi or Telugu. The bundled scorer uses the same rules and classifier as the web PWA. [Android setup and device checks](../android/README.md) · [Shared scorer entry point](../src/detect/android.ts)
+- **Privacy.** Audio and text stay in memory and clear when guarding ends. Setup can download app and model files. The optional family alert opens WhatsApp with a fixed message when the user chooses to share. [Privacy notice](../PRIVACY.md)

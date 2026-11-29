@@ -39,15 +39,30 @@ Run `npm run screenshots` to capture the Stage 5 images. The listening and alert
 ## How it works
 
 ```mermaid
-flowchart LR
-    subgraph Device["On your device"]
-        mic["Microphone on speakerphone"] --> whisper["On-device Whisper"]
-        whisper --> detector["Rules + text model"]
-        detector --> score["Risk score"]
-        score --> spoken["Spoken warning"]
-        score --> alert["Red alert with reasons"]
+flowchart TB
+    subgraph Web["Web PWA · on device · call audio and text stay here"]
+        direction TB
+        webTap["Tap Guard this call"] --> webMic["Speakerphone microphone"]
+        webMic --> worklet["AudioWorklet · resample and batch"]
+        worklet --> whisper["Whisper worker · WebGPU or WASM"]
+        whisper --> webDetect["Scam rules + text classifier"]
+        webDetect --> webScore["Risk score and rule reasons"]
+        webScore --> webAlert["Red alert and local speech"]
+    end
+    subgraph Android["Android · on device · call audio and text stay here"]
+        direction TB
+        overlayTap["Tap Guard this call on accessibility overlay"] --> androidMic["Speakerphone microphone · VOICE_RECOGNITION · 16 kHz"]
+        androidMic --> limiter["PCM limiter"]
+        limiter --> deviceSpeech["On-device SpeechRecognizer via PCM pipe"]
+        limiter --> vosk["Vosk fallback or English companion"]
+        deviceSpeech --> detectJs["Shared detect.js · JavaScriptSandbox or network-blocked WebView"]
+        vosk --> detectJs
+        detectJs --> androidScore["Risk score and rule reasons"]
+        androidScore --> androidAlert["Red overlay and offline Android TTS"]
     end
 ```
+
+See the capture, recognition and scoring components for both paths. [Architecture](docs/architecture.md)
 
 CallGuard has no processing server. English uses four-second listening windows. Hindi and Telugu send a batch after about eight seconds of voiced audio or after two seconds of silence following speech. The browser skips windows without sustained voice. If Whisper is busy, the next batch combines the waiting audio with up to half a second of overlap from the previous batch. The queue keeps the newest 24 seconds if the device falls that far behind. The rules check for tactics in the rolling text window, and a TF-IDF logistic regression model can add up to 20 points. Scores below 30 show **Safe**, 30–69 show **Be careful**, and 70 or more show **Scam likely**. The screen keeps the highest score and the rule reasons heard so far. Every red alert includes at least one rule reason. [Scoring](src/detect/score.ts) · [Classifier training and metrics](training/README.md)
 
@@ -154,7 +169,7 @@ Visual components from ThreeUI Community (MIT). The bundled clips use computer v
 
 ## How Codex was used
 
-Codex researched the threat model, mapped the challenge stages, implemented the detector and browser flows, ran tests and incorporated independent review findings. The evidence pack links the work, PRs, CI runs, screenshots and the Stage 4b reviewer results. [Threat model](docs/understand.md) · [Delivery plan](docs/plan.md) · [Evidence pack](docs/evidence/README.md) · [90-second demo script](docs/evidence/demo-script.md)
+Codex researched the threat model, mapped the challenge stages, implemented the detector and browser flows, ran tests and incorporated independent review findings. The stage evidence links the work, PRs, CI runs and screenshots, and explains how to generate the Codex session export for submission. [Threat model](docs/understand.md) · [Delivery plan](docs/plan.md) · [Stage evidence and export instructions](docs/evidence/README.md) · [Submission guide](docs/submission.md) · [90-second demo script](docs/evidence/demo-script.md)
 
 ## Licence
 

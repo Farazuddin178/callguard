@@ -397,3 +397,37 @@ The upgraded Android provider, Hindi warning accuracy, and end-to-end latency st
 The generated asset check, typecheck, lint, 620 in-process Vitest tests and 30 direct Android JVM tests passed. AAPT2 compiled and linked resources against API 36. Android scorer parity covered 184 fixtures. The fixed text evaluation reached 90/90 scam recall and 0/90 false positives. The paraphrase set reached 55/55 and 0/55. Playwright discovered 94 cases. Chromium launch was blocked by the sandbox.
 
 Real-device retests cover call waiting, large-font overlay sizing and Speech Check fallback. The API 26 WebView device check remains pending. The existing Stage 8 screenshot names still apply. [Android reviewer checklist](../../android/README.md#verify-on-the-oneplus)
+
+## Stage 9 submission readiness
+
+- **Delivered.** Added the local Codex session exporter, synthetic rollout and tests, the two-platform architecture diagram, the form and judging map, and skills for Android verification, evidence and releases. [Exporter](../../scripts/codex-evidence-pack.mjs) · [Architecture](../architecture.md) · [Submission](../submission.md) · [Project skills](../../AGENTS.md#skills)
+- **Codex use.** The Stage 9 rollout records `gpt-6.2-sol` with `high` reasoning effort. Codex used the workspace tools, `AGENTS.md`, the skill-creator skill, and `collaboration.spawn_agent`. The reviewer confirmed four spawn calls in the session log. Sub-agents wrote and verified the synthetic tests, audited the submission claims and links, and traced and documented both architecture paths.
+- **Project skills.** The reviewer's Git step places the three skill files in `.agents/skills/`. [Android check](../../.agents/skills/callguard-android-check/SKILL.md) · [Evidence](../../.agents/skills/callguard-evidence/SKILL.md) · [Release](../../.agents/skills/callguard-release/SKILL.md)
+- **Verification.** In-process TypeScript, ESLint and all 640 Vitest tests passed across 24 files. The held-out evaluations caught 90/90 primary and 55/55 paraphrase scams, with 0/90 and 0/55 false positives. A synthetic CLI run verified all three exports, a byte-identical rerun and refusal of a Windows junction into the repo. A read-only sample parsed 12 matching local rollouts, of which 11 had token totals. The Mermaid source matches the README diagram, and 63 local documentation links and anchors resolved.
+- **Reviewer follow-up.** The reviewer reproduced a stall on an embedded screenshot. The exporter now replaces image data with size markers, records only the occurrence of reasoning, and limits text before redaction. It reports scan progress on stderr. The previously stalled rollout parsed in 377 ms. An in-memory CLI run scanned 47 local rollouts, matched 37 sessions, and rendered 39 artifacts in 2.87 seconds. A synthetic 3-million-character screenshot parsed in 30 ms and a 1-million-character token run redacted in 3.5 ms. The synthetic CLI filesystem check, TypeScript, ESLint and all 646 Vitest tests passed.
+- **Screenshots.** Stage 9 adds documentation and local tooling. The Android setup and completed practice screenshots remain listed under Stage 8.
+- **Owner checks.** Confirm the final Android recognizer, offline fallback, mixed-language warning and timing on a real call before tagging the APK. Generate and review the session archive from the owner's Codex logs, then add its Drive link to the form. [Device checklist](../../android/README.md#verify-on-the-oneplus) · [Form fields](../submission.md#form-fields)
+
+### Generate the Codex session pack
+
+If the submission form supplies an organiser-provided Codex generation prompt, follow that prompt for the submitted pack. Otherwise, close active project sessions so their logs and final usage counters have been written. From the CallGuard repository root, run:
+
+```powershell
+npm run evidence:pack
+# Optional source or output override in PowerShell
+node scripts/codex-evidence-pack.mjs --codex-home C:\path\to\codex --out ..\callguard-codex-evidence-reviewed
+```
+
+Use the direct Node command when passing flags in PowerShell because `npm.ps1` can drop a bare `--`. The exporter reports the number of rollouts scanned and sessions matched on stderr.
+
+The default source is `$CODEX_HOME/sessions/` or `~/.codex/sessions/`. The script selects whole sessions with the repository's working directory. An optional `--since YYYY-MM-DD` keeps sessions active on or after that UTC date, including their earlier turns. Use the default full date range for the submission unless the form defines a narrower one. The default output is `../callguard-codex-evidence`. The output must be outside the repository and Codex home. Choose a fresh output directory if a previous export contains chats outside the new date range.
+
+1. Open `index.md`, `sessions.json` and the files under `chats/`. Check that all expected project sessions, models, reasoning efforts and token totals appear. The chats mark omitted images and reasoning events. Before redaction, the exporter clips tool output to four text lines plus attachment markers and limits longer excerpts to 20,000 characters. If the index reports unreadable rollouts, close Codex and rerun. A partial or malformed line is counted and skipped. Feature detection is based on markers present in the logs.
+2. Read the chat files before sharing. The exporter masks common credentials, email addresses, long digit runs and home paths. Review names, private links, unrecognised credentials and any other sensitive content. Keep the raw rollouts and the archive outside Git.
+3. Zip the reviewed folder. In PowerShell, with the default output path:
+
+   ```powershell
+   Compress-Archive -LiteralPath ..\callguard-codex-evidence -DestinationPath ..\callguard-codex-evidence.zip
+   ```
+
+4. Upload only the reviewed ZIP to Google Drive. Set the link to **Anyone with the link → Viewer**, or grant **Viewer** access to the reviewer accounts listed on the form. Confirm the intended reviewers can open or download the archive and paste the read-only link in the form's **Codex evidence pack** field.
