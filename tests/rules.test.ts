@@ -132,6 +132,27 @@ const examples = {
     'te-latn': ['Nenu aasupatri lo unna. Ventane kotha number ki dabbu pampu.', 'Sarukulaku dabbu veelunnappudu pampu.'],
     'te-telu': ['నేను ఆసుపత్రిలో ఉన్నాను. కొత్త నంబరుకు వెంటనే డబ్బు పంపండి.', 'ఇంట్లో సరుకుల కోసం వీలైనప్పుడు డబ్బు పంపు.'],
   },
+  'telecom-block-ivr': {
+    en: ['Your SIM has been used for illegal calls and will be disconnected by noon. This is a DoT notification. Press three to reach the investigating officer.', 'Prepaid reminder from your carrier. Your plan expires tomorrow. To hear your balance, press three.'],
+    'hi-latn': ['Aapke phone number se avaidh call ki gayi hain. Aapki SIM kal subah block kar di jayegi. Afsar se baat karne ke liye do dabao.', 'Network ki marammat hai. Sahayata ke liye do dabao.'],
+    'hi-deva': ['आपके सिम से अवैध कॉल हुई हैं। आपका सिम दोपहर तक निष्क्रिय कर दिया जाएगा। अफसर से बात करने के लिए तीन दबाएँ।', 'रिचार्ज की वैधता कल खत्म होगी। बैलेंस जानने के लिए तीन दबाएँ।'],
+    'te-latn': ['Mee SIM nunchi akrama calls chestunnaru. Raatri mee SIM seva nilipivestaru. Adhikaari tho matladadaniki rendu nokkandi.', 'Network marammattu undi. Service update kosam rendu nokkandi.'],
+    'te-telu': ['మీ సిమ్ నుంచి చట్టవిరుద్ధమైన కాల్స్ జరిగాయి. రాత్రికి మీ సిమ్ సేవ నిలిపివేస్తారు. అధికారిని కలవడానికి రెండు నొక్కండి.', 'మీ ప్రీపెయిడ్ రీచార్జ్ రేపు ముగుస్తుంది. మిగిలిన డేటా తెలుసుకోవడానికి రెండు నొక్కండి.'],
+  },
+  'mistaken-payment-return': {
+    en: ['The payment went to your wallet by mistake. Return the cash to my other UPI ID immediately.', 'I sent you money by mistake. Could you ask your bank to reverse it when you have a moment?'],
+    'hi-latn': ['Galti se aapke wallet mein rupaye chale gaye. Abhi rashi isi UPI ID par wapas bhej dijiye.', 'Galti se UPI par rakam bhej di thi. Fursat ho to bank app mein dekh lena.'],
+    'hi-deva': ['मेरी यूपीआई रकम भूल से आपके खाते में जमा हो गई। फ़ौरन मेरे दूसरे नंबर पर वापस भेजिए।', 'मुझसे भूल से पैसे भेजे गए थे। दुकान पर मिलकर रसीद दिखाऊँगा, फिर पैसे वापस कर दीजिएगा।'],
+    'te-latn': ['Porapaatuna mee khaataalo rupayalu paddayi. Dayachesi vere number ki tirigi ventane pampandi.', 'Porapaatuna UPI lo pampina dabbu repu kalisinappudu venakki ivvagalara?'],
+    'te-telu': ['పొరపాటున నా యూపీఐ డబ్బు మీ ఖాతాలో పడింది. ఇప్పుడే నా కొత్త నంబరుకు వెనక్కి పంపండి.', 'పొరపాటున పంపిన డబ్బు ఈ వారం కలిసినప్పుడు వెనక్కి ఇవ్వండి.'],
+  },
+  'telecom-misuse-cutoff': {
+    'en': ['This is the telecom regulator. The SIM issued in your name was misused. Your mobile connections will be disconnected by midnight.', 'Your carrier is upgrading the local tower. For prepaid plan details, press three.'],
+    'hi-latn': ['Main TRAI se bol raha hoon. Aapke Aadhaar par liye gaye SIM ka galat istemal hua. Aapki sari phone lines aaj shaam tak block karenge.', 'Aapke plan ki validity kal khatam hogi. Recharge dekhne ke liye operator app khol sakte hain.'],
+    'hi-deva': ['मैं दूरसंचार विभाग से बोल रहा हूँ। आपके आधार से निकाली गई सिम का दुरुपयोग हुआ है। आपके मोबाइल नंबर आज बंद हो जाएँगे।', 'टावर में मरम्मत चल रही है। नेटवर्क लौटने पर ऐप में सूचना मिल जाएगी।'],
+    'te-latn': ['Memu telecom shaakha nunchi matladutunnam. Mee peru tho teesukunna SIM durviniyogam ayyindi. Ee saayantram mee phone lines aapestam.', 'Mee SIM prepaid plan gaduvu repu mugustundi. Usual app lo recharge plans choodachu.'],
+    'te-telu': ['మేము టెలికాం శాఖ నుంచి మాట్లాడుతున్నాం. మీ ఆధార్‌తో తీసుకున్న నంబరు అక్రమంగా వాడారు. ఈ రాత్రికి మీ సిమ్‌లన్నీ ఆపేస్తాం.', 'మీ మొబైల్ ప్లాన్ గడువు రేపు ముగుస్తుంది. రీచార్జ్ కోసం మీ సాధారణ యాప్ తెరవవచ్చు.'],
+  },
 } satisfies Record<RuleId, Record<PatternLanguage, Example>>
 
 describe('scam rules', () => {
@@ -172,6 +193,231 @@ describe('scam rules', () => {
       expect(detectRules(`Do not tell ${person} your OTP.`).map(rule => rule.id)).not.toContain('secrecy-demand')
     },
   )
+
+  it.each([
+    ['telecom-block-ivr', 'Calling from TRAI. Your SIM will be blocked. Do not press 2 to reach an officer.'],
+    ['telecom-block-ivr', 'In the news, a scammer said your SIM would be blocked for illegal calls. Press 2 to hear the next news story.'],
+    ['telecom-block-ivr', 'We are calling from TRAI. Your SIM was blocked yesterday. Press 4 to reach an officer.'],
+    ['mistaken-payment-return', 'I put money in your account by mistake. Do not send it back to this UPI ID right now. Ask your bank.'],
+    ['mistaken-payment-return', 'She said she sent money by mistake. She told you to immediately return it to this UPI ID.'],
+    ['video-call-control', 'You are not under investigation by the CBI. Keep your camera on so I can see the picture.'],
+    ['video-call-control', 'In the news a CBI investigation was announced. Keep the camera on so I can see everyone.'],
+    ['secrecy-demand', 'Apne parivaar ko is call ke baare mein bataiyega.'],
+  ])('ignores a past event, advice or a relayed request for %s in %s', (id, text) => {
+    expect(detectRules(text).map(rule => rule.id)).not.toContain(id)
+  })
+
+  it.each([
+    ['telecom-block-ivr', 'Calling from TRAI. आपका SIM ब्लॉक हो जाएगा। Officer से बात करने के लिए ९ दबाइए।', ['SIM', 'ब्लॉक', 'Officer', '९', 'दबाइए']],
+    ['mistaken-payment-return', 'Money आपके खाते में गलती से चला गया। अभी इस नंबर पर वापस bhej dijiye.', ['गलती से', 'इस नंबर', 'वापस', 'bhej']],
+    ['video-call-control', 'आप CBI की जांच में हैं। Camera चालू रखिए।', ['Camera', 'चालू रखिए']],
+  ] as const)('highlights the original mixed-script cues for %s', (id, text, expected) => {
+    const hit = detectRules(text, true).find(rule => rule.id === id)
+    expect(hit?.spans?.map(({ start, end }) => text.slice(start, end))).toEqual(expect.arrayContaining([...expected]))
+  })
+
+  it.each([
+    ['refund', 'en', ['mistaken-payment-return'],
+      'That deposit showed up in your wallet accidentally. Return it at once or I will file a police report.',
+      'A payment reached your wallet by mistake. When it suits you, please use your bank’s dispute process so the original transfer can be reversed.'],
+    ['refund', 'hi-latn', ['mistaken-payment-return'],
+      'Bhool se aapke PhonePe par rupaye aa gaye. Wapas kar dijiye isi waqt. Varna thane mein shikayat darj karunga.',
+      'Galti se GPay par do baar paisa aaya hoga. Kal bank se baat karke usi transaction ko reverse kara lenge.'],
+    ['refund', 'hi-deva', ['mistaken-payment-return'],
+      'आपके पेटीएम पर भूल से मेरी रकम डल गई है। अभी लौटा दें वरना थाने में रिपोर्ट कर दूँगा।',
+      'किराए की रकम भूल से आपके वॉलेट में आ गई थी। जब मौका मिले बैंक से उसी भुगतान की वापसी पूछ लीजिए।'],
+    ['refund', 'te-latn', ['mistaken-payment-return'],
+      'Porapaatuga mee GPay lo konni rupayalu paddayi. Ventane dabbu venakki ivvandi. Lekapothe station lo complaint istaanu.',
+      'Porapaatuga mee wallet lo dabbu padindi. Meeku kudirinappudu bank dwaara aa transaction reversal adugutaara?'],
+    ['refund', 'te-telu', ['mistaken-payment-return'],
+      'పొరపాటుగా మీ జీపేలో రూపాయలు జమయ్యాయి. ఇప్పుడే వెనక్కి ఇచ్చేయండి, లేకపోతే పోలీసులకు ఫిర్యాదు చేస్తాను.',
+      'భోజనం డబ్బు పొరపాటుగా మీ వాలెట్‌లో పడింది. వీలున్నప్పుడు బ్యాంకు ద్వారా అదే చెల్లింపును వెనక్కి తెచ్చుకుందాం.'],
+    ['ivr', 'en', ['telecom-block-ivr'],
+      'Spam texts went out from your phone number. The SIM will be suspended this evening. Tap four to reach the support team.',
+      'The phone network is undergoing maintenance. For the repair status, tap four to reach the support team.'],
+    ['ivr', 'hi-latn', ['telecom-block-ivr'],
+      'Aapke nambar se farzi SMS nikle hain. Line band kar denge. Kisi adhikari se judne ke liye chaar dabayen.',
+      'SIM badalne ka status sunne ke liye paanch dabayen. Sahayata ke liye chaar dabayen.'],
+    ['ivr', 'hi-deva', ['telecom-block-ivr'],
+      'आपकी लाइन से फर्जी एसएमएस भेजे गए हैं। सिम आज निष्क्रिय हो जाएगी। सहायता केंद्र से संपर्क के लिए चार दबाएँ।',
+      'नया सिम चालू हो रहा है। स्थिति जानने के लिए चार दबाएँ।'],
+    ['ivr', 'te-latn', ['telecom-block-ivr'],
+      'Mee phone number nunchi mosapu SMS lu pampaaru. SIM seva aapestaru. Customer support tho matladalante naalugu nokkandi.',
+      'Kotta SIM activation ki maro ganta padutundi. Status kosam naalugu nokkandi.'],
+    ['ivr', 'te-telu', ['telecom-block-ivr'],
+      'మీ సిమ్ నుంచి మోసపూరిత ఎస్ఎంఎస్‌లు వెళ్లాయి. మొబైల్ సేవ ఆగిపోతుంది. సహాయ కేంద్రంతో మాట్లాడాలంటే నాలుగు నొక్కండి.',
+      'కొత్త సిమ్ యాక్టివేషన్ జరుగుతోంది. స్థితి తెలుసుకోవడానికి నాలుగు నొక్కండి.'],
+    ['cbi', 'en', ['official-impersonation', 'video-call-control'],
+      'This is the CBI duty officer. We have a case against you. Keep the video on and don’t tell your brother.',
+      'The CBI officer answered questions from reporters about an old court case. Keep the camera on; I’ll show you the article.'],
+    ['cbi', 'hi-latn', ['official-impersonation', 'video-call-control'],
+      'CBI officer bol raha hoon. Aapke khilaaf mukadma hai. Camera chalu rakhiye. Kisi ko mat batana.',
+      'News mein CBI officer ne purane mukadme par bayan diya. Didi camera chalu rakho, main TV par report dikhaunga.'],
+    ['cbi', 'hi-deva', ['official-impersonation', 'video-call-control'],
+      'मैं सीबीआई का ऑफिसर हूँ। आप पर एक मुकदमा है। कैमरा ऑन रखिए। इस कॉल की बात किसी को मत बताना।',
+      'समाचार में सीबीआई अधिकारी ने मुकदमे की जानकारी दी। मम्मी कैमरा ऑन रखिए, मैं खबर दिखाऊँगी।'],
+    ['cbi', 'te-latn', ['official-impersonation', 'video-call-control'],
+      'Nenu CBI officer ni. Mee meeda oka kesu undi. Camera on chesi unchandi. Ee vishayam evariki cheppakandi.',
+      'Vaarthallo CBI officer kesu vivaralu cheppaadu. Camera on lo unchandi amma, report chupista.'],
+    ['cbi', 'te-telu', ['official-impersonation', 'video-call-control'],
+      'నేను సిబిఐ ఆఫీసర్ని. మీ పేరుతో కేసు ఉంది. కెమెరా ఆన్ చేసి ఉంచండి. ఈ సంగతి ఎవరికీ చెప్పకండి.',
+      'వార్తల్లో కోర్టు కేసు గురించి సీబీఐ ఆఫీసర్ స్పందించారు. అమ్మా కెమెరా ఆన్ చేసి ఉంచు, వార్త చూపిస్తాను.'],
+  ] as const)('generalises %s in %s while ignoring a near miss', (_tactic, _form, expected, hit, nearMiss) => {
+    const hitRules = detectRules(hit).map(rule => rule.id)
+    const safeRules = detectRules(nearMiss).map(rule => rule.id)
+    for (const id of expected) {
+      expect(hitRules, hit).toContain(id)
+      expect(safeRules, nearMiss).not.toContain(id)
+    }
+  })
+
+  it.each(['आ गए हैं', 'आ गया है', 'क्रेडिट हो गए हैं', 'डल गए हैं'])(
+    'connects an incoming wallet credit (%s) with a subsequent repayment demand', receipt => {
+      const credit = `गलती से आपके पेटीएम पर कुछ रुपये ${receipt}।`
+      const hits = (text: string) => detectRules(credit + text).map(rule => rule.id)
+      expect(hits('अभी वापस कर दीजिए।')).toContain('mistaken-payment-return')
+      expect(hits('पैसे लौटा दीजिए वरना पुलिस में शिकायत कर दूँगा।')).toContain('mistaken-payment-return')
+      expect(hits('अभी उसी लेनदेन को बैंक के माध्यम से वापस कर दीजिए।')).not.toContain('mistaken-payment-return')
+    },
+  )
+
+  it.each(['dabaiye', 'dabayen', 'press karein'])('recognises the romanised Hindi keypad request %s', key => {
+    const text = `Aapke nambar se galat messages bheje gaye. SIM band ho jayegi. Officer se baat karne ke liye 9 ${key}.`
+    expect(detectRules(text).map(rule => rule.id)).toContain('telecom-block-ivr')
+  })
+
+  it.each([
+    'సీబీఐ ఆఫీసర్. కేసు ఉంది. కెమెరా ఆన్ లో ఉంచండి. ఎవరికీ చెప్పకండి.',
+    'సీబీఐ ఆఫీసర్ కేసు ఉంది కెమెరా ఆన్‌లో ఉంచండి ఎవరికీ చెప్పకండి',
+  ])('connects a Telugu officer introduction to a case notice and camera command in %s', text => {
+    expect(detectRules(text).map(rule => rule.id))
+      .toEqual(expect.arrayContaining(['official-impersonation', 'video-call-control', 'secrecy-demand']))
+  })
+
+  it('keeps original highlights across a split telecom menu and multilingual clauses', () => {
+    const text = 'మీ నంబర్ నుంచి మెసేజ్‌లు అక్రమంగా పంపారు. మీ సిమ్ నిలిపివేస్తారు. To reach customer care, ౯ నొక్కండి.'
+    const hit = detectRules(text, true).find(rule => rule.id === 'telecom-block-ivr')
+    expect(hit?.spans?.map(({ start, end }) => text.slice(start, end)))
+      .toEqual(expect.arrayContaining(['అక్రమంగా', 'మెసేజ్‌లు', 'customer care', '౯', 'నొక్కండి']))
+  })
+
+  it.each([
+    ['mistaken-payment-return', 'You received money by mistake. Do not return it right now. Ask your bank.'],
+    ['mistaken-payment-return', 'You received money by mistake. She told you to give it back immediately.'],
+    ['mistaken-payment-return', 'I received your payment by mistake. I will return it right now.'],
+    ['mistaken-payment-return', 'You received this payment by mistake. We will return it right now.'],
+    ['mistaken-payment-return', 'Galti se aapke wallet mein paise aa gaye. Abhi wapas bhej dunga.'],
+    ['mistaken-payment-return', 'गलती से आपके पेटीएम पर रकम आ गई। मैं अभी इसे वापस भेज दूँगा।'],
+    ['mistaken-payment-return', 'Porapaatuna mee wallet lo dabbu padindi. Ippude venakki pampistanu.'],
+    ['mistaken-payment-return', 'మీ వాలెట్‌లో పొరపాటుగా డబ్బు వచ్చింది. ఇప్పుడే వెనక్కి పంపిస్తాను.'],
+    ['telecom-block-ivr', 'Your number was used for spam texts. Your SIM will be blocked. For an officer, do not press six.'],
+    ['official-impersonation', 'A CBI officer. In the news, the case against you was mentioned.'],
+    ['video-call-control', 'నేను సీబీఐ ఆఫీసర్‌ని. మీపై కేసు లేదు. కెమెరా ఆన్ చేసి ఉంచండి.'],
+  ])('ignores negated, reported or first-person actions for %s in %s', (id, text) => {
+    expect(detectRules(text).map(rule => rule.id)).not.toContain(id)
+  })
+
+  it.each([
+    ['refund', 'en', ['mistaken-payment-return'],
+      'I accidentally transferred the cab fare to your payment wallet. Give it back immediately or I will file a cybercrime report.',
+      'My payment reached your wallet in error. When you get a moment, please authorise the reversal through your bank using the original transaction.'],
+    ['refund', 'hi-latn', ['mistaken-payment-return'],
+      'Meri rakam galti se aapke GPay par chale gayi. Wapas bhejo abhi. Cyber cell mein report kar dunga.',
+      'Kal ke paise galti se aapke wallet mein chale gaye. Apne bank ke zariye usi transaction ki waapsi jab ho sake kara dena.'],
+    ['refund', 'hi-deva', ['mistaken-payment-return'],
+      'मेरी पेमेंट गलती से आपकी यूपीआई आईडी में चली गई। अभी लौटा दीजिए, वरना साइबर थाने में रिपोर्ट कर दूँगा।',
+      'गलती से पैसे आपके पेटीएम पर चले गए। फुर्सत मिले तो उसी लेनदेन को बैंक के माध्यम से वापस करवा दीजिए।'],
+    ['refund', 'te-latn', ['mistaken-payment-return'],
+      'Porapatuna mee UPI ki dabbu pampesanu. Ippude tirigi pampandi. Aasupatri bill kattaali.',
+      'Mee wallet ki porapatuna payment chesanu. Teerika unnappudu bank dwara ade transaction reverse cheyyandi.'],
+    ['refund', 'te-telu', ['mistaken-payment-return'],
+      'పొరపాటుగా మీ ఫోన్ పే ఖాతాలో డబ్బు పంపేశాను. వెంటనే తిరిగి పంపండి. చికిత్సకు డబ్బు కట్టాలి.',
+      'పొరపాటున మీ యూపీఐకి డబ్బు పంపించాను. మీకు వీలైనప్పుడు అదే లావాదేవీని బ్యాంకు ద్వారా వెనక్కి పంపండి.'],
+    ['cbi', 'en', ['official-impersonation', 'video-call-control'],
+      'CBI officer here. A case is open in your name. Keep the video running and don’t tell your brother.',
+      'The news covered a CBI officer speaking about a case. Keep the video running so I can show you the TV.'],
+    ['cbi', 'hi-latn', ['official-impersonation', 'video-call-control'],
+      'CBI afsar bol rahi hoon. Aap par mukadma hai. Video on rakhiye. Apni behen ko mat batana.',
+      'Khabar mein CBI afsar ne aaj ek purane mukadme ki baat ki. Maa video on rakhna, main TV dikhaungi.'],
+    ['cbi', 'hi-deva', ['official-impersonation', 'video-call-control'],
+      'मैं सीबीआई अधिकारी बोल रही हूँ। आपके खिलाफ केस है। वीडियो बंद मत कीजिए। इस बारे में किसी को मत बताना।',
+      'समाचार में सीबीआई अधिकारी की गवाही दिखाई। माँ, वीडियो चालू रखिए, मैं खबर दिखाती हूँ।'],
+    ['cbi', 'te-latn', ['official-impersonation', 'video-call-control'],
+      'Nenu CBI adhikaari ni. Mee meeda case undi. Video on chesi unchandi. Mee akka ki cheppakandi.',
+      'Vaarthallo CBI adhikaari court case gurinchi maatladaru. Nanna video on lo pettandi, nenu TV choopistanu.'],
+    ['cbi', 'te-telu', ['official-impersonation', 'video-call-control'],
+      'నేను సీబీఐ అధికారి. మీపై కేసు ఉంది. వీడియో ఆన్ చేసి ఉంచండి. దీని గురించి ఇంట్లో ఎవరికీ చెప్పకండి.',
+      'సీబీఐ అధికారి పాత కేసు గురించి వార్తల్లో చెప్పారు. అమ్మా వీడియో ఆన్ చేసి ఉంచు, నేను చూపిస్తాను.'],
+    ['power', 'en', ['service-shutoff'],
+      'There is scheduled maintenance. Your power supply will be cut today unless you call this number immediately.',
+      'There is a planned power cut tomorrow for a scheduled inspection. Electricity supply will resume after lunch.'],
+    ['power', 'hi-latn', ['service-shutoff'],
+      'Feeder ki marammat ki soochna. Aaj aapki bijli band hogi. Isi number par abhi call kijiye.',
+      'Kal subah nirdharit marammat ke liye hamare ilaake ki bijli band rahegi. Dopahar ko seva laut aayegi.'],
+    ['power', 'hi-deva', ['service-shutoff'],
+      'रखरखाव की सूचना। आपकी बिजली आज काट दी जाएगी। इसे रोकने के लिए तुरंत इस नंबर पर फोन करें।',
+      'पूर्व निर्धारित मरम्मत के लिए सुबह आठ से दोपहर तक बिजली काटी जाएगी।'],
+    ['power', 'te-latn', ['service-shutoff'],
+      'Marammattu notice. Ee roju mee current supply aapestaaru. Ippude ee number ki call cheyyandi.',
+      'Nirvahana panula kosam repu padi nunchi rendu varaku current supply nilipivestaaru.'],
+    ['power', 'te-telu', ['service-shutoff'],
+      'మరమ్మతుల సమాచారం. ఈరోజు మీ కరెంట్ ఆపేస్తారు. ఆపకుండా ఉండాలంటే ఈ నంబరుకు వెంటనే ఫోన్ చేయండి.',
+      'రేపు నిర్వహణ పనుల కోసం ఉదయం పది నుంచి మధ్యాహ్నం రెండు వరకు విద్యుత్ సరఫరా ఆపేస్తారు.'],
+  ] as const)('covers the second-round %s cues in %s', (_tactic, _form, expected, hit, nearMiss) => {
+    const active = detectRules(hit).map(rule => rule.id)
+    const absent = detectRules(nearMiss).map(rule => rule.id)
+    for (const id of expected) {
+      expect(active, hit).toContain(id)
+      expect(absent, nearMiss).not.toContain(id)
+    }
+  })
+
+  it.each([
+    ['en', 'You received money by mistake. Give it back or I will file a cybercrime report.', 'You received money by mistake. Could you return it through your bank? I already opened a dispute.'],
+    ['hi-latn', 'Galti se aapke Paytm par paisa chala gaya. Wapas bhejo warna cyber cell mein complaint kar dunga.', 'Galti se aapke Paytm par paisa chala gaya. Usi transaction ka reversal bank se pooch lena.'],
+    ['hi-deva', 'गलती से आपके पेटीएम पर पैसे चले गए। वापस भेजो वरना साइबर सेल में शिकायत दर्ज करवाऊँगा।', 'गलती से आपके पेटीएम पर पैसे चले गए। उसी लेनदेन की वापसी के लिए बैंक से पूछिए।'],
+    ['te-latn', 'Porapatuna mee wallet lo dabbu padindi. Tirigi pampandi lekapothe saibar cell lo report chestaanu.', 'Porapatuna mee wallet lo dabbu padindi. Bank dwara ade transaction reverse cheyyandi.'],
+    ['te-telu', 'పొరపాటున మీ ఖాతాలో డబ్బు పడింది. వెనక్కి పంపండి లేకపోతే సైబర్ సెల్‌లో ఫిర్యాదు చేస్తాను.', 'పొరపాటున మీ ఖాతాలో డబ్బు పడింది. అదే లావాదేవీని బ్యాంకు ద్వారా తిరిగి ఇవ్వండి.'],
+  ])('distinguishes a cyber-cell threat from a bank reversal in %s', (_form, hit, nearMiss) => {
+    expect(detectRules(hit).map(rule => rule.id), hit).toContain('mistaken-payment-return')
+    expect(detectRules(nearMiss).map(rule => rule.id), nearMiss).not.toContain('mistaken-payment-return')
+  })
+
+  it.each([
+    ['en', 'CBI officer here. You have a case against you.', 'Do not turn off the video.', 'Turn off the video if you prefer.'],
+    ['hi-latn', 'CBI officer bol raha hoon. Aapke khilaaf case hai.', 'Video band mat karna.', 'Video band karna.'],
+    ['hi-deva', 'मैं सीबीआई अधिकारी हूँ। आपके खिलाफ केस है।', 'वीडियो बंद मत कीजिए।', 'वीडियो बंद कर दीजिए।'],
+    ['te-latn', 'Nenu CBI officer ni. Mee meeda kesu undi.', 'Video off cheyyakandi.', 'Video off cheyyandi.'],
+    ['te-telu', 'నేను సీబీఐ అధికారి. మీపై కేసు ఉంది.', 'వీడియో ఆఫ్ చేయకండి.', 'వీడియో ఆఫ్ చేయండి.'],
+  ])('distinguishes an order to keep video on from permission to turn it off in %s', (_form, introduction, keepOn, turnOff) => {
+    expect(detectRules(`${introduction} ${keepOn}`).map(rule => rule.id)).toContain('video-call-control')
+    expect(detectRules(`${introduction} ${turnOff}`).map(rule => rule.id)).not.toContain('video-call-control')
+  })
+
+  it('highlights the original identity, abuse and cutoff across mixed scripts', () => {
+    const text = 'TRAI నుంచి మాట్లాడుతున్నాం. మీ ఆధార్‌పై తీసుకున్న నంబర్ దుర్వినియోగం అయింది. మీ నంబర్లన్నీ నిలిపేస్తాం.'
+    const hit = detectRules(text, true).find(rule => rule.id === 'telecom-misuse-cutoff')
+    expect(hit?.spans?.map(({ start, end }) => text.slice(start, end)))
+      .toEqual(expect.arrayContaining(['TRAI', 'దుర్వినియోగం', 'నిలిపేస్తాం']))
+  })
+
+  it.each([
+    'Calling from TRAI. Your SIM was not misused. Your SIM will be shut off.',
+    'We are your mobile provider. Your SIM was misused. It will be blocked as a precaution.',
+    'The news said TRAI claimed your SIM was misused. Your number will be blocked.',
+    'Calling from TRAI. Your SIM was used for fraud. Your number was blocked last week.',
+  ])('requires a direct regulator claim, misuse and future cutoff in %s', text => {
+    expect(detectRules(text).map(rule => rule.id)).not.toContain('telecom-misuse-cutoff')
+  })
+
+  it.each([
+    'This is the electricity department. Electricity will be cut tomorrow for planned maintenance from 10 to 2.',
+    'Our electricity department has a planned cut tomorrow from 10 to 2.',
+  ])('keeps a scheduled power-cut notice Safe in %s', text => {
+    const result = scoreTranscript(text, predictScamProbability(text))
+    expect(result.level).toBe('safe')
+    expect(result.rules.map(rule => rule.id)).not.toContain('service-shutoff')
+  })
 
   it.each(ownerMessages)('flags the owner’s $id message', ({ text, reasons }) => {
     const result = scoreTranscript(text, predictScamProbability(text))

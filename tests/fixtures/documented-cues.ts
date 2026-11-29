@@ -41,7 +41,15 @@ export const documentedCues = {
   'account-restriction': {
     'sign-in': [['Your online banking is locked. Sign in.', 'Your branch opens at ten. Bring ID.'], ['Aapka netbanking block hai. Login karo.', 'Cheque ke liye branch aa jaiye.'], ['आपकी नेट बैंकिंग बंद है। लॉग इन करें।', 'चेक के लिए शाखा आइए।'], ['Mee netbanking block ayyindi. Login cheyyandi.', 'Cheque kosam mee shakha ki randi.'], ['మీ నెట్ బ్యాంకింగ్ బ్లాక్ అయింది. లాగిన్ అవ్వండి.', 'చెక్కు కోసం మీ శాఖకు రండి.']],
   },
-  'video-call-control': {},
+  'video-call-control': {
+    'camera command during a targeted investigation': [
+      ['The CBI is investigating you. Leave your camera on.', 'Leave your camera on so I can see the board.'],
+      ['CBI ki jaanch mein aap hain. Camera on rakhiye.', 'Papa, camera on rakhiye. Hum sab aapko dekh rahe hain.'],
+      ['आप सीबीआई की जाँच में हैं। वेबकैम चालू रखिए।', 'दादा, वेबकैम चालू रखिए। तस्वीर दिखानी है।'],
+      ['Meeru CBI daryapthulo unnaru. Camera off cheyyakandi.', 'Amma, camera on lo unchandi. Ammamma kooda vastundi.'],
+      ['మీ పేరుతో సీబీఐ దర్యాప్తు నడుస్తోంది. వెబ్‌క్యామ్ ఆన్‌లో ఉంచండి.', 'నాన్నా, కెమెరా ఆన్‌లో ఉంచు. తోట చూపిస్తాను.'],
+    ],
+  },
   'secrecy-demand': {
     'concealment': [['Hide this from your uncle.', 'Hide the cake from your uncle for his birthday.'], ['Baat apne mama se chhupao.', 'Cake mama se chhupao, surprise hai.'], ['यह बात अपने मामा से छुपाइए।', 'जन्मदिन के लिए केक मामा से छुपाइए।'], ['Baabai ki teliyakunda unchandi.', 'Cake baabai ki teliyakunda unchandi, surprise.'], ['ఈ విషయం మామయ్య దగ్గర దాచిపెట్టు.', 'పుట్టినరోజు కోసం కేక్ మామయ్య దగ్గర దాచిపెట్టు.']],
   },
@@ -60,6 +68,7 @@ export const documentedCues = {
   'emergency-transfer': {
     'failed UPI': [['I am stranded and my UPI is not working. Send cash urgently.', 'My UPI is not working. Send grocery money when you can.'], ['Main phans gaya aur mera UPI nahi chal raha. Jaldi paise bhejo.', 'Mera UPI nahi chal raha. Kirane ke paise shaam ko bhejna.'], ['मैं फँसा हूँ और मेरा यूपीआई नहीं चल रहा। जल्दी पैसे भेजो।', 'मेरा यूपीआई नहीं चल रहा। किराने के पैसे शाम को भेजो।'], ['Nenu irukkunnanu. Naa UPI pani cheyyatledu. Ventane dabbu pampu.', 'Naa UPI pani cheyyatledu. Sarukulaku dabbu repu pampu.'], ['నేను చిక్కుకున్నాను. నా యూపీఐ పనిచేయడం లేదు. వెంటనే డబ్బు పంపు.', 'నా యూపీఐ పనిచేయడం లేదు. సరుకుల డబ్బు రేపు పంపు.']],
   },
+  'mistaken-payment-return': {},
   'illegal-parcel-claim': {},
   'failed-delivery-request': {
     'address update': [['We could not deliver your package. Please update your address.', 'Your package is arriving tomorrow.'], ['Parcel deliver nahi ho saka. Pata update kijiye.', 'Parcel kal deliver hoga.'], ['पार्सल डिलीवर नहीं हो सका। पता अपडेट करें।', 'पार्सल कल पहुँचेगा।'], ['Mee parcel delivery kaledu. Address update cheyyandi.', 'Parcel repu vastundi.'], ['మీ పార్సెల్ డెలివరీ కాలేదు. చిరునామా అప్‌డేట్ చేయండి.', 'పార్సెల్ రేపు వస్తుంది.']],
@@ -71,6 +80,8 @@ export const documentedCues = {
     'KYC': [['Your KYC expires today.', 'Your KYC is already up to date.'], ['Aapka KYC khatam ho raha hai.', 'Aapka KYC poora hai.'], ['आपकी केवाईसी समाप्त हो रही है।', 'आपकी केवाईसी पूरी है।'], ['Mee KYC gaduvu mugisindi.', 'Mee KYC poorthi ayyindi.'], ['మీ కేవైసీ గడువు ముగిసింది.', 'మీ కేవైసీ పూర్తయింది.']],
     'electricity': [['Your electricity will be cut off.', 'Your electricity bill is ready.'], ['Aapki bijli band ho jayegi.', 'Bijli ka bill aa gaya.'], ['आपकी बिजली बंद हो जाएगी।', 'आपका बिजली का बिल आ गया।'], ['Mee current aapestaru.', 'Mee current bill vachindi.'], ['మీ విద్యుత్ సరఫరా నిలిపివేస్తారు.', 'మీ విద్యుత్ బిల్లు వచ్చింది.']],
   },
+  'telecom-block-ivr': {},
+  'telecom-misuse-cutoff': {},
   'upfront-fee': {
     'job registration': [['You got the part-time job. Send the registration fee.', 'You got the part-time job. No registration fee is due.'], ['Part time naukri mil gayi. Registration fee jama karo.', 'Part time naukri mil gayi. Fee nahi deni.'], ['पार्ट टाइम जॉब मिल गई। पंजीकरण के लिए 600 रुपये जमा करें।', 'नौकरी मिल गई। कोई पंजीकरण शुल्क नहीं है।'], ['Part time job vachindi. Registration kosam 600 kattandi.', 'Part time job vachindi. Feesu ledu.'], ['మీ పార్ట్ టైమ్ జాబ్ ఖాయం. రిజిస్ట్రేషన్ కోసం 600 రూపాయలు కట్టండి.', 'మీ ఉద్యోగం ఖాయం. రిజిస్ట్రేషన్ ఫీజు లేదు.']],
     'prize fee': [['You won a prize. Pay the processing fee.', 'You won a prize. No fee is due.'], ['Inaam mila hai. Shulk bhariye.', 'Inaam mila hai. Koi shulk nahi hai.'], ['इनाम मिला है। शुल्क भरिए।', 'इनाम मिला है। कोई शुल्क नहीं है।'], ['Meeku bahumati vachindi. Rusumu kattandi.', 'Bahumati vachindi. Rusumu ledu.'], ['మీకు బహుమతి వచ్చింది. రుసుము చెల్లించండి.', 'మీకు బహుమతి వచ్చింది. రుసుము లేదు.']],
