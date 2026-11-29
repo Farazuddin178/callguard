@@ -432,6 +432,15 @@
     }
   },
   "ruleExplanations": {
+    "callback-request": "The message asks you to call a number or desk it gives you. Look up the organisation’s number yourself.",
+    "message-restriction": "The sender threatens a restriction or penalty and tells you where to respond. Check through the organisation’s usual app or number.",
+    "message-detail-request": "The sender asks for bank details or sign-in information through a form, link or call. Check with the organisation through a channel you already trust.",
+    "support-callback": "The sender claims your device is infected and gives you a support contact. Get help from someone you already trust.",
+    "payment-to-receive": "The sender asks you to approve a request, enter a PIN or pay to receive money. Cancel the request and check your balance in your own app.",
+    "gift-code-request": "The sender asks for gift-card codes. Keep the codes to yourself and check with the person using a number you already know.",
+    "changed-payment-account": "The sender redirects a payment to new account details. Confirm the change with the recipient using a number you already know.",
+    "deceptive-earnings": "The offer promises easy money for small tasks or unusually high investment returns. Check the employer or investment provider independently before paying.",
+    "suspicious-loan-offer": "The offer promises easy loan approval or quick credit repair and directs you to its link or number. Ask your bank about the offer.",
     "sensitive-information-request": "They asked for a code, PIN, card detail or password. Do not share it. Call your bank using a number you already trust.",
     "official-impersonation": "They introduced themselves as an officer or claimed to speak for an authority. Hang up and check using the office’s publicly listed number.",
     "digital-arrest": "They said you are under digital arrest. Police do not arrest people over a call. Hang up and tell someone you trust.",
@@ -441,8 +450,8 @@
     "mistaken-payment-return": "They said they sent you money by mistake and rushed or threatened you to get it back. End the call and ask your bank to check the original payment.",
     "telecom-block-ivr": "They threatened a phone cutoff and asked you to use the keypad to reach an officer or customer care. Hang up and check in your provider’s usual app or on its official number.",
     "telecom-misuse-cutoff": "They claimed to be from the telecom regulator and said your phone number was misused and would be blocked. Hang up and verify with your mobile provider directly.",
-    "time-pressure": "They rushed you to act. Pause before doing anything. End the call and verify the request yourself.",
-    "remote-access-install": "They asked you to open a remote-control app or read a screen ID. Do neither. Hang up and close the app if it is open.",
+    "time-pressure": "The sender or caller pressures you to act quickly. Pause and check the request independently.",
+    "remote-access-install": "The sender asks you to install an app they provided or to share access to your screen. Stop and check with someone you trust.",
     "link-request": "They pointed you to a link or asked you to open something they sent. Leave it unopened and use the official app or website you normally use.",
     "protected-account-transfer": "They asked you to move money to a so-called safe account. Keep your money where it is and call your bank directly.",
     "illegal-parcel-claim": "They said an illegal parcel or items in a shipment were linked to your name or ID. Hang up and check with the courier directly. Keep your details and money private.",
@@ -450,7 +459,7 @@
     "service-shutoff": "They claimed your KYC would expire or that your phone, power or another service would be cut off. Check in your provider’s usual app or call its official number.",
     "failed-delivery-request": "They said a delivery failed and asked you to update details, open a link or pay a fee. Check with the courier using its official app or number.",
     "prize-claim-request": "They offered a prize and asked for personal details or told you to open a link. Keep your details private and leave the link unopened.",
-    "emergency-transfer": "They claimed an emergency and asked you to send money, possibly to someone else’s payment account. Before paying, call your friend or relative on their usual number.",
-    "upfront-fee": "They asked you to pay first for a prize, refund, job, shipment release or access to your earnings. Keep your money and check directly with the organisation."
+    "emergency-transfer": "An urgent request asks you to send money, sometimes from a new number or to another account. Call the person or organisation on their usual number before paying.",
+    "upfront-fee": "You are asked to pay first for a delivery, prize, job, loan, refund or payout. Check the charge independently before paying."
   }
 }

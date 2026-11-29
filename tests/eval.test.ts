@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { predictScamProbability } from '../src/detect/model'
-import { categories, detectRules, patternLanguages, type PatternLanguage, type RuleCategory, type RuleId } from '../src/detect/rules'
+import { categories, detectRules, patternLanguages, type PatternLanguage, type RuleId } from '../src/detect/rules'
 import { SCAM_LIKELY_THRESHOLD, scoreTranscript } from '../src/detect/score'
 
 type Call = {
@@ -9,11 +9,16 @@ type Call = {
   lang: 'en' | 'hi' | 'te'
   text: string
   label: 'scam' | 'safe'
-  categories: RuleCategory[]
+  categories: string[]
   source: string
 }
 
-function isCall(value: unknown): value is Call {
+const messageCategories = [
+  'banking', 'courier', 'utilities', 'government', 'jobs-investment', 'prizes',
+  'upi', 'impersonation', 'loans', 'obfuscated-support',
+] as const
+
+function isCall(value: unknown, allowedCategories: readonly string[]): value is Call {
   if (typeof value !== 'object' || value === null) return false
   const row = value as Record<string, unknown>
   return Object.keys(row).length === 6
@@ -23,17 +28,19 @@ function isCall(value: unknown): value is Call {
     && (row.label === 'scam' || row.label === 'safe')
     && Array.isArray(row.categories) && row.categories.length > 0
     && row.categories.every((category: unknown) =>
-      categories.some((known) => known === category))
+      allowedCategories.some((known) => known === category))
     && row.source === (row.label === 'scam' ? 'synthetic-from-public-reports' : 'synthetic-safe')
 }
 
-function loadCalls(file: 'test' | 'train' | 'paraphrase' | 'stage10-probe' | 'stage10-followup' | 'stage10-second'): Call[] {
+function loadCalls(file: 'test' | 'train' | 'paraphrase' | 'stage10-probe' | 'stage10-followup' | 'stage10-second' | 'message-probe'): Call[] {
   const lines = readFileSync(new URL('../data/' + file + '.jsonl', import.meta.url), 'utf8')
     .trimEnd().split(/\r?\n/u)
 
   return lines.map((line, index) => {
     const row: unknown = JSON.parse(line)
-    if (!isCall(row)) throw new Error('Invalid ' + file + '.jsonl row at line ' + (index + 1))
+    if (!isCall(row, file === 'message-probe' ? messageCategories : categories)) {
+      throw new Error('Invalid ' + file + '.jsonl row at line ' + (index + 1))
+    }
     return row
   })
 }
@@ -58,6 +65,7 @@ const paraphrases = loadCalls('paraphrase')
 const stage10Probe = loadCalls('stage10-probe')
 const stage10Followup = loadCalls('stage10-followup')
 const stage10Second = loadCalls('stage10-second')
+const messageProbe = loadCalls('message-probe')
 const paraphraseCategories = ['threats', 'advance-fee', 'money-transfer'] as const
 const finalCueFamilies = {
   'third-party-payment': ['emergency-transfer'],
@@ -119,7 +127,7 @@ function comparison(groups: readonly Group[]): string[] {
   ]
 }
 
-function report(title: string, calls: readonly Call[]) {
+function report(title: string, calls: readonly Call[], reportCategories: readonly string[] = categories) {
   const results = calls.map((call): EvaluatedCall => ({
     ...call,
     rulesOnly: scoreTranscript(call.text),
@@ -140,7 +148,7 @@ function report(title: string, calls: readonly Call[]) {
     ]),
     '',
     'Rules plus model by category', '',
-    ...table('Category', categories.map((category): Group =>
+    ...table('Category', reportCategories.map((category): Group =>
       [category, results.filter((call) => call.categories.includes(category))]).filter(([, rows]) => rows.length)),
     '',
     'Safe calls in Careful (rules plus model): ' + careful.length,
@@ -162,7 +170,7 @@ describe('scam detection evaluation', () => {
   it('keeps 180 evaluation calls distinct from the training calls', () => {
     expect(evaluation).toHaveLength(180)
     expect(training.length).toBeGreaterThanOrEqual(150)
-    const heldOutSets = [...evaluation, ...paraphrases, ...stage10Probe, ...stage10Followup, ...stage10Second]
+    const heldOutSets = [...evaluation, ...paraphrases, ...stage10Probe, ...stage10Followup, ...stage10Second, ...messageProbe]
     const all = [...heldOutSets, ...training]
     expect(new Set(all.map(({ id }) => id)).size).toBe(all.length)
     const normalized = ({ text }: Call) => text.normalize('NFKC').trim().toLowerCase()
@@ -177,6 +185,17 @@ describe('scam detection evaluation', () => {
         expect(training.some(inGroup)).toBe(true)
       }
     }
+  })
+
+  it('keeps the independent message probe balanced across its ten categories', () => {
+    expect(messageProbe).toHaveLength(90)
+    expect(messageProbe.every(row => row.categories.length === 1)).toBe(true)
+    for (const category of messageCategories) {
+      const rows = messageProbe.filter(row => row.categories.includes(category))
+      expect(rows.filter(row => row.label === 'scam'), category).toHaveLength(5)
+      expect(rows.filter(row => row.label === 'safe'), category).toHaveLength(4)
+    }
+    expect(new Set(messageProbe.map(script))).toEqual(new Set(patternLanguages))
   })
 
   it('keeps at least eight independent scam and genuine paraphrases per rule family', () => {
@@ -215,6 +234,8 @@ describe('scam detection evaluation', () => {
       report('Stage 10 follow-up', stage10Followup),
       report('Stage 10 second-probe characterization', stage10Second),
     ]
+    const messages = report('Stage 12 message probe', messageProbe, messageCategories)
+    reports.push(messages)
     if (process.env.CALLGUARD_EVAL_REPORT) {
       writeFileSync(process.env.CALLGUARD_EVAL_REPORT, reports.map(({ output }) => output).join('\n'))
     }
@@ -223,6 +244,7 @@ describe('scam detection evaluation', () => {
       expect(falsePositiveRate, title).toBeLessThanOrEqual(0.10)
       expect(red.every(({ combined }) => combined.rules.length > 0)).toBe(true)
     }
+    expect(messages.safeRed, messages.title).toBe(0)
   }, 30_000)
 
   it.each([

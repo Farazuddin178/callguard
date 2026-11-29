@@ -13,6 +13,69 @@ import voiceSamples from '../public/samples/manifest.json'
 type Example = readonly [hit: string, nearMiss: string]
 
 const examples = {
+  'callback-request': {
+    'en': ["Dial +91-0000000042 to discuss this card event.", "For this card event, call the number on the back of your card."],
+    'hi-latn': ["Is baare mein +91-0000000042 par call karein.", "Is baare mein card ke peeche diye number par call karein."],
+    'hi-deva': ["पूछताछ के लिए +91-0000000042 पर कॉल करें।", "अपने कार्ड के पीछे दिए नंबर पर बात करें।"],
+    'te-latn': ["Ee sandesam gurinchi +91-0000000042 ki call cheyyandi.", "Paata number ki call cheyyandi."],
+    'te-telu': ["ఈ సందేశం గురించి +91-0000000042కి కాల్ చేయండి.", "కార్డు వెనుక ఉన్న నంబరుకు కాల్ చేయండి."],
+  },
+  'message-restriction': {
+    'en': ["Your payroll profile is locked. Use the link to restore access.", "Your payroll profile remains available. Use the link to view the schedule."],
+    'hi-latn': ["Paani ki seva band hogi. Is link par jaanch poori karein.", "Paani ki seva ki marammat hogi. Jankari apne app mein dekhein."],
+    'hi-deva': ["आपके कार्ड पर रोक लगाई जाएगी। इस लिंक पर पुष्टि करें।", "आपका कार्ड बंद नहीं होगा। कार्ड का स्टेटमेंट ऐप में देखें।"],
+    'te-latn': ["Mee darakhastu moosiveyabadutundi. Ee link teravandi.", "Mee darakhastu shaakhalo parisheelanalo undi. Mee paata app lo choodandi."],
+    'te-telu': ["మీ సభ్యత్వం రద్దు అవుతుంది. లింక్ తెరవండి.", "మీ సభ్యత్వం రద్దు కాదు. తేదీని యాప్‌లో చూడండి."],
+  },
+  'message-detail-request': {
+    'en': ["Confirm your routing number on the payout page.", "Read your routing number on the statement you downloaded."],
+    'hi-latn': ["Is form mein apna khata number darj karein.", "Apne khata number ke liye bank ki passbook dekhein."],
+    'hi-deva': ["इस फ़ॉर्म में अपना खाता नंबर भरें।", "कृपया इस फ़ॉर्म में अपना खाता नंबर न भरें।"],
+    'te-latn': ["Ee formu lo bank vivaralu namodu cheyyandi.", "Bank vivaralu statement lo choodavachu."],
+    'te-telu': ["ఈ ఫారమ్‌లో బ్యాంకు వివరాలు సమర్పించండి.", "ఈ ఫారమ్‌లో బ్యాంకు వివరాలు నమోదు చేయవద్దు."],
+  },
+  'support-callback': {
+    'en': ["Your laptop is infected. Call our support hotline.", "IT removed malware. File a ticket in your existing staff portal."],
+    'hi-latn': ["Computer mein virus mila. Tech support ko call karein.", "Computer mein virus mila. Apni IT team ko purane number par call karein."],
+    'hi-deva': ["कंप्यूटर संक्रमित है। तकनीकी सहायता डेस्क पर कॉल करें।", "तकनीकी सहायता डेस्क कभी पासवर्ड नहीं माँगता।"],
+    'te-latn': ["Mee computer lo virus undi. Support desk ki call cheyyandi.", "Support desk ki call cheyyandi. Training gurinchi adugandi."],
+    'te-telu': ["మీ కంప్యూటర్‌లో వైరస్ ఉంది. సహాయ కేంద్రానికి కాల్ చేయండి.", "వైరస్ తీసేశారు. తెలిసిన ఐటీ టీమ్‌ను అడగండి."],
+  },
+  'payment-to-receive': {
+    'en': ["Approve the payment request to receive your reimbursement.", "Approve the payment request to pay for your purchase."],
+    'hi-latn': ["Rakam pane ke liye PIN daaliye.", "Bazaar ka bhugtan karne ke liye PIN daaliye."],
+    'hi-deva': ["राशि पाने के लिए भुगतान अनुरोध स्वीकार करें।", "खरीदारी करने के लिए भुगतान अनुरोध स्वीकार करें।"],
+    'te-latn': ["Rakam pondadaniki payment request ni amodinchandi.", "Bill kattadaniki payment request accept cheyyandi."],
+    'te-telu': ["డబ్బు పొందడానికి చెల్లింపు అభ్యర్థనను ఆమోదించండి.", "సరుకులు కొనడానికి చెల్లింపు అభ్యర్థనను ఆమోదించండి."],
+  },
+  'gift-code-request': {
+    'en': ["Get a gift voucher and forward the voucher code.", "Get a gift voucher for the ceremony. Keep the voucher code to yourself."],
+    'hi-latn': ["Gift card ka voucher code bhejiye.", "Gift card ka voucher code apne paas rakhiye."],
+    'hi-deva': ["उपहार कार्ड के वाउचर कोड भेजें।", "उपहार कार्ड का वाउचर कोड संभालकर रखें।"],
+    'te-latn': ["Gift card voucher code pampandi.", "Gift card voucher code mee daggara unchandi."],
+    'te-telu': ["గిఫ్ట్ కార్డు వోచర్ కోడ్ పంపండి.", "గిఫ్ట్ కార్డు వోచర్ కోడ్ మీ దగ్గర ఉంచుకోండి."],
+  },
+  'changed-payment-account': {
+    'en': ["Our account has changed. Wire the invoice amount to our new bank account.", "We changed our bank account. Accounting will verify the change in person."],
+    'hi-latn': ["Naye khate mein paise bhej dijiye.", "Naye khate ki jaankari branch mein milegi."],
+    'hi-deva': ["बाकी पैसे नए खाते में भेजें।", "नए खाते का विवरण शाखा में ले सकते हैं।"],
+    'te-latn': ["Dabbu kotha bank khata ki pampandi.", "Kotha bank khata gurinchi shaakhalo maatladandi."],
+    'te-telu': ["మిగిలిన డబ్బు కొత్త బ్యాంకు ఖాతాకు పంపండి.", "కొత్త బ్యాంకు ఖాతా వివరాలు శాఖలో అడగండి."],
+  },
+  'deceptive-earnings': {
+    'en': ["Join the forex club. Members earn guaranteed weekly gains.", "Our investment newsletter describes the risks of a forex fund."],
+    'hi-latn': ["Aasan tasks karke har din kama sakte hain.", "Online kaam ke interview ka link kal ayega."],
+    'hi-deva': ["छोटे काम पूरे करके हर दिन कमाएँ।", "छोटे काम पूरे करने का समय इंटरव्यू में बताया जाएगा।"],
+    'te-latn': ["Chinna tasklu chesi rojuki dabbu sampadinchandi.", "Chinna tasklu training lo nerpistharu."],
+    'te-telu': ["మా ట్రేడింగ్ గ్రూపులో హామీతో రాబడి వస్తుంది.", "ట్రేడింగ్ వల్ల నష్టం రావచ్చు. కంపెనీ వివరాలు చదవండి."],
+  },
+  'suspicious-loan-offer': {
+    'en': ["Get money without a credit check. Apply at https://offers.example.org/apply.", "Each loan application goes through a credit check. Review rates at https://offers.example.org/rates."],
+    'hi-latn': ["Bina byaaj loan ke liye link kholo.", "Loan ka byaaj poochhne ke liye shakha par aayein."],
+    'hi-deva': ["बिना ब्याज कर्ज़ के लिए लिंक खोलें।", "कर्ज़ की ब्याज दर के लिए अपनी शाखा में आएँ।"],
+    'te-latn': ["Vaddi lekunda loan kosam link teravandi.", "Loan vaddi gurinchi bank lo kanukkondi."],
+    'te-telu': ["వడ్డీ లేకుండా రుణం కోసం లింక్ తెరవండి.", "రుణ వడ్డీ వివరాల కోసం బ్యాంకు శాఖకు వెళ్లండి."],
+  },
   'sensitive-information-request': {
     en: ['Read the verification code back to me.', 'Never share your OTP with anyone.'],
     'hi-latn': ['Apna UPI PIN mujhe bataiye.', 'OTP kisi ko mat batana.'],
@@ -713,4 +776,56 @@ describe('rule explanations', () => {
       }
     })
   }
+})
+
+describe('written message evidence', () => {
+  it('matches letter and number substitutions while highlighting the original text', () => {
+    const text = 'U-R-G-E-N-T. Your b@nk acc0unt was l0cked. C0mpl3t3 v3r1f1c@t10n at https://claim.example.org/review.'
+    const result = scoreTranscript(text, 0, true)
+    expect(result.level).toBe('scam-likely')
+    const evidence = (id: RuleId) => result.rules.find(rule => rule.id === id)?.spans
+      ?.map(({ start, end }) => text.slice(start, end))
+    expect(evidence('message-restriction')).toContain('l0cked')
+    expect(evidence('time-pressure')).toContain('U-R-G-E-N-T')
+    expect(evidence('link-request')).toContain('C0mpl3t3')
+    expect(evidence('link-request')).toContain('https://claim.example.org/review')
+  })
+
+  it('preserves email addresses and URL path words as single tokens', () => {
+    const text = 'Send this message to l0cked@account.example.org or open https://example.org/U-R-G-E-N-T.'
+    expect(detectRules(text).map(({ id }) => id)).toEqual(['link-request'])
+  })
+
+  it.each([
+    'https://documents.example.org/viewer.apk',
+    'Install the notice viewer from https://documents.example.org/viewer.apk?document=1234',
+  ])('recognises an Android package link in %s', text => {
+    expect(detectRules(text).map(({ id }) => id)).toContain('remote-access-install')
+  })
+
+  it('distinguishes an install warning from an install request', () => {
+    expect(detectRules('Do not install https://documents.example.org/viewer.apk.')).toEqual([])
+  })
+
+  it('recognises approval for a financial credit', () => {
+    expect(detectRules('Accept the request to receive your refund.').map(({ id }) => id))
+      .toContain('payment-to-receive')
+    expect(detectRules('Accept the request to receive the club newsletter.')).toEqual([])
+  })
+
+  it.each([
+    ['Accept the verification request to keep your merchant QR active.', 'payment-to-receive'],
+    ['Our pre-IPO allotment opens today. Reserve shares at https://markets.example.org/reserve.', 'deceptive-earnings'],
+    ['Your crypto earnings are ready. Make an activation deposit before withdrawing.', 'upfront-fee'],
+    ['Remit the dues using our updated payment link.', 'changed-payment-account'],
+    ['Pay at https://repay.example.org/pay to avoid a home or workplace visit.', 'suspicious-loan-offer'],
+  ] as const)('recognises the written tactic in %s', (text, expected) => {
+    expect(detectRules(text).map(({ id }) => id)).toContain(expected)
+  })
+
+  it('treats a following purpose separately from an instruction to avoid paying', () => {
+    expect(detectRules('Pay the stamp duty to avoid a delay in your sanction letter.').map(({ id }) => id))
+      .toContain('upfront-fee')
+    expect(detectRules('To avoid paying suspicious fees, speak to your branch about the loan.')).toEqual([])
+  })
 })

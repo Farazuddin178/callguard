@@ -23,11 +23,19 @@ export type RiskResult = {
 
 export function scoreTranscript(transcript: string, modelProbability = 0, includeSpans = false): RiskResult {
   const rules = detectRules(transcript, includeSpans)
-  const rulePoints = rules.reduce((total, rule) => total + rule.weight, 0)
+  const link = rules.find(rule => rule.id === 'link-request')
+  const callback = rules.find(rule => rule.id === 'callback-request')
+  // The sender can offer two ways to reach the same destination.
+  const repeatedRoute = link && callback ? Math.min(link.weight, callback.weight) : 0
+  const rulePoints = rules.reduce((total, rule) => total + rule.weight, 0) - repeatedRoute
+  const hasDeadlineAndRoute = (link || callback) && rules.some(rule => rule.id === 'time-pressure')
   const probability = Number.isFinite(modelProbability)
     ? Math.min(1, Math.max(0, modelProbability))
     : 0
-  const score = Math.min(100, rulePoints + Math.round(probability * MAX_MODEL_POINTS))
+  const score = Math.min(100, Math.max(
+    hasDeadlineAndRoute ? SCAM_LIKELY_THRESHOLD : 0,
+    rulePoints + Math.round(probability * MAX_MODEL_POINTS),
+  ))
   const level = score >= SCAM_LIKELY_THRESHOLD ? 'scam-likely'
     : score >= CAREFUL_THRESHOLD ? 'careful'
       : 'safe'

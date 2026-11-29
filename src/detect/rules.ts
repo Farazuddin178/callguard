@@ -51,6 +51,7 @@ const inflected = new Map<string, Pattern[]>()
 const phonetic = new Map<string, Pattern[]>()
 const fuzzy = new Map<string, Pattern[]>()
 const fuzzyStems = new Map<string, Pattern[]>()
+const vocabularyWords = new Set<string>()
 let maxFuzzyWordLength = 0
 
 function sharedSoundPairs(aksharas: readonly string[]) {
@@ -70,6 +71,7 @@ function indexPattern<K>(index: Map<K, Pattern[]>, key: K, pattern: Pattern) {
 for (const cue of Object.keys(vocabulary) as Cue[]) {
   for (const entry of vocabulary[cue]) {
     const pattern = words(normalize(entry)).map(normalizeIndicToken)
+    for (const word of pattern) vocabularyWords.add(word.replace(/\*$/u, ''))
     const first = pattern[0]
     if (!first) continue
     const matchingStems = first.endsWith('*')
@@ -108,16 +110,36 @@ for (const cue of Object.keys(vocabulary) as Cue[]) {
 }
 
 const urlPattern = /(?:https?:\/\/|www\.)[^\s<>"'“”‘’।॥]*[^\s<>"'“”‘’।॥.,!?;:)\]]|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|in|gov|edu)\b(?:\/[^\s<>"'“”‘’।॥]*[^\s<>"'“”‘’।॥.,!?;:)\]])?/giu
+const emailPattern = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/iu
+const phonePattern = /(?:\+91[ -]?)?(?:[0-9]{5}[ -][0-9]{5}|[0-9]{10}|[0-9]{3}[- ][0-9]{3}[- ][0-9]{4})(?![0-9])/u
+const spelledWord = /[a-z](?:[-‐‑][a-z]){2,}(?![a-z0-9])/iu
+const substitutedWord = /[a-z0-9@]+/iu
 const wordPattern = /[\p{L}\p{M}\p{N}\p{Pc}]+/u
-const scanPattern = new RegExp(`${urlPattern.source}|${wordPattern.source}`, 'giu')
 const wholeUrl = new RegExp(`^(?:${urlPattern.source})$`, 'iu')
+const wholePhone = new RegExp(`^(?:${phonePattern.source})$`, 'u')
+const scanPattern = new RegExp(
+  `${emailPattern.source}|${urlPattern.source}|${phonePattern.source}|${spelledWord.source}|(?:${substitutedWord.source})(?!${wordPattern.source})|${wordPattern.source}`,
+  'giu',
+)
+const substitutions: Readonly<Record<string, string>> = { '@': 'a', '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '8': 'b' }
+
+function comparisonWord(word: string): string {
+  if (/^[a-z](?:[-‐‑][a-z])+$/iu.test(word)) return word.replace(/[-‐‑]/gu, '')
+  if (!/^[a-z0134578@]+$/iu.test(word) || word.length < 4
+    || !/[a-z].*[a-z]/iu.test(word) || !/[0134578@]/u.test(word)) return normalizeIndicToken(word)
+  const decode = (one: string) => word.replace(/[0134578@]/gu, char => char === '1' ? one : substitutions[char]!)
+  const decoded = decode('i')
+  if (vocabularyWords.has(decoded)) return decoded
+  const withL = decode('l')
+  return vocabularyWords.has(withL) ? withL : word
+}
 
 function scan(text: string, offset: number): Clause {
   // An asterisk in a transcript is punctuation. Stems apply only in the vocabulary.
   const matches: RegExpExecArray[] = []
   for (let match = scanPattern.exec(text); match; match = scanPattern.exec(text)) matches.push(match)
   // Comparison keys can change length. Evidence offsets use the original tokens.
-  const tokens = matches.map(([word]) => normalizeIndicToken(word))
+  const tokens = matches.map(([word]) => comparisonWord(word))
   const sounds = tokens.map(indicSoundWord)
   const offsets = matches.map(match => ({ start: offset + match.index, end: offset + match.index + match[0].length }))
   const cues = new Map<Cue, Span[]>()
@@ -130,8 +152,10 @@ function scan(text: string, offset: number): Clause {
   for (const [start, token] of tokens.entries()) {
     if (wholeUrl.test(token)) {
       record('url', start, start + 1)
+      if (/\.apk(?:[?#]|$)/iu.test(token)) record('apkUrl', start, start + 1)
       continue
     }
+    if (wholePhone.test(token)) record('phoneNumber', start, start + 1)
     if (/^\p{Nd}+$/u.test(token)) record('amount', start, start + 1)
     let sound = sounds[start]
     const direct = new Set([...(literal.get(token) ?? []), ...(inflected.get(token.charAt(0)) ?? []),
@@ -209,6 +233,9 @@ function negated(clause: Clause, action: Span, subject = action, allowInternal =
   const evidence = enclosing(action, subject)
   return spans(clause, 'negation').some((no) => {
     if (allowInternal && no.start >= action.start && no.end <= action.end) return false
+    // In "pay here to avoid a penalty", the purpose clause qualifies the penalty.
+    if (no.start >= evidence.end && spans(clause, 'preventivePurpose').some(purpose =>
+      purpose.start < no.start && purpose.end === no.end)) return false
     // Allows forms such as "never directly share", "click mat karna" and "fee nahi hai".
     return (no.end <= action.start && action.start - no.end <= 2
       && (no.end > evidence.start || evidence.start - no.end <= 3))
@@ -435,6 +462,12 @@ function demandFee(scope: Scope): boolean {
   const claimWasMade = (cue: Cue) => [clause, previous, earlier].some(part =>
     part && cueMatches(part, cue, point => direct(part === clause ? scope : { clause: part, afterComma: false }, point, point)))
   const requested = (action: Span, fee: Span) => !overlaps(action, fee) && instruction(scope, action, fee)
+  const release = claimWasMade('releaseBenefit') || claimWasMade('parcel') || claimWasMade('prize')
+    || claimWasMade('benefit') || claimWasMade('jobOffer') || claimWasMade('investmentPitch')
+  if (release && hasDirectCue(scope, 'activationFee')) return true
+  if ((['feePayment', 'writtenPayment'] as const).some(action => pair(clause, action, 'releaseCharge', 10, (pay, fee) =>
+    requested(pay, fee) && !negated(clause, fee, pay, false, 2)
+      && (release || nearbyScopes(scope).some(suppliedRoute))))) return true
   if (pair(clause, 'feePayment', 'jobFee', 7, (action, fee) => requested(action, fee) && claimWasMade('jobOffer'))
     || pair(clause, 'feePayment', 'amount', 5, (action, fee) => requested(action, fee)
       && near(clause, enclosing(action, fee), 'registration', 5) && claimWasMade('jobOffer'))) return true
@@ -460,12 +493,152 @@ function linkRequest(scope: Scope): boolean {
   const requested = (action: Span, target: Span) => instruction(scope, action, target)
   return pair(clause, 'activate', 'link', 6, requested)
     || pair(clause, 'activate', 'url', 3, requested)
+    || messageLink(scope)
     || indirectVerificationLink(scope)
     || (['url', 'link', 'linkPointer'] as const).some(target =>
       (['verificationAction', 'linkPayment', 'collect', 'reschedule'] as const).some(action =>
         pair(clause, action, target, target === 'linkPointer' ? 4 : 16, (purpose, destination) => requested(purpose, destination)
           && !spans(clause, 'activate').some(open => gap(open, destination) <= 3
             && negated(clause, open, destination)))))
+}
+
+function messageLink(scope: Scope): boolean {
+  const { clause } = scope
+  return (['url', 'link'] as const).some(destination =>
+    pair(clause, 'messageSubmit', destination, 18, (action, link) =>
+      instruction(scope, action, link) && !spans(clause, 'activate').some(open =>
+        gap(open, link) <= 3 && negated(clause, open, link))))
+    || cueMatches(clause, 'url', point => clause.wordCount === 1 && direct(scope, point, point))
+}
+
+function callbackRequest(scope: Scope): boolean {
+  const { clause } = scope
+  const contact = (action: Span, number: Span) => !near(clause, enclosing(action, number), 'knownContact', 8)
+    && instruction(scope, action, number)
+  return (['callback', 'messageCallback'] as const).some(action =>
+    (['phoneNumber', 'suppliedDesk', 'suppliedCallback'] as const).some(destination =>
+      pair(clause, action, destination, 10, contact)))
+}
+
+function suppliedRoute(scope: Scope): boolean {
+  return linkRequest(scope) || callbackRequest(scope)
+}
+
+function nearbyScopes(scope: Scope): Scope[] {
+  const { clause, next } = scope
+  const nearby = [scope, ...priorScopes(scope)]
+  if (next) nearby.push({ clause: next, previous: clause, afterComma: false })
+  return nearby
+}
+
+function hasDirectCue(scope: Scope, cue: Cue): boolean {
+  return cueMatches(scope.clause, cue, point => direct(scope, point, point))
+}
+
+function writtenRestriction(scope: Scope): boolean {
+  if (!suppliedRoute(scope)) return false
+  return nearbyScopes(scope).some(context => {
+    const { clause } = context
+    if (has(clause, 'maintenance') || has(clause, 'planExpiry') || has(clause, 'lossReport')) return false
+    return (['account', 'service', 'restrictedAsset', 'parcel', 'onlineBanking'] as const).some(object =>
+      pair(clause, 'writtenRestriction', object, 14, (action, asset) =>
+        direct(context, action, asset) && !negated(clause, asset, action)))
+      || hasDirectCue(context, 'enforcementNotice')
+      || hasDirectCue(context, 'bankingPretext')
+      || pair(clause, 'deliveryDetails', 'parcel', 5, (details, parcel) =>
+        near(clause, details, 'deliveryFailure', 10) && direct(context, details, parcel))
+  })
+}
+
+function messageDetails(scope: Scope): boolean {
+  const { clause } = scope
+  const requested = (action: Span, details: Span) => instruction(scope, action, details)
+    && ((['messageForm', 'url'] as const).some(destination =>
+      cueMatches(clause, destination, point => gap(enclosing(action, details), point) <= 14
+        && instruction(scope, action, point))) || nearbyScopes(scope).some(suppliedRoute))
+  return pair(clause, 'detailsSubmit', 'financialDetails', 12, requested)
+    || pair(clause, 'detailsSubmit', 'credential', 12, requested)
+}
+
+function writtenDeadline(scope: Scope, routeInClause: boolean): boolean {
+  const { clause } = scope
+  if (has(clause, 'maintenance') || has(clause, 'planExpiry')) return false
+  const deadline = (point: Span) => direct(scope, point, point)
+  const clock = (marker: Span, unit: Span) => marker.end <= unit.start
+    && direct(scope, marker, unit) && near(clause, enclosing(marker, unit), 'messageSubmit', 8)
+  return pair(clause, 'amount', 'deadlineUnit', 0, (amount, unit) => {
+    const duration = enclosing(amount, unit)
+    return deadline(duration) && (near(clause, duration, 'pressure', 2)
+      || near(clause, duration, 'writtenRestriction', 8))
+  })
+    || pair(clause, 'deadlineMarker', 'deadlineUnit', 3, clock)
+    || cueMatches(clause, 'writtenDeadline', point =>
+      deadline(point) && (point.end - point.start > 1 || near(clause, point, 'messageSubmit', 6)
+        || near(clause, point, 'writtenRestriction', 6)
+        || (point.start === 0 && point.end === clause.wordCount)))
+    || (routeInClause && cueMatches(clause, 'pressure', point => deadline(point)
+      && !near(clause, point, 'deadlineUnit', 8)))
+}
+
+function paymentToReceive(scope: Scope): boolean {
+  const { clause } = scope
+  const related = (action: Span, object: Span) => {
+    if (!instruction(scope, action, object)) return false
+    const frame = enclosing(action, object)
+    return nearbyScopes(scope).some(context => cueMatches(context.clause, 'receiveMoney', point =>
+      direct(context, point, point) && (context !== scope || gap(frame, point) <= 14)))
+  }
+  return pair(clause, 'approveRequest', 'paymentRequest', 8, related)
+    || pair(clause, 'detailsSubmit', 'paymentPin', 5, related)
+    || pair(clause, 'writtenPayment', 'releaseCharge', 8, (action, fee) =>
+      !overlaps(action, fee) && related(action, fee))
+}
+
+function giftCardRequest(scope: Scope): boolean {
+  const { clause } = scope
+  return (['request', 'transfer', 'messageSubmit'] as const).some(action =>
+    pair(clause, action, 'giftCode', 8, (send, code) =>
+      instruction(scope, send, code) && nearbyScopes(scope).some(context => hasDirectCue(context, 'giftCard'))))
+}
+
+function changedPaymentAccount(scope: Scope): boolean {
+  const { clause } = scope
+  return (['transferMoney', 'paymentBalance', 'paymentObligation', 'account', 'amount'] as const).some(object =>
+    pair(clause, 'directedPayment', object, 8, (action, payment) =>
+      instruction(scope, action, payment) && !overlaps(action, payment)
+      && nearbyScopes(scope).some(context => hasDirectCue(context, 'changedAccount'))))
+}
+
+function deceptiveEarnings(scope: Scope): boolean {
+  const { clause } = scope
+  return cueMatches(clause, 'paidWork', work => direct(scope, work, work)
+    && nearbyScopes(scope).some(context =>
+      cueMatches(context.clause, 'earningPromise', pay => direct(context, pay, pay)
+        && (context !== scope || gap(work, pay) <= 16))))
+    || cueMatches(clause, 'returnPitch', pitch => !negated(clause, pitch, pitch, false, 3)
+      && !reported(scope, pitch) && nearbyScopes(scope).some(context => hasDirectCue(context, 'investmentPitch')))
+    || (suppliedRoute(scope) && nearbyScopes(scope).some(context => hasDirectCue(context, 'advanceAllocation')))
+}
+
+function supportCallback(scope: Scope): boolean {
+  return callbackRequest(scope) && hasDirectCue(scope, 'suppliedDesk')
+    && nearbyScopes(scope).some(context => hasDirectCue(context, 'malwareClaim'))
+}
+
+function suspiciousLoan(scope: Scope): boolean {
+  return suppliedRoute(scope) && nearbyScopes(scope).some(context =>
+    cueMatches(context.clause, 'loanLure', point =>
+      !negated(context.clause, point, point, true) && !reported(context, point)))
+}
+
+function writtenAppInstall(scope: Scope): boolean {
+  const { clause } = scope
+  if (has(clause, 'appStore')) return false
+  return cueMatches(clause, 'apkUrl', apk => direct(scope, apk, apk)
+    && !spans(clause, 'install').some(action => gap(action, apk) <= 12 && negated(clause, action, apk)))
+    || pair(clause, 'appInstall', 'application', 8, (install, app) =>
+      instruction(scope, install, app) && (near(clause, enclosing(install, app), 'url', 12)
+        || near(clause, enclosing(install, app), 'link', 10)))
 }
 
 function withClaim(
@@ -533,10 +706,14 @@ function emergencyTransfer(scope: Scope): boolean {
   const transferRequested = (action: Span, money: Span) => {
     const request = enclosing(action, money)
     if (!instruction(scope, action, money)) return false
-    const destination = spans(clause, 'transferDestination').find(point => gap(request, point) <= 7)
+    const urgent = near(clause, request, 'pressure', 8) || near(clause, request, 'urgentTransfer', 8)
+    if (urgent && (near(clause, request, 'paymentApp', 7) || near(clause, request, 'phoneNumber', 7))
+      && nearbyScopes(scope).some(context => hasDirectCue(context, 'alternateNumber'))) return true
+    const destination = [...spans(clause, 'transferDestination'), ...spans(clause, 'suppliedPaymentDestination')]
+      .find(point => gap(request, point) <= 7)
       ?? spans(clause, 'paymentRecipient').find(point => gap(request, point) <= 7
         && near(clause, point, 'paymentApp', 1) && direct(scope, action, point))
-    const nearby = [clause, previous, earlier].filter(part => part !== undefined)
+    const nearby = [clause, previous, earlier, next].filter(part => part !== undefined)
     const upiFailure = nearby.find(part => has(part, 'upiFailure'))
     const secrecy = demandSecrecy(scope) || !!next && demandSecrecy({ clause: next, previous: clause, afterComma: false })
     if (!destination && !upiFailure && !(secrecy && near(clause, request, 'paymentApp', 8))) return false
@@ -672,7 +849,8 @@ function telecomMisuseCutoff(scope: Scope): boolean {
 
 function applyPressure(scope: Scope): boolean {
   const { clause } = scope
-  return pair(clause, 'consequential', 'pressure', 6, (action, time) => direct(scope, action, time))
+  return (suppliedRoute(scope) && nearbyScopes(scope).some(context => writtenDeadline(context, context === scope)))
+    || pair(clause, 'consequential', 'pressure', 6, (action, time) => direct(scope, action, time))
     || pair(clause, 'callback', 'callbackNumber', 4, (action, number) =>
       spans(clause, 'pressure').some(time => gap(enclosing(action, number), time) <= 5
         && !overlaps(action, time) && !overlaps(number, time)) && instruction(scope, action, number),
@@ -705,15 +883,23 @@ export const rules = [
   { id: 'time-pressure', category: 'urgency', weight: 25, matches: applyPressure },
   {
     id: 'remote-access-install', category: 'remote-access', weight: 75,
-    matches: (scope) => pair(scope.clause, 'install', 'software', 7, (action, app) => instruction(scope, action, app))
+    matches: (scope) => writtenAppInstall(scope)
+      || pair(scope.clause, 'install', 'software', 7, (action, app) => instruction(scope, action, app))
       || (has(scope.previous, 'software') && pair(scope.clause, 'install', 'appReference', 3, (action, app) =>
         instruction(scope, action, app)))
       || pair(scope.clause, 'request', 'id', 8, (action, id) =>
         near(scope.clause, id, 'screen', 5) && direct(scope, action, id)),
   },
   { id: 'link-request', category: 'remote-access', weight: 25, matches: linkRequest },
+  { id: 'callback-request', category: 'remote-access', weight: 25, matches: callbackRequest },
+  { id: 'message-restriction', category: 'threats', weight: 45, matches: writtenRestriction },
+  { id: 'message-detail-request', category: 'credentials', weight: 75, matches: messageDetails },
+  { id: 'support-callback', category: 'impersonation', weight: 75, matches: supportCallback },
   { id: 'protected-account-transfer', category: 'money-transfer', weight: 75, matches: pushTransfer },
   { id: 'emergency-transfer', category: 'money-transfer', weight: 75, matches: emergencyTransfer },
+  { id: 'payment-to-receive', category: 'money-transfer', weight: 75, matches: paymentToReceive },
+  { id: 'gift-code-request', category: 'money-transfer', weight: 75, matches: giftCardRequest },
+  { id: 'changed-payment-account', category: 'money-transfer', weight: 75, matches: changedPaymentAccount },
   { id: 'mistaken-payment-return', category: 'money-transfer', weight: 75, matches: mistakenPaymentReturn },
   { id: 'illegal-parcel-claim', category: 'parcel', weight: 75, matches: claimParcel },
   { id: 'failed-delivery-request', category: 'parcel', weight: 75, matches: failedDelivery },
@@ -721,6 +907,8 @@ export const rules = [
   { id: 'telecom-block-ivr', category: 'service-disruption', weight: 75, matches: telecomBlockIvr },
   { id: 'telecom-misuse-cutoff', category: 'service-disruption', weight: 75, matches: telecomMisuseCutoff },
   { id: 'upfront-fee', category: 'advance-fee', weight: 75, matches: demandFee },
+  { id: 'deceptive-earnings', category: 'advance-fee', weight: 75, matches: deceptiveEarnings },
+  { id: 'suspicious-loan-offer', category: 'advance-fee', weight: 75, matches: suspiciousLoan },
   { id: 'prize-claim-request', category: 'advance-fee', weight: 75, matches: claimPrize },
 ] as const satisfies readonly RuleDefinition[]
 
