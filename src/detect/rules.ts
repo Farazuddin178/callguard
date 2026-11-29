@@ -18,7 +18,14 @@ type Clause = {
   cues: ReadonlyMap<Cue, readonly Span[]>
   wordCount: number
 }
-type Scope = { clause: Clause; previous?: Clause; next?: Clause; earlier?: Clause; afterComma: boolean }
+type Scope = {
+  clause: Clause
+  previous?: Clause
+  next?: Clause
+  earlier?: Clause
+  thirdPrevious?: Clause
+  afterComma: boolean
+}
 type Pattern = { cue: Cue; words: string[]; phonetic: (IndicSoundWord | undefined)[] }
 
 // Allow a general spelling edit only for positive cues. A cue match still
@@ -249,14 +256,15 @@ function reported({ clause, previous, next, afterComma }: Scope, evidence: Span)
   )
 }
 
-function direct(scope: Scope, action: Span, object: Span): boolean {
-  return !negated(scope.clause, action, object) && !reported(scope, enclosing(action, object))
+function direct(scope: Scope, action: Span, object: Span, followingNegationGap = 1): boolean {
+  return !negated(scope.clause, action, object, false, followingNegationGap)
+    && !reported(scope, enclosing(action, object))
 }
 
-function instruction(scope: Scope, action: Span, object: Span): boolean {
+function instruction(scope: Scope, action: Span, object: Span, followingNegationGap = 1): boolean {
   // "We install it" and "tell us to install it" are different speech acts.
   // A first-person request such as "I need your PIN" uses its own request cue.
-  return direct(scope, action, object) && !spans(scope.clause, 'nonListener')
+  return direct(scope, action, object, followingNegationGap) && !spans(scope.clause, 'nonListener')
     .some((actor) => actor.end === action.start)
 }
 
@@ -280,17 +288,38 @@ function requestCredential(scope: Scope): boolean {
     )
 }
 
-function claimAuthority(scope: Scope): boolean {
+function caseAboutListener(scope: Scope): boolean {
   const { clause } = scope
-  return pair(clause, 'claim', 'agency', 7, (action, agency) => direct(scope, action, agency))
+  return pair(clause, 'legalProceeding', 'target', 5, (legalCase, target) =>
+    direct(scope, legalCase, target), false)
+    // In an officer's introduction, a short case notice can leave the listener implied.
+    || spans(clause, 'caseNotice').some(point =>
+      direct(scope, point, point) && ((point.start === 0 && point.end === clause.wordCount)
+        || (near(clause, point, 'video', 4) && (point.start === 0 || near(clause, point, 'agency', 4)))))
+}
+
+function claimAuthority(scope: Scope, collect = true): boolean {
+  const { clause } = scope
+  return pair(clause, 'claim', 'agency', 7, (action, agency) => direct(scope, action, agency), collect)
     || pair(clause, 'authoritySource', 'agency', 4, (source, agency) =>
-      near(clause, enclosing(source, agency), 'speaking', 4) && direct(scope, source, agency),
+      near(clause, enclosing(source, agency), 'speaking', 4) && direct(scope, source, agency), collect,
     )
-    || pair(clause, 'role', 'agency', 4, (role, agency) =>
-      !has(clause, 'employment') && direct(scope, role, agency)
-      && (near(clause, enclosing(role, agency), 'speaker', 5)
-        || near(clause, enclosing(role, agency), 'authoritySource', 2)),
-    )
+    || pair(clause, 'role', 'agency', 4, (role, agency) => {
+      if (has(clause, 'employment') || !direct(scope, role, agency)) return false
+      const title = enclosing(role, agency)
+      const introduces = spans(clause, 'rolePresentation').some(point =>
+        point.start === title.end && point.end === clause.wordCount)
+      const standalone = title.start === 0 && title.end === clause.wordCount && gap(role, agency) === 0
+      const sourceInsideTitle = spans(clause, 'authoritySource').some(source =>
+        title.start < source.start && source.end < title.end)
+      const joinedToNotice = title.start === 0 && gap(role, agency) === 0
+        && spans(clause, 'caseNotice').some(notice => notice.start === title.end
+          && near(clause, notice, 'video', 4) && direct(scope, notice, notice))
+      return near(clause, title, 'speaker', 5) || sourceInsideTitle
+        || (title.start === 0 && introduces) || joinedToNotice
+        || (standalone && !!scope.next
+          && caseAboutListener({ clause: scope.next, previous: clause, afterComma: false }))
+    }, collect)
 }
 
 function threaten(scope: Scope, collect = true): boolean {
@@ -316,8 +345,15 @@ function threaten(scope: Scope, collect = true): boolean {
 
 function controlVideo(scope: Scope): boolean {
   const { clause } = scope
-  const priorThreat = [scope.previous, scope.earlier].some(part =>
-    part && threaten({ clause: part, afterComma: false }, false))
+  const prior = priorScopes(scope)
+  const priorThreat = prior.some(context => threaten(context, false))
+  const authorityCase = () => {
+    const nearby = [scope, ...prior]
+    if (scope.afterComma && scope.thirdPrevious) {
+      nearby.push({ clause: scope.thirdPrevious, next: scope.earlier, afterComma: false })
+    }
+    return nearby.some(caseAboutListener) && nearby.some(context => claimAuthority(context, false))
+  }
   return cueMatches(clause, 'noDisconnect', (point) => !reported(scope, point))
     || pair(clause, 'disconnect', 'call', 5, (action, call) =>
       negated(clause, action, call) && !reported(scope, enclosing(action, call)),
@@ -330,6 +366,14 @@ function controlVideo(scope: Scope): boolean {
     || pair(clause, 'video', 'control', 4, (video, control) =>
       direct(scope, control, video),
     )
+    || (has(clause, 'video') && ([scope, ...prior].some(context =>
+      pair(context.clause, 'agency', 'investigation', 5, (agency, investigation) =>
+        near(context.clause, enclosing(agency, investigation), 'target', 5)
+        && direct(context, investigation, agency), false)) || authorityCase())
+      // A following "and don't tell anyone" negates disclosure, not the camera command.
+      && (pair(clause, 'stay', 'video', 5, (action, video) => instruction(scope, action, video, 0))
+        || pair(clause, 'cameraOff', 'video', 3, (action, video) =>
+          negated(clause, action, video) && !reported(scope, enclosing(action, video)))))
 }
 
 function demandSecrecy(scope: Scope): boolean {
@@ -435,6 +479,12 @@ function withClaim(
   }))
 }
 
+function priorScopes({ clause, previous, earlier }: Scope): Scope[] {
+  if (!previous) return []
+  const preceding = { clause: previous, previous: earlier, next: clause, afterComma: false }
+  return earlier ? [preceding, { clause: earlier, next: previous, afterComma: false }] : [preceding]
+}
+
 function indirectVerificationLink(scope: Scope): boolean {
   const { clause } = scope
   const imminentMobileShutoff = (context: Scope) => pair(context.clause, 'futureShutoff', 'mobileContext', 14,
@@ -507,10 +557,117 @@ function emergencyTransfer(scope: Scope): boolean {
     || pair(clause, 'paymentApp', 'amount', 1, (action, money) => action.end <= money.start && transferRequested(action, money))
 }
 
+function mistakenPaymentReturn(scope: Scope): boolean {
+  const { clause, next } = scope
+  const upcoming = next && { clause: next, previous: clause, afterComma: false }
+  const complaint = (context: Scope, request?: Span) =>
+    pair(context.clause, 'repaymentComplaint', 'complaintAuthority', 7, (action, authority) =>
+      (!request || gap(enclosing(action, authority), request) <= 12) && direct(context, action, authority))
+  const pressured = (request: Span) => (['pressure', 'urgentTransfer', 'repaymentUrgency'] as const).some(cue =>
+    cueMatches(clause, cue, time => gap(request, time) <= 7 && direct(scope, time, time))
+    || !!upcoming && cueMatches(upcoming.clause, cue, time => direct(upcoming, time, time)))
+  const pretext = (context: Scope, incoming: boolean) => {
+    const { clause: claim } = context
+    return (['transferMoney', 'account', 'paymentApp', 'paymentBalance'] as const).some(cue =>
+      pair(claim, 'paymentMistake', cue, 8, (mistake, payment) =>
+        direct(context, mistake, payment) && (!incoming || (['paymentReceipt', 'paymentSent'] as const).some(cue =>
+          cueMatches(claim, cue, receipt => gap(receipt, enclosing(mistake, payment)) <= 8
+            && near(claim, receipt, 'target', 8) && direct(context, receipt, payment))))))
+  }
+  const requested = (action: Span, returned: Span) => {
+    if (!instruction(scope, action, returned)) return false
+    if (spans(clause, 'refundPromise').some(point =>
+      overlaps(point, action) || (point.end <= action.start && action.start - point.end <= 2))) return false
+    const request = enclosing(action, returned)
+    const redirected = (['transferDestination', 'refundDestination'] as const).some(cue =>
+      cueMatches(clause, cue, destination => gap(request, destination) <= 7
+        && instruction(scope, action, destination) && pressured(enclosing(request, destination))))
+    const nearby = [scope, ...priorScopes(scope)]
+    if (redirected) return nearby.some(context => pretext(context, false))
+    return (complaint(scope, request) || !!upcoming && complaint(upcoming)
+      || (!near(clause, request, 'bankReversal', 9)
+        && (cueMatches(clause, 'repaymentUrgency', time => gap(request, time) <= 6 && direct(scope, time, time))
+          || !!upcoming && cueMatches(upcoming.clause, 'repaymentUrgency', time =>
+            time.start === 0 && time.end === upcoming.clause.wordCount && direct(upcoming, time, time)))))
+      && nearby.some(context => pretext(context, true))
+  }
+  return pair(clause, 'transfer', 'returnDirection', 7, requested)
+    || cueMatches(clause, 'returnPayment', action => requested(action, action))
+}
+
 function serviceShutoff(scope: Scope, check: (action: Span, service: Span) => boolean = () => true): boolean {
-  return pair(scope.clause, 'shutoff', 'service', 8, (action, service) =>
-    check(action, service) && direct(scope, action, service),
-  )
+  const { clause, previous, next } = scope
+  const actionableNotice = (context: Scope) => {
+    const { clause: notice } = context
+    return spans(notice, 'servicePayment').some(payment => instruction(context, payment, payment))
+      || pair(notice, 'callback', 'callbackNumber', 6, (action, number) =>
+        instruction(context, action, number), false)
+      || threaten(context, false) || linkRequest(context) || requestCredential(context)
+  }
+  const routineNotice = (action: Span) => {
+    if (!near(clause, action, 'planExpiry', 7) && ![clause, previous, next].some(part => has(part, 'maintenance'))) return false
+    return !actionableNotice(scope)
+      && !(previous && actionableNotice({ clause: previous, next: clause, afterComma: false }))
+      && !(next && actionableNotice({ clause: next, previous: clause, afterComma: false }))
+  }
+  return pair(clause, 'shutoff', 'service', 8, (action, service) =>
+    check(action, service) && direct(scope, action, service) && !routineNotice(action))
+}
+
+function telecomCutoff(context: Scope, targetedAbuse: boolean): boolean {
+  const { clause } = context
+  return !has(clause, 'maintenance') && pair(clause, 'shutoff', 'telecomLine', 10, (action, line) =>
+    (targetedAbuse || near(clause, line, 'target', 4)) && !near(clause, action, 'pastShutoff', 0)
+    && direct(context, action, line))
+}
+
+function telecomRegulator(context: Scope): boolean {
+  return pair(context.clause, 'claim', 'telecomAuthority', 5, (claim, agency) =>
+    direct(context, claim, agency))
+}
+
+function telecomBlockIvr(scope: Scope): boolean {
+  const { clause, previous, earlier, thirdPrevious, afterComma } = scope
+  const abuse = (context: Scope) => {
+    const { clause: notice } = context
+    return cueMatches(notice, 'telecomLine', line => near(notice, line, 'target', 4)
+      && (cueMatches(notice, 'telecomAbuse', claim => gap(claim, line) <= 8 && direct(context, claim, line))
+        || pair(notice, 'telecomMisuse', 'telecomMessage', 4, (claim, message) =>
+          gap(enclosing(claim, message), line) <= 8 && direct(context, claim, line) && direct(context, message, line))))
+  }
+  const keypad = pair(clause, 'keypadPress', 'keypadDigit', 2, (press, digit) =>
+    instruction(scope, press, digit) && (['role', 'ivrContact'] as const).some(cue =>
+      cueMatches(clause, cue, contact => gap(enclosing(press, digit), contact) <= 9)
+      // English IVRs often lead with a purpose phrase followed by a comma.
+      || afterComma && !!previous && cueMatches(previous, cue, contact =>
+        previous.wordCount - contact.end <= 4
+        && direct({ clause: previous, previous: earlier, next: clause, afterComma: false }, contact, contact))))
+  if (!keypad) return false
+  const nearby = [scope, ...priorScopes(scope)]
+  if (afterComma && thirdPrevious) nearby.push({ clause: thirdPrevious, next: earlier, afterComma: false })
+  const targetedAbuse = nearby.some(abuse)
+  return (targetedAbuse || nearby.some(telecomRegulator))
+    && nearby.some(context => telecomCutoff(context, targetedAbuse))
+}
+
+function telecomMisuseCutoff(scope: Scope): boolean {
+  if (!telecomCutoff(scope, true)) return false
+  const { earlier, thirdPrevious } = scope
+  const prior = priorScopes(scope)
+  if (thirdPrevious) prior.push({ clause: thirdPrevious, next: earlier, afterComma: false })
+  const recent = [scope, ...prior]
+  if (!recent.some(telecomRegulator)) return false
+  return recent.some(context => {
+    const { clause, previous } = context
+    const personalLine = (notice: Clause, line: Span) => near(notice, line, 'target', 8)
+    return pair(clause, 'subscriberMisuse', 'telecomLine', 10, (misuse, line) =>
+      personalLine(clause, line) && direct(context, misuse, line))
+      // ASR can split the ID/number and the misuse allegation at a comma.
+      || (!!previous && cueMatches(clause, 'subscriberMisuse', misuse => direct(context, misuse, misuse)
+        && pair(previous, 'telecomLine', 'identifier', 8, (line, identity) =>
+          personalLine(previous, line)
+          && direct({ clause: previous, next: clause, afterComma: false }, line, identity))))
+  })
 }
 
 function applyPressure(scope: Scope): boolean {
@@ -520,10 +677,10 @@ function applyPressure(scope: Scope): boolean {
       spans(clause, 'pressure').some(time => gap(enclosing(action, number), time) <= 5
         && !overlaps(action, time) && !overlaps(number, time)) && instruction(scope, action, number),
     )
-    || (!has(clause, 'maintenance') && serviceShutoff(scope, (action, service) =>
+    || serviceShutoff(scope, (action, service) =>
       near(clause, enclosing(action, service), 'sameDay', 4)
       && !spans(clause, 'pastShutoff').some((past) => overlaps(action, past)),
-    ))
+    )
 }
 
 type RuleDefinition = {
@@ -557,9 +714,12 @@ export const rules = [
   { id: 'link-request', category: 'remote-access', weight: 25, matches: linkRequest },
   { id: 'protected-account-transfer', category: 'money-transfer', weight: 75, matches: pushTransfer },
   { id: 'emergency-transfer', category: 'money-transfer', weight: 75, matches: emergencyTransfer },
+  { id: 'mistaken-payment-return', category: 'money-transfer', weight: 75, matches: mistakenPaymentReturn },
   { id: 'illegal-parcel-claim', category: 'parcel', weight: 75, matches: claimParcel },
   { id: 'failed-delivery-request', category: 'parcel', weight: 75, matches: failedDelivery },
   { id: 'service-shutoff', category: 'service-disruption', weight: 45, matches: scope => serviceShutoff(scope) || indirectVerificationLink(scope) },
+  { id: 'telecom-block-ivr', category: 'service-disruption', weight: 75, matches: telecomBlockIvr },
+  { id: 'telecom-misuse-cutoff', category: 'service-disruption', weight: 75, matches: telecomMisuseCutoff },
   { id: 'upfront-fee', category: 'advance-fee', weight: 75, matches: demandFee },
   { id: 'prize-claim-request', category: 'advance-fee', weight: 75, matches: claimPrize },
 ] as const satisfies readonly RuleDefinition[]
@@ -608,7 +768,7 @@ export function detectRules(transcript: string, includeSpans = false): RuleHit[]
   addClause(separated.length)
   const scopes = clauses.map((part, index): Scope => ({
     ...part, previous: clauses[index - 1]?.clause, next: clauses[index + 1]?.clause,
-    earlier: clauses[index - 2]?.clause,
+    earlier: clauses[index - 2]?.clause, thirdPrevious: clauses[index - 3]?.clause,
   }))
   const hits: RuleHit[] = []
   const original = includeSpans ? originalOffsets(transcript) : undefined
@@ -620,7 +780,7 @@ export function detectRules(transcript: string, includeSpans = false): RuleHit[]
     const matched = new Map<number, MatchSpan>()
     let fired = false
     for (const scope of scopes) {
-      const nearby = [scope.clause, scope.previous, scope.next, scope.earlier]
+      const nearby = [scope.clause, scope.previous, scope.next, scope.earlier, scope.thirdPrevious]
       for (const clause of nearby) if (clause) clause.evidence.length = 0
       if (!matches(scope)) continue
       fired = true

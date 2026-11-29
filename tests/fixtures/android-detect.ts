@@ -3,8 +3,9 @@ import type { ExplanationLanguage } from '../../src/i18n'
 
 type ScoringFixture = { id: string; text: string; lang: ExplanationLanguage }
 
-const heldOut = readFileSync(new URL('../../data/test.jsonl', import.meta.url), 'utf8')
-  .trim().split(/\r?\n/u).map(line => JSON.parse(line) as ScoringFixture)
+const heldOut = ['test', 'stage10-probe', 'stage10-followup', 'stage10-second'].flatMap(set =>
+  readFileSync(new URL(`../../data/${set}.jsonl`, import.meta.url), 'utf8')
+    .trim().split(/\r?\n/u).map(line => JSON.parse(line) as ScoringFixture))
 
 export const androidScoringFixtures: ScoringFixture[] = [
   ...heldOut,

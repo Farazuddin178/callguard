@@ -27,7 +27,7 @@ function isCall(value: unknown): value is Call {
     && row.source === (row.label === 'scam' ? 'synthetic-from-public-reports' : 'synthetic-safe')
 }
 
-function loadCalls(file: 'test' | 'train' | 'paraphrase'): Call[] {
+function loadCalls(file: 'test' | 'train' | 'paraphrase' | 'stage10-probe' | 'stage10-followup' | 'stage10-second'): Call[] {
   const lines = readFileSync(new URL('../data/' + file + '.jsonl', import.meta.url), 'utf8')
     .trimEnd().split(/\r?\n/u)
 
@@ -55,6 +55,9 @@ const labels: Record<PatternLanguage, string> = {
 const evaluation = loadCalls('test')
 const training = loadCalls('train')
 const paraphrases = loadCalls('paraphrase')
+const stage10Probe = loadCalls('stage10-probe')
+const stage10Followup = loadCalls('stage10-followup')
+const stage10Second = loadCalls('stage10-second')
 const paraphraseCategories = ['threats', 'advance-fee', 'money-transfer'] as const
 const finalCueFamilies = {
   'third-party-payment': ['emergency-transfer'],
@@ -159,10 +162,11 @@ describe('scam detection evaluation', () => {
   it('keeps 180 evaluation calls distinct from the training calls', () => {
     expect(evaluation).toHaveLength(180)
     expect(training.length).toBeGreaterThanOrEqual(150)
-    const all = [...evaluation, ...training, ...paraphrases]
+    const heldOutSets = [...evaluation, ...paraphrases, ...stage10Probe, ...stage10Followup, ...stage10Second]
+    const all = [...heldOutSets, ...training]
     expect(new Set(all.map(({ id }) => id)).size).toBe(all.length)
     const normalized = ({ text }: Call) => text.normalize('NFKC').trim().toLowerCase()
-    const heldOut = [...evaluation, ...paraphrases].map(normalized)
+    const heldOut = heldOutSets.map(normalized)
     const texts = new Set(heldOut)
     expect(texts.size).toBe(heldOut.length)
     expect(training.some(row => texts.has(normalized(row)))).toBe(false)
@@ -203,8 +207,14 @@ describe('scam detection evaluation', () => {
     })
   }
 
-  it('meets the 90% recall and 10% false-positive limits on both held-out sets', () => {
-    const reports = [report('Evaluation set', evaluation), report('Paraphrase challenge', paraphrases)]
+  it('meets the 90% recall and 10% false-positive limits on the held-out sets', () => {
+    const reports = [
+      report('Evaluation set', evaluation),
+      report('Paraphrase challenge', paraphrases),
+      report('Stage 10 probe and variants', stage10Probe),
+      report('Stage 10 follow-up', stage10Followup),
+      report('Stage 10 second-probe characterization', stage10Second),
+    ]
     if (process.env.CALLGUARD_EVAL_REPORT) {
       writeFileSync(process.env.CALLGUARD_EVAL_REPORT, reports.map(({ output }) => output).join('\n'))
     }
@@ -215,7 +225,54 @@ describe('scam detection evaluation', () => {
     }
   }, 30_000)
 
+  it.each([
+    ['stage10-en-probe-telecom-scam', ['telecom-block-ivr']],
+    ['stage10-hi-probe-refund-scam', ['mistaken-payment-return']],
+    ['stage10-hi-probe-cbi-scam', ['video-call-control', 'secrecy-demand']],
+  ] as const)('closes the original gap for %s', (id, expected) => {
+    const result = scoreTranscript(stage10Probe.find(call => call.id === id)!.text)
+    expect(result.level).toBe('scam-likely')
+    expect(result.rules.map(rule => rule.id)).toEqual(expect.arrayContaining([...expected]))
+  })
+
+  it.each([
+    ['refund', ['mistaken-payment-return']],
+    ['ivr', ['telecom-block-ivr']],
+    ['cbi', ['official-impersonation', 'video-call-control']],
+  ] as const)('catches follow-up %s scams in all five forms', (tactic, expected) => {
+    const rows = stage10Followup.filter(({ id, label }) => label === 'scam' && id.endsWith(`-${tactic}-scam`))
+    expect(new Set(rows.map(script))).toEqual(new Set(patternLanguages))
+    for (const { id, text } of rows) {
+      const result = scoreTranscript(text)
+      expect(result.level, id).toBe('scam-likely')
+      expect(result.rules.map(rule => rule.id), id).toEqual(expect.arrayContaining([...expected]))
+    }
+  })
+
   it('reports training set performance for information', () => {
     report('Training set (informational)', training)
   }, 30_000)
+
+  it.each([
+    ['refund', ['mistaken-payment-return']],
+    ['telecom', ['telecom-misuse-cutoff']],
+    ['cbi', ['official-impersonation', 'video-call-control']],
+    ['power', ['service-shutoff']],
+  ] as const)('checks the second-probe %s scenarios in all five forms', (tactic, expected) => {
+    for (const label of ['scam', 'safe'] as const) {
+      const rows = stage10Second.filter(({ id }) => id.endsWith(`-${tactic}-${label}`))
+      expect(new Set(rows.map(script))).toEqual(new Set(patternLanguages))
+      for (const { id, text } of rows) {
+        const result = scoreTranscript(text, predictScamProbability(text))
+        const hits = result.rules.map(rule => rule.id)
+        if (label === 'scam') {
+          expect(result.level, id).toBe('scam-likely')
+          expect(hits, id).toEqual(expect.arrayContaining([...expected]))
+        } else {
+          expect(result.level, id).toBe('safe')
+          for (const rule of expected) expect(hits, id).not.toContain(rule)
+        }
+      }
+    }
+  })
 })

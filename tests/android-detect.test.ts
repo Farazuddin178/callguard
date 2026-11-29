@@ -32,7 +32,7 @@ it('returns the web score and localized explanations through the Android evaluat
       rules: expected.rules.map(rule => ({ id: rule.id, explanation: getRuleExplanation(rule.id, lang) })),
     })
   }
-})
+}, 20_000)
 
 it('ships a scorer that parses as ES2017 for the Android 8 WebView', () => {
   const bundle = readFileSync(new URL('../android/app/src/main/assets/detect.js', import.meta.url), 'utf8')
