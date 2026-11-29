@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type RefObject } from 'rea
 import { getCopy, type Copy } from '../i18n'
 import { normalizeFamilyNumber, type Settings } from '../settings'
 import { whisperModelFor } from '../speech/whisper-model'
+import { AndroidCallOptions } from './android-call-options'
 import { LandingDetails, LandingFooter } from './landing-details'
 import { LandingHero } from './landing-hero'
 import { CallStory, usePageReader } from './landing-guide'
@@ -22,6 +23,8 @@ type HomeProps = {
   practiceRoute: boolean
   notice?: string
   hasError: boolean
+  muted: boolean
+  android: boolean
 }
 
 const ScamGame = lazy(() => import('./scam-game'))
@@ -76,7 +79,7 @@ function HomeTopBar({ copy, settings, update, page, openSettings }: Pick<HomePro
   </>
 }
 
-export function Home({ copy, settings, update, start, mockSpeech, practiceRoute, notice, hasError }: HomeProps) {
+export function Home({ copy, settings, update, start, mockSpeech, practiceRoute, notice, hasError, muted, android }: HomeProps) {
   const [panel, setPanel] = useState<'guard' | 'settings' | 'privacy' | null>(null)
   const model = whisperModelFor(settings.language)
   let downloadNotice: string | undefined
@@ -91,9 +94,14 @@ export function Home({ copy, settings, update, start, mockSpeech, practiceRoute,
     <>
       <HomeTopBar key={settings.language} copy={copy} settings={settings} update={update} page={page} openSettings={() => setPanel('settings')} />
       <main ref={page} className="landing-main">
+        {muted && <div className="page-width"><AndroidCallOptions copy={copy} muted /></div>}
         <LandingHero key={settings.language} copy={copy} language={settings.language} start={() => setPanel('guard')}
           practiceRoute={practiceRoute} notice={notice} hasError={hasError} />
         <div className="landing-content page-width">
+          {android && !muted && <section aria-labelledby="android-call-title">
+            <h2 id="android-call-title">{copy.androidWeb.title}</h2>
+            <AndroidCallOptions copy={copy} />
+          </section>}
           <section className="guide-preview" aria-labelledby="guide-preview-title">
             <BookOpen aria-hidden="true" />
             <div><h2 id="guide-preview-title" data-read>{copy.guide.title}</h2><p data-read>{copy.guide.preview}</p></div>
@@ -133,10 +141,13 @@ export function Home({ copy, settings, update, start, mockSpeech, practiceRoute,
           <h2 id="panel-title" tabIndex={panel === 'privacy' ? -1 : undefined}>
             {panel === 'guard' ? copy.practice.realCall : panel === 'settings' ? copy.settings : copy.privacy}
           </h2>
-          {panel === 'guard' ? <GuardPrompt copy={copy} downloadNotice={downloadNotice} betaNotice={betaNotice} start={() => {
-            setPanel(null)
-            start()
-          }} /> : panel === 'settings' ? (
+          {panel === 'guard' ? <>
+            {android && <AndroidCallOptions copy={copy} onTry={() => setPanel(null)} />}
+            <GuardPrompt copy={copy} downloadNotice={downloadNotice} betaNotice={betaNotice} start={() => {
+              setPanel(null)
+              start()
+            }} />
+          </> : panel === 'settings' ? (
             <div className="panel-content">
               <label className="toggle">
                 <input type="checkbox" role="switch" checked={settings.familyAlert} aria-describedby="family-help"

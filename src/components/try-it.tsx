@@ -86,7 +86,7 @@ export function TryIt({ copy, language }: { copy: Copy; language: SpeechLanguage
 
   return (
     <section className="text-checker surface" aria-labelledby="try-title">
-      <h2 id="try-title" data-read>{c.title}</h2>
+      <h2 id="try-title" data-read tabIndex={-1}>{c.title}</h2>
       <div className="try-examples" role="group" aria-labelledby="try-examples-label">
         <p id="try-examples-label" data-read>{c.examples}</p>
         <div className="example-chips">{c.chips.map(([title, words]) =>

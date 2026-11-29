@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Copy } from '../i18n'
 import { readerVoiceWaitMs, speakLocally } from '../speech/local-voices'
 import type { SpeechLanguage } from '../speech/types'
+import { androidRelease } from './android-call-options'
 import { GuideScene, InstallScene, type Platform } from './guide-scenes'
 import { LanguagePicker } from './guard-ui'
 import { Button } from './ui/button'
@@ -93,8 +94,10 @@ export default function HowToGuide({ copy, language, change }: {
         </div>
         <div className="picture-caption">
           <h2 aria-live="polite">{caption}</h2>
+          {!install && page === 2 && <a className="large-link" href={androidRelease}>{copy.androidWeb.getApp}</a>}
           {end ? <div className="picture-end-actions">
             <Button asChild><a href="#/practice">{g.practice}</a></Button>
+            <Button variant="outline" asChild><a href="#/try-it">{copy.androidWeb.afterCall}</a></Button>
             <Button variant="outline" onClick={() => choosePlatform('android')}>{g.install}</Button>
           </div> : <Button variant="outline" onClick={speak}><SpeakerHigh aria-hidden="true" />{g.read}</Button>}
           {voiceError && <p role="status">{copy.landing.noVoice}</p>}

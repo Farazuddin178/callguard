@@ -3,11 +3,13 @@ import { Listening, RedAlert } from './components/guard-screens'
 import { TopBar } from './components/guard-ui'
 import { CheckClip } from './components/check-clip'
 import { Home } from './components/home'
+import { focusTryIt, tryItRoute } from './components/android-call-options'
 import { SpeechCheck } from './components/speech-check'
 import { getCopy } from './i18n'
 import { GuardSession } from './session/guard-session'
 import { loadSettings, saveSettings, type Settings } from './settings'
 import { MockSpeechSource } from './speech/mock'
+import { isAndroidBrowser } from './speech/silent-mic'
 import { speakWarning } from './speech/speech-warning'
 import { WhisperSpeechSource } from './speech/whisper'
 
@@ -28,7 +30,13 @@ export function App() {
   const red = !checkPage && !clipPage && !guidePage && active && state.risk.level === 'scam-likely'
   const screen = checkPage ? 'check' : clipPage ? 'clip' : guidePage ? 'guide' : red ? 'alert' : active ? 'live' : 'home'
   const lastScreen = useRef(screen)
-  const notice = state.error ? copy.errors[state.error] : state.timedOut ? copy.silence : undefined
+  const android = isAndroidBrowser(navigator.userAgent)
+  const muted = android && state.error === 'muted'
+  const notice = state.error && state.error !== 'muted' ? copy.errors[state.error] : state.timedOut ? copy.silence : undefined
+
+  useEffect(() => {
+    if (route === tryItRoute) focusTryIt()
+  }, [route])
 
   useEffect(() => {
     document.documentElement.lang = settings.language
@@ -75,7 +83,8 @@ export function App() {
 
   function guard() {
     setTestMode(mock)
-    session.start(mock ? new MockSpeechSource(copy.demoLines, true) : new WhisperSpeechSource(settings.language))
+    session.start(mock ? new MockSpeechSource(copy.demoLines, true)
+      : new WhisperSpeechSource(settings.language, undefined, { detectMuted: android }))
   }
 
   const screenProps = { copy, settings, state, stop: session.stop }
@@ -90,7 +99,7 @@ export function App() {
         : screen === 'alert' ? <RedAlert {...screenProps} />
           : screen === 'live' ? <Listening {...screenProps} />
             : <Home copy={copy} settings={settings} update={update} start={guard} mockSpeech={mock} practiceRoute={route === '#/practice'}
-                notice={notice} hasError={!!state.error} />}
+                notice={notice} hasError={!!state.error} muted={muted} android={android} />}
     </div>
   )
 }

@@ -60,7 +60,8 @@ it('replays live audio on WASM before merged waiting audio, with overlap and the
   const context = {
     audioWorklet: { addModule: vi.fn() }, resume: async () => {}, close: async () => {}, createMediaStreamSource: () => input,
   }
-  const getUserMedia = vi.fn(async () => ({ getTracks: () => [], getAudioTracks: () => [] }))
+  const stopTrack = vi.fn()
+  const getUserMedia = vi.fn(async () => ({ getTracks: () => [{ stop: stopTrack }], getAudioTracks: () => [] }))
   Object.assign(navigator, { mediaDevices: { getUserMedia } })
   vi.stubGlobal('AudioContext', class { constructor() { return context } })
   vi.stubGlobal('AudioWorkletNode', class { constructor() { return capture } })
@@ -68,7 +69,7 @@ it('replays live audio on WASM before merged waiting audio, with overlap and the
   const onFinal = vi.fn()
   const onError = vi.fn()
   const onMetrics = vi.fn()
-  const source = new WhisperSpeechSource('en')
+  const source = new WhisperSpeechSource('en', undefined, { detectMuted: true })
   const feed = (value: number) => {
     const samples = new Float32Array(AUDIO_SAMPLE_RATE).fill(value)
     port.onmessage?.(new MessageEvent<CaptureMessage>('message', { data: { type: 'audio', samples } }))
@@ -100,6 +101,9 @@ it('replays live audio on WASM before merged waiting audio, with overlap and the
     expect(onFinal.mock.calls).toEqual([['You are under']])
     expect(onMetrics).toHaveBeenLastCalledWith(wasm)
     expect(onError).not.toHaveBeenCalled()
+    port.onmessage?.(new MessageEvent<CaptureMessage>('message', { data: { type: 'muted' } }))
+    expect(onError).toHaveBeenCalledWith('muted')
+    expect(stopTrack).toHaveBeenCalledOnce()
   } finally {
     source.stop()
   }

@@ -42,7 +42,7 @@ export function SpeechCheck({ copy, settings, update, state, transcript, start, 
     <main className="screen speech-screen">
       <h1 id="screen-title" tabIndex={-1}>{copy.speechCheck}</h1>
       <p>{copy.speechHelp}</p>
-      {state.error && <p className="notice" role="alert">{copy.errors[state.error]}</p>}
+      {state.error && <p className="notice" role="alert">{state.error === 'muted' ? copy.androidWeb.muted : copy.errors[state.error]}</p>}
       {state.timedOut && <p className="notice" role="status">{copy.silence}</p>}
       {state.phase === 'idle' ? <>
         <LanguagePicker copy={copy} language={settings.language} change={language => update({ language })} />

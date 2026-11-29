@@ -20,7 +20,8 @@ export class WhisperSpeechSource implements SpeechSource {
   private overlap?: Float32Array<ArrayBuffer>
   private retrySamples?: Float32Array<ArrayBuffer>
 
-  constructor(private readonly language: SpeechLanguage, private readonly model = whisperModelFor(language)) {}
+  constructor(private readonly language: SpeechLanguage, private readonly model = whisperModelFor(language),
+    private readonly options: { detectMuted?: boolean } = {}) {}
 
   start(callbacks: SpeechCallbacks) {
     this.stop()
@@ -174,7 +175,7 @@ export class WhisperSpeechSource implements SpeechSource {
       const capture = new AudioWorkletNode(context, 'call-audio', {
         channelCount: 1,
         channelCountMode: 'explicit',
-        processorOptions: { longBatches: this.model.size === 'small' },
+        processorOptions: { longBatches: this.model.size === 'small', ...this.options },
       })
       this.input = input
       this.capture = capture
@@ -185,7 +186,8 @@ export class WhisperSpeechSource implements SpeechSource {
           if (message.type === 'audio') message.samples.fill(0)
           return
         }
-        if (message.type === 'activity') callbacks.onActivity()
+        if (message.type === 'muted') this.fail('muted')
+        else if (message.type === 'activity') callbacks.onActivity()
         else {
           const previous = this.pending ?? this.overlap
           this.pending = previous ? mergePendingAudio(previous, message.samples) : message.samples

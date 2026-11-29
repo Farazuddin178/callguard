@@ -1,6 +1,6 @@
 export type SpeechLanguage = 'en' | 'hi' | 'te'
 export type ModelSize = 'tiny' | 'base' | 'small'
-export type SpeechError = 'model' | 'permission' | 'microphone' | 'transcription'
+export type SpeechError = 'model' | 'permission' | 'microphone' | 'transcription' | 'muted'
 
 export type ModelProgress = {
   loaded: number
