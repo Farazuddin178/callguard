@@ -61,6 +61,9 @@ These are product requirements, not suggestions. Never break them, and flag any 
 ## Skills
 
 - Use `$callguard-rule` when adding or changing a scam rule. Codex loads it from `.agents/skills/callguard-rule/SKILL.md`.
+- Use `$callguard-android-check` to build, install and verify the Android app. [Skill](.agents/skills/callguard-android-check/SKILL.md)
+- Use `$callguard-evidence` to record a finished stage and regenerate the Codex session pack. [Skill](.agents/skills/callguard-evidence/SKILL.md)
+- Use `$callguard-release` to verify a web deployment or tagged Android APK. [Skill](.agents/skills/callguard-release/SKILL.md)
 
 ## Conventions
 - Small commits with clear messages (`feat:`, `fix:`, `test:`, `docs:`).
