@@ -11,15 +11,25 @@ function keys(value: unknown, prefix = ''): string[] {
   return Object.entries(value).flatMap(([key, entry]) => keys(entry, prefix ? `${prefix}.${key}` : key)).sort()
 }
 
+function encodingErrors(value: unknown, path = ''): string[] {
+  if (typeof value === 'string') return /\?{3,}|\uFFFD/u.test(value) ? [path] : []
+  if (!value || typeof value !== 'object') return []
+  return Object.entries(value).flatMap(([key, entry]) => encodingErrors(entry, path ? `${path}.${key}` : key))
+}
+
 it('ships the same translation keys in all three languages', () => {
   expect(keys(hi)).toEqual(keys(en))
   expect(keys(te)).toEqual(keys(en))
 })
 
+it.each([['en', en], ['hi', hi], ['te', te]] as const)('keeps %s translations free of encoding artifacts', (_lang, locale) => {
+  expect(encodingErrors(locale)).toEqual([])
+})
+
 it('shows the same English privacy notice in the app and repository', () => {
   const { privacy, privacyListening, privacyLocal, privacyMemory, privacyDownload, privacySettings, privacyFamily } = en.ui
   const notice = readFileSync(new URL('../PRIVACY.md', import.meta.url), 'utf8').replace(/\r\n/g, '\n').trim()
-  expect(notice).toBe([`# ${privacy}`, privacyListening, privacyLocal, privacyMemory, privacyDownload,
+  expect(notice.split('\n## Android')[0]?.trim()).toBe([`# ${privacy}`, privacyListening, privacyLocal, privacyMemory, privacyDownload,
     privacySettings, privacyFamily].join('\n\n'))
 })
 

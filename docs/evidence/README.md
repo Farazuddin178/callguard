@@ -335,3 +335,65 @@ All five passing scam scenarios from the final review stayed Scam likely. All te
 - TypeScript, ESLint, `git diff --check` and all 602 in-process Vitest tests across 19 files passed. The unminified sandbox test build precached 19 entries at 1,859.40 KiB.
 - The normal Playwright launcher hit `spawn EPERM`. Running the unchanged guide test body via direct Chromium passed with both the Desktop Chrome and Pixel 7 profiles.
 - The pinned Python trainer passed both vocabulary tests. The regenerated weights and parity fixture matched byte for byte and passed `training/check_exports.py`.
+
+## Stage 8 native Android
+
+During a real cellular call on speaker on a OnePlus CPH2707 (Android 16, Chrome 158, USB attached), the reviewer saw `MODE_IN_CALL`. Foreground Chrome `getUserMedia` peaked at exactly `0.000` for 30 seconds. Android’s audio diagnostics showed `src:VOICE_COMMUNICATION silenced pack:com.android.chrome` and `src:VOICE_RECOGNITION silenced pack:com.google.android.tts`. The browser microphone could not hear the call on that phone. [Android audio input policy](https://developer.android.com/media/platform/sharing-audio-input)
+
+The reviewer’s separate accessibility probe opened 16 kHz mono `AudioRecord` while the owner stayed quiet and the remote caller spoke. With `VOICE_RECOGNITION`, the recorded peaks were 368, 926 and 6891, with `mode=2` and `silenced=false`. With `MIC`, the peak stayed at zero and Android reported `silenced=true`. The initial probe established the capture path on this OnePlus.
+
+GPT-6 used the workspace tools, `AGENTS.md`, public Android and Vosk documentation, and in-process Vite/Vitest to implement and check the native app. GitHub Actions is configured to verify the shared scorer, run JVM tests, build a debug APK and attach tagged APK builds to Releases. The Android app uses streaming Vosk, translated amber/red overlays and offline TTS. It offers a bundled speaker test. The web app gives Android users the APK link, a second-device option and a post-call or message check, and detects three seconds of exact-zero microphone samples. [Android implementation and reviewer commands](../../android/README.md) · [Privacy](../../PRIVACY.md#android)
+
+- Native model archive byte lengths and pinned SHA-256 hashes were computed from the official Vosk downloads. The Vosk Android Maven coordinates are `com.alphacephei:vosk-android:0.3.75`. Telugu stays beta because its listed FLEURS word error rate is 87.9%. [Maven Central](https://central.sonatype.com/artifact/com.alphacephei/vosk-android/0.3.75) · [Vosk model catalog](https://alphacephei.com/vosk/models)
+- TypeScript, ESLint, the generated JS/XML asset check and 608 in-process Vitest tests passed. The Android JS interface matched the web scorer on 184 fixtures, including localized explanations. The primary and paraphrase evaluations both reached 100% scam recall and 0% false positives.
+- The Kotlin sources and Android resources compiled directly against SDK API 36 with Kotlin 2.2.10 and AAPT2. Eleven JUnit tests covered start, Stop, call end, silence, PCM zeroing, the rolling text window, scorer throttle, overlay state and model verification.
+- A direct desktop replay of the three bundled practice MP3s through the pinned Vosk models and shared scorer reached peak scores of 85 for English and 100 each for Hindi and Telugu. The replay fed decoded PCM directly into Vosk.
+- Playwright discovered 92 browser cases. Chromium execution was blocked by the Windows sandbox. The Android web notice and picture-guide layout still need a browser run.
+- Planned native screenshots were `img/stage-8-android-setup.png`, `img/stage-8-android-listening.png` and `img/stage-8-android-warning.png`.
+
+### Reviewer validation of the initial APK
+
+- Outside the sandbox, the generated assets check, lint, typecheck and all 608 Vitest tests passed. With JBR 25 and Gradle 9.1, `:app:testDebugUnitTest :app:assembleDebug` reported `BUILD SUCCESSFUL` and produced a 43.7 MB APK.
+- On the OnePlus CPH2707, onboarding, permission grants, the Accessibility toggle and the English model download worked. **Test it** reached **Scam likely** and **Hang up now** with the code or PIN reason about ten seconds after the tap.
+- On a real cellular call on speaker, the guard tap showed the microphone indicator and `dumpsys audio` reported `src:VOICE_RECOGNITION not silenced pack:org.callguard.android`. The remote caller spoke Hindi while setup had only English. The call produced no warning and the pill gave the owner no language or recognition feedback.
+
+### Mixed-language and latency follow-up
+
+GPT-6 used the workspace tools, `AGENTS.md`, the Kotlin compiler, AAPT2, JUnit, Vite and Vitest. Hindi and Telugu now pair with Indian English by default, and setup shows the required downloads. The same PCM feeds both recognizers. Changed partials enter a 200 ms scoring schedule that compares each transcript and their combined text. The live pill identifies active languages, previews four words per language, indicates missing models or fallback, and can queue a return to setup after hang-up. Debug builds expose timing and numerical diagnostics without recognized words. The practice screen reports tap-to-warning time. [Reviewer commands and timing definitions](../../android/README.md)
+
+- The generated assets check, TypeScript, ESLint, all 608 in-process Vitest tests and all 20 direct JVM tests passed. AAPT2 compiled and linked the Android resources against API 36. A direct bytecode check found Android logging calls in the debug diagnostics and none in the release diagnostics.
+- Direct desktop PCM replay reached red at 5.7 seconds into the English practice clip before any final, and reached red at 6.3 seconds for the Hindi clip and 16.6 seconds for the Telugu clip with English paired. The genuine Hindi family call and Telugu bank clip remained Safe. These timings include each clip’s lead-in and bypass the phone’s speaker and microphone.
+
+The 2–3 second target, decoder throughput, and mixed-language speakerphone warnings for this follow-up still need a OnePlus run. Capture setup and practice-result screenshots as `img/stage-8-android-setup.png` and `img/stage-8-android-warning.png`. Android blocks screenshots of the live preview while the microphone is active.
+
+### OnePlus dual-Vosk results
+
+- The language dialog opened in English, Hindi, and Telugu without the previous window-token crash. The Hindi model downloaded successfully.
+- On the OnePlus CPH2707 running Android 16 (API 36), the in-call microphone path worked. Debug logs reported Hindi RTF × 1,000 of 74–658, English 66–356, and pipeline 135–738. All observed pipeline values were faster than real time.
+- The Hindi speakerphone test stayed Safe at scores of 10 and 12 while the caller used the scripted police, digital-arrest, OTP, and secrecy cues. Raw peaks reached roughly 30,000–31,600 when the owner spoke close to the phone. The review also found corrupted Hindi and Telugu setup and model-deletion text.
+
+### Android on-device recognition follow-up
+
+GPT-6 used the workspace tools, `AGENTS.md`, Android API references, the Kotlin compiler, AAPT2, JUnit, and in-process Vite/Vitest. The app now tries the installed Android on-device model first on API 33+, with the accessibility service feeding its own PCM through a nonblocking pipe. It checks that the provider consumes bytes before accepting results. Vosk remains the offline backup, and Vosk English can accompany the Android Hindi or Telugu model. The live pill and Speech Check expose the engine and model status. The bundled Hindi practice uses the call pipeline. Debug diagnostics report counts, limiter activity, and warning timing without words or samples. Hindi and Telugu UTF-8 corrections cover the setup and deletion strings and two additional picture-guide captions revealed by the encoding test. [Reviewer commands](../../android/README.md) · [Android external-audio API](https://developer.android.com/reference/android/speech/RecognizerIntent#EXTRA_AUDIO_SOURCE)
+
+- Generated assets, TypeScript, ESLint and all 612 in-process Vitest tests passed. The Android code and resources compiled directly against API 36, and all 28 JVM tests passed, including fallback order, retries, pipe backpressure and closure, and PCM limiting. A bytecode check found Android logging calls in the debug diagnostics and none in the release diagnostics.
+
+The upgraded Android provider, Hindi warning accuracy, and end-to-end latency still need validation on the OnePlus. Use `img/stage-8-android-setup.png` and `img/stage-8-android-warning.png` for setup and completed practice evidence.
+
+### Codex review of Stage 8
+
+`codex review --uncommitted` reported 1 P1, 5 P2 and 1 P3 with 612 Vitest and 28 Android JVM tests passing at review time. The review ran without a real device. GPT-6 used `AGENTS.md`, Android API references, in-process Vite/Vitest, Kotlin, AAPT2 and JUnit for the follow-up.
+
+| Priority | Finding | Fix |
+| --- | --- | --- |
+| P1 | Guard capture could continue into a waiting call. | Reported ringing or handover ends the session and clears its buffers. Guarding requires another tap. With phone-state access denied, Android audio mode provides the available call boundary. |
+| P2 | Large text and a short overlay could hide Stop. | The microphone indicator and Stop are fixed above the scrollable details. |
+| P2 | The fallback scorer used syntax the API 26 WebView cannot parse. | The bundle targets ES2017 and lowers Unicode property escapes. Legacy parsing and runtime parity are tested. |
+| P2 | Unrecognized speech could trigger the silence timeout. | The 60-second timer uses PCM energy above a noise floor. |
+| P2 | A temporary zero-sample microphone could show Android advice on another platform. | The 3-second cutoff and its guidance are scoped to Android user agents. |
+| P2 | The practice clip could finish before the next engine was ready. | Engine replacement cancels playback and replays the clip from the beginning once capture is ready. |
+| P3 | The after-call link could leave the user above the checker. | It scrolls and focuses Try it even when its hash is already active. |
+
+The generated asset check, typecheck, lint, 620 in-process Vitest tests and 30 direct Android JVM tests passed. AAPT2 compiled and linked resources against API 36. Android scorer parity covered 184 fixtures. The fixed text evaluation reached 90/90 scam recall and 0/90 false positives. The paraphrase set reached 55/55 and 0/55. Playwright discovered 94 cases. Chromium launch was blocked by the sandbox.
+
+Real-device retests cover call waiting, large-font overlay sizing and Speech Check fallback. The API 26 WebView device check remains pending. The existing Stage 8 screenshot names still apply. [Android reviewer checklist](../../android/README.md#verify-on-the-oneplus)
