@@ -1,0 +1,4 @@
+android/gradlew text eol=lf
+android/gradle/wrapper/gradle-wrapper.jar binary
+android/app/src/main/assets/detect.js text eol=lf
+android/app/src/main/res/values*/strings.xml text eol=lf

@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from src/i18n by npm run build:android-detect. -->
+<resources>
+    <string name="brand" formatted="false">"CallGuard"</string>
+    <string name="guard" formatted="false">"Guard this call"</string>
+    <string name="stop" formatted="false">"Stop"</string>
+    <string name="preparing" formatted="false">"Getting ready to listen"</string>
+    <string name="careful" formatted="false">"Be careful"</string>
+    <string name="scam_likely" formatted="false">"Scam likely"</string>
+    <string name="hang_up" formatted="false">"Hang up now"</string>
+    <string name="warning" formatted="false">"Hang up now. This call could be a scam."</string>
+    <string name="reasons" formatted="false">"What CallGuard heard"</string>
+    <string name="family_alert" formatted="false">"Family alert"</string>
+    <string name="family_help" formatted="false">"You can open a prepared message in WhatsApp and choose whether to send it."</string>
+    <string name="call_1930" formatted="false">"Call 1930"</string>
+    <string name="hung_up" formatted="false">"I hung up"</string>
+    <string name="settings" formatted="false">"Settings"</string>
+    <string name="silence" formatted="false">"CallGuard stopped after 60 seconds of silence."</string>
+    <string name="close" formatted="false">"Close"</string>
+    <string name="language" formatted="false">"Language"</string>
+    <string name="android_mic_on" formatted="false">"Microphone on, CallGuard is listening"</string>
+    <string name="android_model_download">"Download speech model (%1$d MB)"</string>
+    <string name="android_model_downloading" formatted="false">"Downloading and checking the speech model…"</string>
+    <string name="android_model_ready" formatted="false">"Speech model ready for offline use"</string>
+    <string name="android_model_failed" formatted="false">"The speech model could not be installed. Check your connection and try again."</string>
+    <string name="android_model_delete" formatted="false">"Delete downloaded speech models"</string>
+    <string name="android_model_delete_title" formatted="false">"Delete all downloaded speech models?"</string>
+    <string name="android_model_delete_failed" formatted="false">"Some speech model files could not be deleted. Try again."</string>
+    <string name="android_model_network" formatted="false">"Vosk models download from Vosk. Recognition stays on this phone."</string>
+    <string name="android_model_required" formatted="false">"Download the speech model before guarding a call."</string>
+    <string name="android_telugu_beta" formatted="false">"Telugu is in beta. The speech model often misses or mishears words."</string>
+    <string name="android_permissions" formatted="false">"Allow microphone and phone state"</string>
+    <string name="android_permissions_help" formatted="false">"The microphone hears the speaker. Optional phone permission helps detect call waiting and when a call ends."</string>
+    <string name="android_permissions_ready" formatted="false">"Microphone and phone state allowed"</string>
+    <string name="android_permissions_retry" formatted="false">"If Android no longer asks, allow the permissions in CallGuard’s App info."</string>
+    <string name="android_accessibility" formatted="false">"Open Accessibility settings"</string>
+    <string name="android_accessibility_ready" formatted="false">"CallGuard is on in Accessibility"</string>
+    <string name="android_disclosure" formatted="false">"CallGuard uses Accessibility to place a button and warnings over a call. It listens through the microphone only when you start guarding or tap Test it. It cannot read the screen or control your phone."</string>
+    <string name="android_restricted" formatted="false">"Allow restricted settings"</string>
+    <string name="android_restricted_help" formatted="false">"If Accessibility is blocked on Android 13 or later, open App info for CallGuard, tap the three-dot menu, then tap Allow restricted settings. Return to Accessibility and turn on CallGuard."</string>
+    <string name="android_app_info" formatted="false">"App info"</string>
+    <string name="android_accessibility_step" formatted="false">"Find CallGuard in the list of installed accessibility services and turn it on."</string>
+    <string name="android_call_setup" formatted="false">"Turn on speaker during a phone call. Then tap the floating Guard this call button."</string>
+    <string name="android_test" formatted="false">"Test it"</string>
+    <string name="android_test_help" formatted="false">"Turn up the media volume and disconnect headphones. CallGuard plays a sample through the speaker and listens with the microphone."</string>
+    <string name="android_test_ready" formatted="false">"Listen to a sample call"</string>
+    <string name="android_test_heard" formatted="false">"CallGuard heard the sample. Try another test if you did not see a warning."</string>
+    <string name="android_test_quiet" formatted="false">"The sample was too quiet or could not be understood. Turn up the media volume and try again."</string>
+    <string name="android_test_busy" formatted="false">"End the current call before testing."</string>
+    <string name="android_busy" formatted="false">"Stop guarding before changing language or deleting models."</string>
+    <string name="android_show_call" formatted="false">"Show call controls"</string>
+    <string name="android_show_warning" formatted="false">"Show scam warning"</string>
+    <string name="android_dial_help" formatted="false">"Hang up first. Call 1930 opens the dialer. You press Call."</string>
+    <string name="android_hang_up_first" formatted="false">"End the call first using your phone’s call controls."</string>
+    <string name="android_voice_unavailable" formatted="false">"This phone has no installed offline warning voice for this language."</string>
+    <string name="android_capture_failed" formatted="false">"CallGuard could not listen or check this call. Try again."</string>
+    <string name="android_family_open" formatted="false">"Open WhatsApp alert"</string>
+    <string name="android_family_generic" formatted="false">"I may have received a scam call. Please check in with me."</string>
+    <string name="android_open_failed" formatted="false">"This phone could not open that action."</string>
+    <string name="android_language_en" formatted="false">"English"</string>
+    <string name="android_language_hi" formatted="false">"हिन्दी"</string>
+    <string name="android_language_te" formatted="false">"తెలుగు"</string>
+    <string name="android_model_deleting" formatted="false">"Deleting downloaded speech models…"</string>
+    <string name="android_recognition_en" formatted="false">"English"</string>
+    <string name="android_recognition_hi" formatted="false">"Hindi"</string>
+    <string name="android_recognition_te" formatted="false">"Telugu"</string>
+    <string name="android_model_languages">"This setup uses %1$s."</string>
+    <string name="android_model_download_both">"Download both speech models (%1$d MB)"</string>
+    <string name="android_hearing">"Hearing: %1$s"</string>
+    <string name="android_models_missing">"Speech models missing: %1$s"</string>
+    <string name="android_no_recognition" formatted="false">"Download a speech model to guard calls."</string>
+    <string name="android_recognizer_limited" formatted="false">"English recognition paused for this session to keep up with the call."</string>
+    <string name="android_english_only" formatted="false">"For Hindi or Telugu calls, choose that language in setup."</string>
+    <string name="android_setup_after_call" formatted="false">"Set up languages after the call"</string>
+    <string name="android_setup_queued" formatted="false">"You can open language setup when the call ends."</string>
+    <string name="android_open_language_setup" formatted="false">"Open language setup"</string>
+    <string name="android_live_words">"%1$s · %2$s"</string>
+    <string name="android_practice_warning_time">"Test warning after %1$.1f seconds"</string>
+    <string name="android_engine_platform" formatted="false">"Android on-device speech"</string>
+    <string name="android_engine_vosk_dual" formatted="false">"Vosk on-device speech · two languages"</string>
+    <string name="android_engine_vosk_single" formatted="false">"Vosk on-device speech · one language"</string>
+    <string name="android_speech_check" formatted="false">"Speech Check"</string>
+    <string name="android_platform_privacy" formatted="false">"When Android on-device speech is available, CallGuard shares audio with the speech service on this phone for offline recognition. The service may need internet to download language models."</string>
+    <string name="android_platform_status">"Android on-device · %1$s: %2$s"</string>
+    <string name="android_model_checking" formatted="false">"checking"</string>
+    <string name="android_platform_installed" formatted="false">"installed"</string>
+    <string name="android_platform_downloadable" formatted="false">"available to download"</string>
+    <string name="android_platform_pending" formatted="false">"download requested"</string>
+    <string name="android_platform_unavailable" formatted="false">"unavailable"</string>
+    <string name="android_platform_download" formatted="false">"Download Android speech models"</string>
+    <string name="android_platform_refresh" formatted="false">"Check model status"</string>
+    <string name="android_vosk_fallback" formatted="false">"Vosk models for offline backup"</string>
+</resources>
