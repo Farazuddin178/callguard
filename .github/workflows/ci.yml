@@ -70,3 +70,30 @@ jobs:
         run: |
           python training/train.py --output-root "$RUNNER_TEMP/callguard-classifier"
           python training/check_exports.py "$RUNNER_TEMP/callguard-classifier"
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Check Android scorer and translations
+        run: |
+          npm run build:android-detect -- --check
+          npm test -- tests/android-detect.test.ts
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/wrapper-validation@v4
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install Android SDK platform
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: Test Android and assemble the APK
+        working-directory: android
+        run: bash ./gradlew :app:testDebugUnitTest :app:assembleDebug

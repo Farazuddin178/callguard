@@ -1,0 +1,67 @@
+name: Android APK release
+
+on:
+  push:
+    tags: ['android-v*']
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Verify generated Android assets and scorer parity
+        run: |
+          npm run build:android-detect -- --check
+          npm test -- tests/android-detect.test.ts
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/wrapper-validation@v4
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install Android SDK platform
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: Test and package APK
+        working-directory: android
+        env:
+          CALLGUARD_VERSION_CODE: ${{ github.run_number }}
+          CALLGUARD_VERSION_NAME: ${{ github.ref_name }}
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          CALLGUARD_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          CALLGUARD_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          CALLGUARD_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [[ -n "$KEYSTORE_BASE64" ]]; then
+            export CALLGUARD_KEYSTORE="$RUNNER_TEMP/callguard-release.jks"
+            trap 'rm -f "$CALLGUARD_KEYSTORE"' EXIT
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$CALLGUARD_KEYSTORE"
+            unset KEYSTORE_BASE64
+            bash ./gradlew :app:testDebugUnitTest :app:assembleRelease
+            cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/CallGuard.apk"
+          else
+            bash ./gradlew :app:testDebugUnitTest :app:assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/CallGuard-debug.apk"
+          fi
+      - name: Attach APK to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk="$RUNNER_TEMP/CallGuard-debug.apk"
+          if [[ -f "$RUNNER_TEMP/CallGuard.apk" ]]; then apk="$RUNNER_TEMP/CallGuard.apk"; fi
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$apk"
+          else
+            gh release create "$GITHUB_REF_NAME" "$apk" --verify-tag --generate-notes
+          fi
