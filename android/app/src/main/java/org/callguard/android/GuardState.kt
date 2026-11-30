@@ -8,7 +8,14 @@ internal enum class Overlay { HIDDEN, OFFER, PREPARING, LISTENING, AMBER, RED, R
 internal enum class SessionKind { CALL, PRACTICE }
 internal enum class PhoneCallState { IDLE, RINGING, OFFHOOK }
 internal data class Reason(val id: String, val explanation: String)
-internal data class Risk(val score: Int, val level: RiskLevel, val rules: List<Reason>)
+internal data class CallWindowReason(val window: Int, val explanation: String)
+internal data class Risk(val score: Int, val level: RiskLevel, val rules: List<Reason>,
+    val modelCategories: List<Reason> = emptyList(), val modelEscalated: Boolean = false,
+    val callEvidence: List<CallWindowReason> = emptyList()) {
+    val reasons: List<Reason> get() = if (callEvidence.isNotEmpty()) {
+        callEvidence.mapIndexed { i, item -> Reason("call-window-$i", item.explanation) }
+    } else if (modelEscalated) rules + modelCategories else rules.ifEmpty { modelCategories }
+}
 
 internal class GuardState {
     var inCall = false
@@ -72,9 +79,17 @@ internal class GuardState {
     fun scored(next: Risk) {
         if (kind == null) return
         val previous = risk
+        if (previous?.callEvidence?.isNotEmpty() == true) return
+        if (next.callEvidence.isNotEmpty()) {
+            risk = next
+            return
+        }
         risk = if (previous == null) next else {
             val peak = if (next.score > previous.score) next else previous
-            peak.copy(rules = (previous.rules + next.rules).associateBy { it.id }.values.toList())
+            val escalation = next.takeIf { it.modelEscalated } ?: previous.takeIf { it.modelEscalated }
+            peak.copy(rules = (previous.rules + next.rules).associateBy { it.id }.values.toList(),
+                modelCategories = escalation?.modelCategories ?: peak.modelCategories,
+                modelEscalated = escalation != null)
         }
     }
 
@@ -103,28 +118,39 @@ internal class GuardState {
 }
 
 internal class SpeechWindow {
-    private var finals = ""
+    private val finals = ArrayDeque<Pair<Long, String>>()
+    private var finalChars = 0
     private var partial = ""
+    private var partialAt = 0L
 
-    fun receive(text: String, isFinal: Boolean): Boolean {
+    fun receive(text: String, isFinal: Boolean, at: Long = 0): Boolean {
         val words = text.trim().takeLast(WINDOW_CHARS)
-        if (isFinal) {
-            if (words.isEmpty() && partial.isEmpty()) return false
-            val before = text()
-            finals = ("$finals $words").trim().takeLast(WINDOW_CHARS)
-            partial = ""
-            return before != text()
-        } else {
-            if (words == partial) return false
-            partial = words
+        val before = text()
+        while (finals.isNotEmpty() && at - finals.first().first > SILENCE_MS) {
+            finalChars -= finals.removeFirst().second.length + 1
         }
-        return true
+        if (isFinal) {
+            if (words.isNotEmpty()) {
+                finals.addLast(at to words)
+                finalChars += words.length + 1
+                while (finals.size > 1 && finalChars - finals.first().second.length - 1 >= WINDOW_CHARS) {
+                    finalChars -= finals.removeFirst().second.length + 1
+                }
+            }
+            partial = ""
+        } else {
+            partial = words
+            partialAt = at
+        }
+        return before != text()
     }
 
-    fun text(): String = ("$finals $partial").trim().takeLast(WINDOW_CHARS)
+    fun text(at: Long = 0): String = (finals.filter { at - it.first <= SILENCE_MS }.map { it.second } +
+        partial.takeIf { at - partialAt <= SILENCE_MS }.orEmpty()).joinToString(" ").trim().takeLast(WINDOW_CHARS)
 
     fun clear() {
-        finals = ""
+        finals.clear()
+        finalChars = 0
         partial = ""
     }
 }
@@ -143,7 +169,8 @@ internal class PcmChunk(capacity: Int) : AutoCloseable {
     }
 }
 
-internal class ScoreThrottle(private val intervalMs: Long = 250) {
+internal class ScoreThrottle(private val intervalMs: () -> Long = { 250 }) {
+    constructor(intervalMs: Long) : this({ intervalMs })
     private var lastStart: Long? = null
     private var busy = false
     private var dirty = false
@@ -161,7 +188,7 @@ internal class ScoreThrottle(private val intervalMs: Long = 250) {
     }
 
     fun remaining(now: Long): Long? =
-        if (!dirty || busy) null else lastStart?.let { (intervalMs - (now - it)).coerceAtLeast(0) } ?: 0L
+        if (!dirty || busy) null else lastStart?.let { (intervalMs() - (now - it)).coerceAtLeast(0) } ?: 0L
 
     fun finished() {
         busy = false

@@ -75,7 +75,7 @@ class CallGuardAccessibilityService : AccessibilityService() {
         val startedAt: Long,
         val clip: PracticeClip?,
     ) {
-        val throttle = ScoreThrottle(250)
+        val throttle = ScoreThrottle { engine.scoreIntervalMs }
         val scoreTask = Runnable { score(this) }
         val changePosted = AtomicBoolean()
         val remaining = ArrayDeque<RecognitionEngine>()
@@ -269,6 +269,12 @@ class CallGuardAccessibilityService : AccessibilityService() {
                 if (success) selectEngine(current) else captureFailed(current)
             }
         }
+        if (session === current) current.engine.openSemantic {
+            if (session === current) {
+                current.revision = -1
+                score(current)
+            }
+        }
         poll()
         return true
     }
@@ -358,7 +364,12 @@ class CallGuardAccessibilityService : AccessibilityService() {
                 }
             }
         }, failure = {
-            handler.post { if (live()) startNextEngine(current) }
+            handler.post {
+                if (live()) {
+                    if (platform != null) GuardDiagnostics.platformFallback(PlatformFallback.CAPTURE_FAILED)
+                    startNextEngine(current)
+                }
+            }
         })
         current.capture = microphone
         if (render()) microphone.start()
@@ -388,7 +399,7 @@ class CallGuardAccessibilityService : AccessibilityService() {
         }
         current.scoreStartedAt = now
         val epoch = current.captureEpoch
-        current.engine.score(candidates, current.language) result@{ scored ->
+        current.engine.score(candidates, current.language, speech, epoch, playbackStartedAt) result@{ scored ->
             if (session !== current) return@result
             current.scoreStartedAt = null
             current.throttle.finished()

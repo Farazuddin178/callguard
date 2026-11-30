@@ -1,5 +1,6 @@
 package org.callguard.android
 
+import android.speech.SpeechRecognizer
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
@@ -34,6 +35,23 @@ internal class PcmActivity {
 
 internal enum class RecognitionEngine { ANDROID_ON_DEVICE, VOSK_DUAL, VOSK_SINGLE }
 internal enum class OfflineModel { CHECKING, INSTALLED, DOWNLOADABLE, PENDING, UNAVAILABLE }
+
+internal enum class PlatformFallback {
+    CREATION_FAILED, PIPE_OPEN_FAILED, PIPE_WRITE_FAILED, PIPE_READ_FAILED, PIPE_STALLED,
+    START_FAILED, SESSION_ENDED, PROVIDER_ERROR, RETRIES_EXHAUSTED, CAPTURE_FAILED,
+}
+
+internal data class PlatformSpeechError(val code: Int, val retryable: Boolean)
+
+internal fun platformSpeechError(code: Int) = PlatformSpeechError(code, retryable = when (code) {
+    SpeechRecognizer.ERROR_AUDIO, SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT,
+    SpeechRecognizer.ERROR_RECOGNIZER_BUSY, SpeechRecognizer.ERROR_SERVER,
+    SpeechRecognizer.ERROR_SERVER_DISCONNECTED, SpeechRecognizer.ERROR_TOO_MANY_REQUESTS -> true
+    else -> false
+})
+
+internal fun exhaustedFallback(reason: PlatformFallback, retryable: Boolean): PlatformFallback =
+    if (retryable) PlatformFallback.RETRIES_EXHAUSTED else reason
 
 internal val CallLanguage.indianTag get() = "$tag-IN"
 

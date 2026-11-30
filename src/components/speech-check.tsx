@@ -42,6 +42,7 @@ export function SpeechCheck({ copy, settings, update, state, transcript, start, 
     <main className="screen speech-screen">
       <h1 id="screen-title" tabIndex={-1}>{copy.speechCheck}</h1>
       <p>{copy.speechHelp}</p>
+      <p>{copy.scamModelBeta}</p>
       {state.error && <p className="notice" role="alert">{state.error === 'muted' ? copy.androidWeb.muted : copy.errors[state.error]}</p>}
       {state.timedOut && <p className="notice" role="status">{copy.silence}</p>}
       {state.phase === 'idle' ? <>
@@ -79,6 +80,9 @@ export function SpeechCheck({ copy, settings, update, state, transcript, start, 
           </div>}
           {metrics.transcriptionMs !== undefined && <div>
             <dt>{copy.transcriptionTime}</dt><dd>{seconds(metrics.transcriptionMs / 1000)}</dd>
+          </div>}
+          {state.semanticTiming && <div>
+            <dt>{copy.scamModelTime}</dt><dd>{copy[state.semanticTiming.backend]} · {seconds(state.semanticTiming.inferenceMs / 1000)}</dd>
           </div>}
         </dl>}
         {state.phase === 'listening' && <section className="surface speech-text">

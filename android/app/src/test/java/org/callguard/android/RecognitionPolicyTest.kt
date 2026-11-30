@@ -7,6 +7,16 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 class RecognitionPolicyTest {
+    @Test fun fallbackDiagnosticsPreserveNumericPlatformCodesAndSeparateRetryExhaustion() {
+        val retryable = setOf(3, 4, 6, 7, 8, 10, 11)
+        for (code in 1..15) {
+            assertEquals(PlatformSpeechError(code, code in retryable), platformSpeechError(code))
+        }
+        assertEquals(PlatformSpeechError(42, false), platformSpeechError(42))
+        assertEquals(PlatformFallback.PROVIDER_ERROR, exhaustedFallback(PlatformFallback.PROVIDER_ERROR, false))
+        assertEquals(PlatformFallback.RETRIES_EXHAUSTED, exhaustedFallback(PlatformFallback.PROVIDER_ERROR, true))
+    }
+
     @Test fun installedPlatformModelPrecedesDualAndSingleVosk() {
         assertEquals(listOf(RecognitionEngine.ANDROID_ON_DEVICE, RecognitionEngine.VOSK_DUAL, RecognitionEngine.VOSK_SINGLE),
             engineOrder(36, OfflineModel.INSTALLED, 2))

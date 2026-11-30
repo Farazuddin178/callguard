@@ -5,6 +5,7 @@ import { CheckClip } from './components/check-clip'
 import { Home } from './components/home'
 import { focusTryIt, tryItRoute } from './components/android-call-options'
 import { SpeechCheck } from './components/speech-check'
+import { WebSemanticScorer } from './detect/web-semantic-scorer'
 import { getCopy } from './i18n'
 import { GuardSession } from './session/guard-session'
 import { loadSettings, saveSettings, type Settings } from './settings'
@@ -14,6 +15,7 @@ import { speakWarning } from './speech/speech-warning'
 import { WhisperSpeechSource } from './speech/whisper'
 
 const HowToGuide = lazy(() => import('./components/how-to-guide'))
+const createSemanticScorer = () => new WebSemanticScorer(undefined, true)
 
 export function App() {
   const [settings, setSettings] = useState(loadSettings)
@@ -84,7 +86,7 @@ export function App() {
   function guard() {
     setTestMode(mock)
     session.start(mock ? new MockSpeechSource(copy.demoLines, true)
-      : new WhisperSpeechSource(settings.language, undefined, { detectMuted: android }))
+      : new WhisperSpeechSource(settings.language, undefined, { detectMuted: android }), mock ? undefined : createSemanticScorer)
   }
 
   const screenProps = { copy, settings, state, stop: session.stop }
@@ -93,7 +95,7 @@ export function App() {
     <div className={red ? 'app-shell alert-shell' : navigation ? 'app-shell landing' : 'app-shell'}>
       {screen !== 'home' && <TopBar copy={copy} microphone={state.microphoneActive} navigation={navigation} guidePage={guidePage} test={!navigation && !checkPage && active && testMode} />}
       {screen === 'check' ? <SpeechCheck {...screenProps} update={update} transcript={session.getTranscript()}
-        start={() => session.start(new WhisperSpeechSource(settings.language, settings.modelSize))} />
+        start={() => session.start(new WhisperSpeechSource(settings.language, settings.modelSize), createSemanticScorer)} />
         : screen === 'clip' ? <CheckClip copy={copy} settings={settings} />
         : screen === 'guide' ? <Suspense fallback={null}><HowToGuide copy={copy} language={settings.language} change={language => update({ language })} /></Suspense>
         : screen === 'alert' ? <RedAlert {...screenProps} />

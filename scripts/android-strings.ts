@@ -1,6 +1,6 @@
 const shared = {
   brand: 'brand', guard: 'guard', stop: 'stop', preparing: 'preparing', careful: 'careful',
-  scam_likely: 'scam-likely', hang_up: 'hangUp', warning: 'warning', reasons: 'reasons',
+  scam_likely: 'scam-likely', hang_up: 'hangUp', warning: 'warning', reasons: 'reasons', model_reasons: 'modelReasons',
   family_alert: 'familySetting', family_help: 'familyHelp', call_1930: 'helpline', hung_up: 'hungUp',
   settings: 'settings', silence: 'silence', close: 'close', language: 'language',
 } as const
@@ -12,7 +12,7 @@ type AndroidCopy = { ui: Record<(typeof shared)[keyof typeof shared], string> & 
 const formatted = new Set([
   'android_model_download', 'android_model_download_both', 'android_model_languages',
   'android_hearing', 'android_models_missing', 'android_live_words', 'android_practice_warning_time',
-  'android_platform_status',
+  'android_platform_status', 'android_semantic_download',
 ])
 
 function xmlText(value: string): string {

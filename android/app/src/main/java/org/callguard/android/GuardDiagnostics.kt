@@ -19,6 +19,20 @@ internal object GuardDiagnostics {
         if (BuildConfig.DEBUG) Log.d("CallGuard", "engine=${engine.name}")
     }
 
+    fun speechRecognizerError(error: PlatformSpeechError) {
+        if (BuildConfig.DEBUG) Log.d("CallGuard", "speech_recognizer_error=${error.code}" +
+            " retryable=${if (error.retryable) 1 else 0}")
+    }
+
+    fun platformFallback(reason: PlatformFallback, cause: PlatformFallback = reason, error: Int? = null) {
+        if (BuildConfig.DEBUG) Log.d("CallGuard", "platform_fallback=${reason.name} cause=${cause.name}" +
+            (error?.let { " speech_recognizer_error=$it" } ?: ""))
+    }
+
+    fun semanticInference(milliseconds: Long) {
+        if (BuildConfig.DEBUG) Log.d("CallGuard", "semantic_inference_ms=$milliseconds")
+    }
+
     fun speechCounts(windowMs: Long, counts: SpeechCounts) {
         if (BuildConfig.DEBUG) Log.d("CallGuard",
             "speech_window_ms=$windowMs partials=${counts.partials} segments=${counts.segments}")

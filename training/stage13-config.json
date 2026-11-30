@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "seed": 42,
+  "maxTokens": 128,
+  "callMaxTokens": 64,
+  "batchSize": 16,
+  "downloadLimitBytes": 40000000,
+  "epochs": 3,
+  "encoderLearningRate": 0.00003,
+  "headLearningRate": 0.002,
+  "augmentationFraction": 0.35,
+  "validationRedFalsePositiveLimit": 0.03,
+  "validationRedPrecisionTarget": 0.95,
+  "validationCarefulFalsePositiveLimit": 0.25,
+  "minimumHeldOutTokenCoverage": 0.98,
+  "categories": [
+    "credentials", "impersonation", "threats", "isolation", "urgency", "remote-access",
+    "money-transfer", "parcel", "service-disruption", "advance-fee", "banking", "courier",
+    "utilities", "government", "jobs-investment", "prizes", "upi", "loans", "obfuscated-support"
+  ],
+  "candidates": {
+    "e5-small": {
+      "modelId": "Xenova/multilingual-e5-small",
+      "revision": "761b726dd34fb83930e26aab4e9ac3899aa1fa78",
+      "prefix": "query: ",
+      "sha256": {
+        "config.json": "cb99455288675345e1a4f411438d5d0adbba5fbd3a67ea4fb03c015433b996c1",
+        "tokenizer.json": "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39",
+        "tokenizer_config.json": "a1d6bc8734a6f635dc158508bef000f8e2e5a759c7d92f984b2c86e5ff53425b",
+        "onnx/model_quantized.onnx": "f80102d3f2a1229f387d3c81909990d8945513e347b0eab049f7de3c6f98c193"
+      }
+    },
+    "minilm-l12": {
+      "modelId": "Xenova/paraphrase-multilingual-MiniLM-L12-v2",
+      "revision": "2c4055b12046f11709e9df2c122e59ffbdc2f900",
+      "prefix": "",
+      "sha256": {
+        "config.json": "05b570bff786faa5c4604152aa16f19f77ed6dfc31e47dd0f3dd987078693ac7",
+        "tokenizer.json": "b60b6b43406a48bf3638526314f3d232d97058bc93472ff2de930d43686fa441",
+        "tokenizer_config.json": "3f5961b9ac86288cccdb97f32fb848d6187c78e1603958c53f3ea1f296b7d8a2",
+        "onnx/model_quantized.onnx": "66fc00f5f29afcaff34092e1bdd20008ca3918265a82fb9695a551e510cc4ebc"
+      }
+    }
+  },
+  "pruningCorpora": {
+    "https://downloads.wortschatz-leipzig.de/corpora/eng_news_2020_30K.tar.gz": "d012091a334245ed6c93219d34074d6fba2d5f8f0860cf2f1e6893f23cb6bf78",
+    "https://downloads.wortschatz-leipzig.de/corpora/hin_news_2020_30K.tar.gz": "32f33c2ae2a7b5971f5c6c3da564cb34374932cd433f04152e20b2c74aaf9cc9"
+  }
+}

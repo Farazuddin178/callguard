@@ -3,6 +3,17 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
+    inputs:
+      stage13_candidate:
+        description: 'Candidate to train, verify and evaluate'
+        required: false
+        default: skip
+        type: choice
+        options:
+          - skip
+          - e5-small
+          - minilm-l12
 
 permissions:
   contents: read
@@ -70,6 +81,47 @@ jobs:
         run: |
           python training/train.py --output-root "$RUNNER_TEMP/callguard-classifier"
           python training/check_exports.py "$RUNNER_TEMP/callguard-classifier"
+      - name: Verify Stage 13 data splits and training configuration
+        run: npm run check:stage13 -- --audit
+
+  semantic-export:
+    if: github.event_name == 'workflow_dispatch' && inputs.stage13_candidate != 'skip'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Train and verify semantic export
+        id: train
+        env:
+          STAGE13_CANDIDATE: ${{ inputs.stage13_candidate }}
+        run: |
+          python -m pip install -r training/requirements-stage13.txt
+          python training/stage13.py fit --candidate "$STAGE13_CANDIDATE"
+          bundle=".stage13-work/candidates/$STAGE13_CANDIDATE"
+          npm run check:stage13 -- --bundle "$bundle"
+      - name: Evaluate held-out red warnings
+        env:
+          STAGE13_CANDIDATE: ${{ inputs.stage13_candidate }}
+        run: |
+          bundle=".stage13-work/candidates/$STAGE13_CANDIDATE"
+          npm run test:eval:stage13 -- "$bundle/predictions.json" "$bundle" "$bundle/gate.json"
+      - name: Verify browser parity and offline reuse
+        if: "!cancelled() && steps.train.outcome == 'success'"
+        env:
+          CALLGUARD_STAGE13_BROWSER: '1'
+          CALLGUARD_STAGE13_BUNDLE: .stage13-work/candidates/${{ inputs.stage13_candidate }}
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npx playwright test tests/e2e/semantic-parity.spec.ts --project=chromium
 
   android:
     runs-on: ubuntu-latest
@@ -85,6 +137,7 @@ jobs:
       - name: Check Android scorer and translations
         run: |
           npm run build:android-detect -- --check
+          npm run build:android-semantic
           npm test -- tests/android-detect.test.ts
       - uses: actions/setup-java@v5
         with:

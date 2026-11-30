@@ -10,6 +10,7 @@
     <string name="hang_up" formatted="false">"Hang up now"</string>
     <string name="warning" formatted="false">"Hang up now. This call could be a scam."</string>
     <string name="reasons" formatted="false">"What CallGuard heard"</string>
+    <string name="model_reasons" formatted="false">"What it sounds like"</string>
     <string name="family_alert" formatted="false">"Family alert"</string>
     <string name="family_help" formatted="false">"You can open a prepared message in WhatsApp and choose whether to send it."</string>
     <string name="call_1930" formatted="false">"Call 1930"</string>
@@ -18,14 +19,20 @@
     <string name="silence" formatted="false">"CallGuard stopped after 60 seconds of silence."</string>
     <string name="close" formatted="false">"Close"</string>
     <string name="language" formatted="false">"Language"</string>
+    <string name="android_semantic_model" formatted="false">"AI scam model (beta), runs on this device"</string>
+    <string name="android_semantic_help" formatted="false">"Download the model to recognize scams in Hindi and English."</string>
+    <string name="android_semantic_download">"Download AI model (%1$d MB)"</string>
+    <string name="android_semantic_downloading" formatted="false">"Downloading and checking the AI model…"</string>
+    <string name="android_semantic_installed" formatted="false">"Offline AI model ready"</string>
+    <string name="android_semantic_failed" formatted="false">"The AI model download could not be verified. Try again."</string>
     <string name="android_mic_on" formatted="false">"Microphone on, CallGuard is listening"</string>
     <string name="android_model_download">"Download speech model (%1$d MB)"</string>
     <string name="android_model_downloading" formatted="false">"Downloading and checking the speech model…"</string>
     <string name="android_model_ready" formatted="false">"Speech model ready for offline use"</string>
     <string name="android_model_failed" formatted="false">"The speech model could not be installed. Check your connection and try again."</string>
-    <string name="android_model_delete" formatted="false">"Delete downloaded speech models"</string>
-    <string name="android_model_delete_title" formatted="false">"Delete all downloaded speech models?"</string>
-    <string name="android_model_delete_failed" formatted="false">"Some speech model files could not be deleted. Try again."</string>
+    <string name="android_model_delete" formatted="false">"Delete downloaded models"</string>
+    <string name="android_model_delete_title" formatted="false">"Delete all models downloaded by CallGuard?"</string>
+    <string name="android_model_delete_failed" formatted="false">"Some model files could not be deleted. Try again."</string>
     <string name="android_model_network" formatted="false">"Vosk models download from Vosk. Recognition stays on this phone."</string>
     <string name="android_model_required" formatted="false">"Download the speech model before guarding a call."</string>
     <string name="android_permissions" formatted="false">"Allow microphone and phone state"</string>

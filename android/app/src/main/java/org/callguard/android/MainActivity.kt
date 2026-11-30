@@ -26,6 +26,7 @@ class MainActivity : Activity() {
     private val deviceModels = mutableMapOf<CallLanguage, OfflineModel>()
     private val modelChecks = mutableListOf<AutoCloseable>()
     private val modelDownloads = mutableMapOf<CallLanguage, AutoCloseable>()
+    private val semanticBundle by lazy { SemanticBundle.fromApk(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -138,7 +139,7 @@ class MainActivity : Activity() {
         speech.label(context.getString(R.string.android_model_languages, context.languageList(requested)))
         speech.space()
         when {
-            working -> speech.label(text(workMessage))
+            working && workMessage != R.string.android_semantic_downloading -> speech.label(text(workMessage))
             missing.isEmpty() -> speech.label(text(R.string.android_model_ready), heading = true)
             else -> {
                 speech.label(context.getString(R.string.android_models_missing, context.languageList(missing)))
@@ -151,7 +152,28 @@ class MainActivity : Activity() {
                 }
             }
         }
-        modelError?.let { speech.label(text(it), color = red) }
+        modelError?.takeUnless { it == R.string.android_semantic_failed }?.let { speech.label(text(it), color = red) }
+
+        val semanticModels = NativeSettings.semanticModels(this)
+        semanticBundle?.let { bundle ->
+            val semantic = page.card(R.string.android_semantic_model)
+            semantic.label(text(R.string.android_semantic_help))
+            semantic.space()
+            when {
+                working && workMessage == R.string.android_semantic_downloading -> semantic.label(text(workMessage))
+                semanticModels.installed(bundle) != null -> semantic.label(text(R.string.android_semantic_installed), heading = true)
+                else -> {
+                    val sizeMb = (bundle.totalBytes + 999_999) / 1_000_000
+                    semantic.action(context.getString(R.string.android_semantic_download, sizeMb)) {
+                        modelTask(R.string.android_semantic_downloading, R.string.android_semantic_failed) {
+                            semanticModels.install(bundle)
+                            true
+                        }
+                    }.isEnabled = !working
+                }
+            }
+            if (modelError == R.string.android_semantic_failed) semantic.label(text(R.string.android_semantic_failed), color = red)
+        }
 
         val access = page.card(R.string.android_permissions)
         access.label(text(R.string.android_permissions_help))
@@ -221,7 +243,10 @@ class MainActivity : Activity() {
             if (busy()) return@action
             AlertDialog.Builder(this@MainActivity).setTitle(text(R.string.android_model_delete_title))
                 .setPositiveButton(text(R.string.android_model_delete)) { _, _ ->
-                    modelTask(R.string.android_model_deleting, R.string.android_model_delete_failed) { model.deleteAll() }
+                    modelTask(R.string.android_model_deleting, R.string.android_model_delete_failed) {
+                        val speechDeleted = model.deleteAll()
+                        semanticModels.deleteAll() && speechDeleted
+                    }
                 }
                 .setNegativeButton(text(R.string.close), null).show()
         }.isEnabled = !working

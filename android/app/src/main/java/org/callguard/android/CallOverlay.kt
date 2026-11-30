@@ -25,6 +25,7 @@ internal class CallOverlay(private val service: CallGuardAccessibilityService) {
         val overlay: Overlay,
         val language: CallLanguage,
         val reasons: List<Reason>,
+        val modelReasons: Boolean,
         val microphone: Boolean,
         val inCall: Boolean,
         val practice: Boolean,
@@ -54,11 +55,11 @@ internal class CallOverlay(private val service: CallGuardAccessibilityService) {
             return true
         }
         val reasons = when (overlay) {
-            Overlay.AMBER -> risk?.rules.orEmpty().take(1)
-            Overlay.RED -> risk?.rules.orEmpty()
+            Overlay.AMBER -> risk?.reasons.orEmpty().take(1)
+            Overlay.RED -> risk?.reasons.orEmpty()
             else -> emptyList()
         }
-        val content = Content(overlay, language, reasons,
+        val content = Content(overlay, language, reasons, risk?.rules?.isEmpty() == true,
             microphone, inCall, practice, voiceUnavailable, family,
             hearing, engine, setupAfterCall, practiceMs)
         if (content == current) {
@@ -235,7 +236,8 @@ internal class CallOverlay(private val service: CallGuardAccessibilityService) {
         val reasons = c.reasons
         if (reasons.isNotEmpty()) {
             panel.space(16)
-            panel.label(context.getString(R.string.reasons), 22f, Color.WHITE, true)
+            val heading = if (c.modelReasons) R.string.model_reasons else R.string.reasons
+            panel.label(context.getString(heading), 22f, Color.WHITE, true)
             reasons.forEach {
                 panel.space()
                 panel.label(it.explanation, color = Color.WHITE)

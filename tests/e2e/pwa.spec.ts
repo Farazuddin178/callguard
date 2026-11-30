@@ -13,7 +13,7 @@ test('the generated shell precache stays under 2 MB and excludes speech assets',
   for (const chunk of ['how-to-guide', 'scam-game']) {
     expect(files.some(file => file.startsWith(`assets/${chunk}-`) && file.endsWith('.js'))).toBe(true)
   }
-  expect(files.filter(file => /\.wasm$|whisper\.worker|capture\.worklet|ort-wasm/.test(file))).toEqual([])
+  expect(files.filter(file => /\.wasm$|whisper\.worker|semantic\.worker|capture\.worklet|ort-wasm|^scam-model\//.test(file))).toEqual([])
   const assets = readdirSync(new URL('assets/', dist))
   for (const extension of ['wasm', 'mjs']) {
     expect(assets.some(file => file.startsWith('ort-wasm-simd-threaded.jsep-') && file.endsWith(`.${extension}`))).toBe(true)

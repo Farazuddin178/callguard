@@ -24,6 +24,7 @@ jobs:
       - name: Verify generated Android assets and scorer parity
         run: |
           npm run build:android-detect -- --check
+          npm run build:android-semantic
           npm test -- tests/android-detect.test.ts
       - uses: actions/setup-java@v5
         with:

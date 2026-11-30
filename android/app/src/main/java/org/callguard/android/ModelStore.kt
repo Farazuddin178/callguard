@@ -47,23 +47,8 @@ internal class ModelStore(
         if (!staging.deleteRecursively() || !staging.mkdir()) throw IOException("Cannot prepare model directory")
         try {
             val archive = staging.resolve("model.zip")
-            val checksum = MessageDigest.getInstance("SHA-256")
             val buffer = ByteArray(32 * 1024)
-            var bytes = 0L
-            download(model.url) { input ->
-                archive.outputStream().use { output ->
-                    while (true) {
-                        val count = input.read(buffer)
-                        if (count < 0) break
-                        bytes += count
-                        if (bytes > model.bytes) throw IOException("Incorrect model download size")
-                        checksum.update(buffer, 0, count)
-                        output.write(buffer, 0, count)
-                    }
-                }
-            }
-            val hash = checksum.digest().joinToString("") { "%02x".format(it) }
-            if (bytes != model.bytes || hash != model.sha256) throw IOException("Model verification failed")
+            download(model.url) { input -> copyVerifiedModel(input, archive, model.bytes, model.sha256) }
             val extracted = staging.resolve("extracted")
             unzip(archive, extracted, model.name, buffer)
             val folder = extracted.resolve(model.name)
@@ -117,7 +102,26 @@ internal class ModelStore(
 
 private fun CallLanguage.archive() = ModelArchive(model, bytes, sha256)
 
-private fun downloadModel(url: String, consume: (InputStream) -> Unit) {
+internal fun copyVerifiedModel(input: InputStream, file: File, expectedBytes: Long, sha256: String) {
+    val checksum = MessageDigest.getInstance("SHA-256")
+    val buffer = ByteArray(32 * 1024)
+    var bytes = 0L
+    file.outputStream().use { output ->
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            bytes += count
+            if (bytes > expectedBytes) throw IOException("Incorrect model download size")
+            checksum.update(buffer, 0, count)
+            output.write(buffer, 0, count)
+        }
+    }
+    if (bytes != expectedBytes || checksum.digest().toHex() != sha256) throw IOException("Model verification failed")
+}
+
+internal fun ByteArray.toHex(): String = joinToString("") { "%02x".format(it) }
+
+internal fun downloadModel(url: String, consume: (InputStream) -> Unit) {
     val connection = URI(url).toURL().openConnection() as HttpURLConnection
     try {
         connection.instanceFollowRedirects = false
