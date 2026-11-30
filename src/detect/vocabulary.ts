@@ -167,6 +167,20 @@ export const vocabulary = {
     'chhe ank|chhah ank|che ank|chhe digit|chha ankon|chhe ank ka code|card ki details|card ki expiry|satyapan code',
     'ओटीपी|ओ टी पी|यूपीआई पिन|यूपीआइ पिन|एटीएम पिन|ए टी एम पिन|एमपिन|एम पिन|सीवीवी|सी वी वी|कार्ड नंबर|कार्ड नम्बर|कार्ड की जानकारी|कार्ड डिटेल्स|कार्ड का विवरण|समाप्ति तिथि|एक्सपायरी डेट|पासवर्ड|पासकोड|छह अंक*|छह डिजिट|सत्यापन संख्या|सत्यापन कोड|वेरिफिकेशन कोड',
   ),
+  explicitCredential: terms(
+    'otp|o t p|one time password|one time code|upi pin|atm pin|debit pin|card pin|mpin|m pin|cvv|c v v|cvc|card number|password',
+    '', 'ओटीपी|ओ टी पी|यूपीआई पिन|यूपीआइ पिन|एटीएम पिन|ए टी एम पिन|एमपिन|एम पिन|सीवीवी|सी वी वी|कार्ड नंबर|कार्ड नम्बर|पासवर्ड',
+  ),
+  hypotheticalCredential: terms(
+    'if you see|if someone asks|if you get a request|if you are asked',
+    'agar koi maange|agar koi mange|maang aaye to|mang aaye to|agar koi bole',
+    'अगर कोई मांगे|अगर कोई माँगे|मांग आए तो|माँग आए तो|अगर कोई बोले',
+  ),
+  deliveryActor: terms('courier|rider|delivery person|delivery driver', 'delivery wala|rider|courier wala', 'राइडर|डिलीवरी वाला|कूरियर वाला'),
+  bankingContext: terms(
+    'bank account|bank app|banking app|online banking|net banking|banking|bank screen|bank password|kyc',
+    'bank ka app|bank ka khata|bank ke khate|khata verification', 'बैंक ऐप|बैंक का ऐप|बैंक खाता|बैंक खाते|बैंकिंग|केवाईसी',
+  ),
   code: terms('code|number|digits', 'ank|ankon|sankhya', 'कोड*|अंक*|संख्या'),
   codeContext: terms(
     'sms|texted|text message|bank message|verification|verify|security|authentication|confirmation|one time|six digit|6 digit|six number|received|just got|sent you|came through|on your phone',
@@ -179,9 +193,11 @@ export const vocabulary = {
   ),
   toCaller: terms('me|us|to me|to us|on this call|over the phone|on the line', 'mujhe|mujhko|hamko|humein|hamein|idhar|yahin', 'मुझे|मुझको|हमें|हमको|इधर|यहीं|इसी कॉल पर'),
   homeNetwork: terms('wifi|wi fi|wireless|router|hotspot|guest network', 'ghar ka internet', 'वाईफाई|वाई फाई|राउटर|हॉटस्पॉट|घर का इंटरनेट'),
-  deliveryRecipient: terms('to the courier|to your courier|to the delivery person|with the delivery agent|to the delivery agent|to the delivery boy|to the driver|tell the courier|tell the delivery person|tell the delivery boy|tell the delivery driver|give the courier|give the delivery driver|hand the courier', 'delivery boy ko|delivery wale ko|delivery waale ko|delivery ladke ko|courier wale ko', 'डिलीवरी वाले को|डिलीवरी बॉय को|डिलिवरी वाले को|डिलीवरी वाला सामने|डिलीवरी वाला गेट पर|कूरियर वाले को'),
-  deliveryProof: terms('delivery code|delivery otp|parcel code|package code|delivery pin', 'delivery ka otp|courier ka code', 'डिलीवरी ओटीपी|डिलीवरी कोड|पार्सल का कोड'),
+  deliveryRecipient: terms('to the courier|to your courier|to the delivery person|with the delivery agent|to the delivery agent|to the delivery boy|to the driver|to the rider|tell the courier|tell the delivery person|tell the delivery boy|tell the delivery driver|give the courier|give the delivery driver|hand the courier', 'delivery boy ko|delivery wale ko|delivery waale ko|delivery ladke ko|courier wale ko|rider ko', 'डिलीवरी वाले को|डिलीवरी बॉय को|डिलिवरी वाले को|डिलीवरी वाला सामने|डिलीवरी वाला गेट पर|कूरियर वाले को|राइडर को'),
+  deliveryProof: terms('delivery code|delivery otp|parcel code|package code|delivery pin', 'delivery ka otp|courier ka code', 'डिलीवरी ओटीपी|डिलीवरी का|डिलीवरी कोड|पार्सल का कोड'),
   inPerson: terms('in person|at the door|at our door|at your door|at the front door|at the gate|at your gate|face to face|at the counter', 'darwaze par|gate par|saamne', 'दरवाजे पर|दरवाज़े पर|गेट पर|सामने'),
+  deliveryHandoff: terms('at delivery|on delivery|when the delivery arrives|when the delivery person arrives|when the rider arrives', 'delivery ke time|delivery ke waqt|delivery milne par', 'डिलीवरी के समय|डिलीवरी के वक्त|डिलीवरी मिलने पर|जब डिलीवरी वाला दरवाजे पर|जब डिलीवरी वाला दरवाज़े पर'),
+  handoffOtp: terms('otp|o t p|one time password', 'otp', 'ओटीपी|ओ टी पी'),
   recipientMarker: terms('to|tell him|tell her|tell them|give him|give her|give them', 'ko|usko|unko', 'को|उसे|उनको'),
   agency: terms(
     'police|cbi|central bureau of investigation|ed|enforcement directorate|customs|trai|court|rbi|reserve bank|cyber cell|cyber crime cell|cybercrime|crime branch|narcotics|ncb|narcotics control bureau',
@@ -258,6 +274,7 @@ export const vocabulary = {
   sourceAfter: terms('', 'se', 'से'),
   account: terms('account|wallet|bank a c|bank profile', 'khat*|khaat*', 'खात*|अकाउंट*|अकाउन्ट*'),
   protected: terms('safe|secure|safeguard|verification|escrow|government|rbi|audit|holding|custody|security', 'surakshit*|sarkari|suraksha|satyapan|raksha|reserve bank', 'सुरक्षित|सरकारी|सत्यापन|एस्क्रो|आरबीआई|जाँच|रिजर्व बैंक|होल्डिंग|सुरक्षा'),
+  explicitProtected: terms('safe|secure|verification', 'surakshit*|satyapan', 'सुरक्षित|सत्यापन'),
   parcel: terms('parcel|package|packet|shipment|courier|consignment|fedex|fed ex|dhl|blue dart|bluedart', 'saamaan|samaan|dak', 'पार्सल*|पारसल|पासल|पैकेट*|पैकेज*|शिपमेंट*|कूरियर*|फेडएक्स|फेड एक्स|डीएचएल|डी एच एल|ब्लू डार्ट'),
   owner: terms('your name|using your identity|linked to you|addressed to you', 'aapke naam|tumhare naam', 'आपके नाम|तुम्हारे नाम|आपके पते'),
   possessive: terms('your', 'aapka|aapke|aapki|tumhara|tumhare|tumhari', 'आपका|आपके|आपकी|तुम्हारा|तुम्हारे|तुम्हारी'),
@@ -447,6 +464,7 @@ export const vocabulary = {
   advice: terms('beware|watch out|be careful|hang up|end the call|call your bank|call the bank|do not comply|block the number|report the call', 'savdhan|satark|phone kaat dena|phone rakh dena|phone rakh do|branch se khud', 'सावधान|सतर्क|फोन काट देना|फोन रख देना|कॉल काट देना|बैंक से पूछना|शाखा से पूछ'),
   news: terms('on the news|in the news|the news said|the news covered|evening news|in the newspaper|a report about|scam advisory|fraud warning', 'news mein|news me|khabar mein|akhbar mein', 'खबर* में|अखबार* में|समाचार में|घोटाले की चेतावनी'),
   reported: terms('he said|she said|they said|he told|she told|he mentioned|she mentioned|his team said', 'usne kaha|usne bataya|unhone kaha|ve kehte', 'उसने कहा|उसने बताया|उन्होंने कहा|उन्होंने बताया|वे कहते हैं'),
+  menuExample: terms('the sample menu says|in this sample menu|the recording in the tutorial says', 'tutorial mein menu bolta hai|menu ke example mein', 'मेन्यू के उदाहरण में|वीडियो में रिकॉर्डिंग कहती है'),
   attribution: terms('said|told|reported|mentioned', 'kaha|bataya|batayi|bola|bole|suna', 'कहा|बताया|बताई|बोला|रिपोर्ट में'),
   thirdPerson: terms('he|she|they|his team|her team', 'usne|unhone|voh|woh|vo|wo|ve', 'उसने|वह|उन्होंने|वे|वो|उसकी टीम'),
   scamActor: terms('scammer|scammers|fraudster|fraudsters|such callers|fake callers|imposters|impostors|con artists|these callers', 'thag*|dhokhebaz*|dhokhebaaz*|dhokha dene wale|aise caller|aise log', 'ठग*|धोखेबाज*|धोखेबाज़*|जालसाज*|घोटालेबाज*|फर्जी कॉलर|ऐसे कॉलर|ऐसे लोग'),
@@ -456,6 +474,22 @@ export const vocabulary = {
     'कहते हैं|बोलते हैं|कह सकते हैं|बोल सकते हैं|कहेंगे|बोलेंगे|को कहते हैं|को बोलते हैं|मांगते हैं|माँगते हैं',
   ),
   warningNotice: terms('warning|alert|advisory|scam awareness', 'chetavni|chetawani|satarkta|savdhani|warning', 'चेतावनी|अलर्ट|सावधानी|सलाह|एडवाइजरी'),
+  quoteFrame: terms(
+    'scammers say|the scammer says|the caller says|the caller said|the clip says|the clip said|they ask you to|for example|in this example|this is an example|the example|the video says|in that tutorial|in the tutorial',
+    'bolta hai|bolte hai|bolte hain|bolta|kehte hain|kehte hai|keh raha|keh rahe|aise bolte|example mein|video mein bola|udaharan',
+    'बोलता|बोलता है|बोलते हैं|कहते हैं|कह रहा|कह रहे|कह रही|उदाहरण|वीडियो में कहा|वीडियो में कहते हैं|मिसाल के तौर पर',
+  ),
+  protectiveResponse: terms(
+    'do not|don t|never|refuse the request|ignore that|tell your family|let your family know|warn your family|hang up',
+    'mat karna|mat karo|mat bhejna|nahi bhejna|nahin bhejna|mat batao|mat batana|mat bataiye|bataiye mat|bilkul nahi|bilkul nahin|gharwalon ko batao|parivar ko khabar|phone kaat|mat dena',
+    'मत करना|मत करो|मत भेजना|नहीं भेजना|मत बताना|मत बताओ|मत बताइए|बताइए मत|बताएं मत|बिल्कुल नहीं|परिवार को खबर|घरवालों को खबर|परिवार को बताओ|फोन काट|मत देना',
+  ),
+  terminalDenial: terms(
+    '',
+    'lete nahi|lete nahin|nahi lete|nahin lete|nahi chahiye|nahin chahiye|chahiye nahi|mat batana|mat bataiye|mat bhejna|nahi bhejna|nahin bhejna|bilkul nahi|bilkul nahin',
+    'लेते नहीं|नहीं लेते|नहीं चाहिए|चाहिए नहीं|मत बताइए|मत बताना|नहीं बताना|मत भेजना|नहीं भेजना|बिल्कुल नहीं',
+  ),
+  correctionFrame: terms('when you hear that|if you hear that|after hearing that', 'ye sunke|ye sunkar|yeh sunke|yeh sunkar|aisa sunkar', 'ये सुनकर|यह सुनकर|ऐसा सुनकर'),
   topic: terms('scam|scams|fraud|fraud schemes|ghotala', 'dhokha|thagi', 'घोटाला|घोटाले|धोखाधड़ी|ठगी|स्कैम'),
   explanationFrame: terms('is when|are when|means when|is a common|happens when|often tell|often ask', 'ka matlab|hota hai jab|ke baare mein', 'का मतलब|होता है जब|के बारे में'),
 } satisfies Record<string, readonly string[]>

@@ -35,6 +35,8 @@ function checkTree(path: string, failures: string[]): void {
     if (entry.isDirectory() && !ignoredDirectories.has(relativePath)) {
       checkTree(relativePath, failures)
     } else if (entry.isFile()) {
+      // The frozen multilingual tokenizer vocabulary is a verified model asset.
+      if (relativePath === 'public/scam-model/tokenizer.json') continue
       checkFile(relativePath, failures)
     }
   }

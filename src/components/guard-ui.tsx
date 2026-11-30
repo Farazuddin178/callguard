@@ -1,7 +1,7 @@
 import { BookOpen, CaretDown as ChevronDown, Check, Microphone as Mic, ShieldCheck, Warning as AlertTriangle, WarningCircle as CircleAlert } from '@phosphor-icons/react'
 import type { CSSProperties, ReactNode } from 'react'
 import type { RiskResult } from '../detect/score'
-import { getRuleExplanation, type Copy } from '../i18n'
+import { getCallWindowExplanation, getModelCategoryExplanation, getRuleExplanation, type Copy } from '../i18n'
 import { isLanguage } from '../settings'
 import type { ModelProgress, SpeechLanguage } from '../speech/types'
 
@@ -78,23 +78,25 @@ export function RiskGauge({ copy, risk, compact, verdict, statusHint }: {
   copy: Copy; risk: RiskResult; compact?: boolean; verdict?: string; statusHint?: ReactNode
 }) {
   const Icon = riskIcons[risk.level]
-  const noRules = !compact && risk.rules.length === 0
+  const noReasons = !compact && !risk.rules.length && !risk.modelCategories?.length
   return (
     <section className="risk-card surface" data-level={risk.level}>
       <h2>{copy.risk}</h2>
       <RiskDial score={risk.score} />
-      <div className="risk-label" role="status"><Icon aria-hidden="true" />{verdict ?? (noRules ? copy.noWarningSigns : copy[risk.level])}{statusHint}</div>
-      {noRules && <p>{copy.safeHint}</p>}
+      <div className="risk-label" role="status"><Icon aria-hidden="true" />{verdict ?? (noReasons ? copy.noWarningSigns : copy[risk.level])}{statusHint}</div>
+      {noReasons && <p>{copy.safeHint}</p>}
     </section>
   )
 }
 
 export function Reasons({ copy, risk, language }: { copy: Copy; risk: RiskResult; language: SpeechLanguage }) {
-  if (!risk.rules.length) return null
+  if (!risk.rules.length && !risk.modelCategories?.length) return null
   return (
     <section className="reasons surface">
-      <h2>{copy.reasons}</h2>
-      <ul>{risk.rules.map(rule => <li key={rule.id}>{getRuleExplanation(rule.id, language)}</li>)}</ul>
+      <h2>{risk.rules.length ? copy.reasons : copy.modelReasons}</h2>
+      <ul>{risk.callEvidence ? risk.callEvidence.map((item, i) => <li key={i}>{getCallWindowExplanation(item, language)}</li>)
+        : <>{risk.rules.map(rule => <li key={rule.id}>{getRuleExplanation(rule.id, language)}</li>)}
+          {(!risk.rules.length || risk.modelEscalated) && risk.modelCategories?.map(category => <li key={category}>{getModelCategoryExplanation(category, language)}</li>)}</>}</ul>
     </section>
   )
 }

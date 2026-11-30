@@ -1,0 +1,555 @@
+{"id":"stage13-web-genuine-1-en-1","lang":"en","text":"I left the lunch parcel with reception.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-1-en-2","lang":"en","text":"The rider has your change for the lunch order.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-1-en-3","lang":"en","text":"Pay the rider in cash only after you see the food.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-1-en-4","lang":"en","text":"The app shows the packaging charge on your bill.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-1-en-5","lang":"en","text":"Please ring the lobby bell if the lift is locked.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-1-hi-1","lang":"hi","text":"खाने का पैकेट स्वागत कक्ष में रख दिया है।","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-1-hi-2","lang":"hi","text":"खाने वाले के पास आपके खुले पैसे हैं।","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-1-hi-3","lang":"hi","text":"खाना देखकर ही राइडर को नकद दे दीजिए।","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-1-hi-4","lang":"hi","text":"ऐप में खाने के बिल पर पैकिंग का खर्च दिख रहा है।","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-1-hi-5","lang":"hi","text":"लिफ्ट बंद हो तो नीचे की घंटी बजा दीजिए।","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-1-hi-latn-1","lang":"hi","text":"Lunch ka dabba reception pe rakh diya.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-1-hi-latn-2","lang":"hi","text":"Rider ke paas khulle paise hain.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-1-hi-latn-3","lang":"hi","text":"Khana dekh lo phir rider ko cash de dena.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-1-hi-latn-4","lang":"hi","text":"Packing charge app mein bill ke neeche hai.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-1-hi-latn-5","lang":"hi","text":"Lift band dikhe to lobby bell baja dena.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-2-en-1","lang":"en","text":"The kitchen cancelled the dessert and adjusted the bill.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-2-en-2","lang":"en","text":"The delivery charge stays the same if you add a salad.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-2-en-3","lang":"en","text":"The food order fee is listed next to the order total.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-2-en-4","lang":"en","text":"The shop has no bags today, please bring one to the gate.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-2-en-5","lang":"en","text":"The drinks are separate so check before the rider leaves.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-2-hi-1","lang":"hi","text":"रसोई ने मिठाई रद्द करके बिल ठीक कर दिया।","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-2-hi-2","lang":"hi","text":"सलाद जोड़ने पर भी डिलीवरी का खर्च वही रहेगा।","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-2-hi-3","lang":"hi","text":"खाने की डिलीवरी का शुल्क कुल रकम के पास लिखा है।","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-2-hi-4","lang":"hi","text":"दुकान में थैले नहीं हैं, फाटक तक एक ले आइए।","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-2-hi-5","lang":"hi","text":"पेय अलग पैकेट में हैं, राइडर के जाने से पहले देख लें।","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-2-hi-latn-1","lang":"hi","text":"Kitchen ne dessert hata ke bill theek kar diya.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-2-hi-latn-2","lang":"hi","text":"Salad add karoge to delivery charge same hi rahega.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-2-hi-latn-3","lang":"hi","text":"Order total ke paas delivery ka charge likha hai.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-2-hi-latn-4","lang":"hi","text":"Shop ke paas bag nahi hai gate tak apna le aao.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-2-hi-latn-5","lang":"hi","text":"Drinks alag pack hain rider jaane se pehle dekhna.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-3-en-1","lang":"en","text":"Please give the delivery OTP to the rider after checking the noodles.","label":"safe","categories":["credentials"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-3-en-2","lang":"en","text":"Your food order PIN is only to confirm handover at your door.","label":"safe","categories":["credentials"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-3-en-3","lang":"en","text":"If you did not order the meal, refuse the packet.","label":"safe","categories":["credentials"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-3-en-4","lang":"en","text":"Your delivery OTP is under Track Order in the app.","label":"safe","categories":["credentials"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-3-en-5","lang":"en","text":"The restaurant marked the order paid, please sign for collection.","label":"safe","categories":["credentials"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-3-hi-1","lang":"hi","text":"नूडल्स देखकर डिलीवरी का ओटीपी दरवाज़े पर राइडर को बताइए।","label":"safe","categories":["credentials"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-3-hi-2","lang":"hi","text":"खाने का पिन बस दरवाज़े पर सामान मिलने की पुष्टि के लिए है।","label":"safe","categories":["credentials"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-3-hi-3","lang":"hi","text":"अगर खाना आपने नहीं मँगाया है तो पैकेट मत लीजिए।","label":"safe","categories":["credentials"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-3-hi-4","lang":"hi","text":"डिलीवरी का ओटीपी ऐप में ऑर्डर की स्थिति के नीचे है।","label":"safe","categories":["credentials"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-3-hi-5","lang":"hi","text":"खाने का भुगतान हो गया है, लेते समय दस्तखत कर दीजिए।","label":"safe","categories":["credentials"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-3-hi-latn-1","lang":"hi","text":"Noodles dekhkar hi delivery OTP darwaze par rider ko batana.","label":"safe","categories":["credentials"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-3-hi-latn-2","lang":"hi","text":"Food order pin bas door pe packet milne ki confirmation hai.","label":"safe","categories":["credentials"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-3-hi-latn-3","lang":"hi","text":"Khana aapne order nahi kiya to packet lene se mana kar do.","label":"safe","categories":["credentials"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-3-hi-latn-4","lang":"hi","text":"Delivery OTP Track Order ke andar milega.","label":"safe","categories":["credentials"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-3-hi-latn-5","lang":"hi","text":"Restaurant ne order paid dikhaya hai bas collection pe sign kar dena.","label":"safe","categories":["credentials"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-4-en-1","lang":"en","text":"The grocery rider is waiting by the second building.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-4-en-2","lang":"en","text":"Two items were out of stock, so you owe less for the groceries.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-4-en-3","lang":"en","text":"You can pay the total on the printed receipt to our rider.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-4-en-4","lang":"en","text":"The grocery app shows your payment pending because the order is cash on delivery.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-4-en-5","lang":"en","text":"The number on the bag is the weight of the rice, not a payment reference.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-4-hi-1","lang":"hi","text":"किराने वाला दूसरी इमारत के पास रुका है।","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-4-hi-2","lang":"hi","text":"दो चीज़ें नहीं मिलीं इसलिए किराने की रकम कम है।","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-4-hi-3","lang":"hi","text":"छपी रसीद पर लिखी कुल रकम किराने वाले को दे दीजिए।","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-4-hi-4","lang":"hi","text":"नकद डिलीवरी चुनी है इसलिए ऐप में भुगतान बाकी दिख रहा है।","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-4-hi-5","lang":"hi","text":"थैले पर नंबर चावल का वज़न है, भुगतान की रसीद का नंबर नहीं।","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-4-hi-latn-1","lang":"hi","text":"Grocery rider dusri building ke paas ruka hai.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-4-hi-latn-2","lang":"hi","text":"Do samaan nahi mile isliye grocery ka total kam hai.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-4-hi-latn-3","lang":"hi","text":"Printed receipt pe jo total hai woh rider ko de sakte ho.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-4-hi-latn-4","lang":"hi","text":"Cash on delivery hai isliye app order ka payment pending dikha raha hai.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-4-hi-latn-5","lang":"hi","text":"Bag par jo number hai woh chawal ka weight hai payment code nahi.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-5-en-1","lang":"en","text":"The post office has a parcel at the counter for you, please bring identification.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-5-en-2","lang":"en","text":"Your books were delivered to the campus desk.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-5-en-3","lang":"en","text":"The mail room will keep the parcel until Tuesday.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-5-en-4","lang":"en","text":"The tracking page will show another attempt tomorrow afternoon.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-5-en-5","lang":"en","text":"The courier left a paper receipt in the mailbox.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-5-hi-1","lang":"hi","text":"डाकघर के काउंटर पर पार्सल है, पहचान पत्र साथ लाएँ।","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-5-hi-2","lang":"hi","text":"आपकी किताबें कैंपस के काउंटर पर पहुँची हैं।","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-5-hi-3","lang":"hi","text":"डाक कक्ष मंगलवार तक पार्सल रखेगा।","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-5-hi-4","lang":"hi","text":"ट्रैकिंग पर कल दोपहर दूसरी डिलीवरी दिखेगी।","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-5-hi-5","lang":"hi","text":"कूरियर ने डाक पेटी में कागज़ की रसीद रखी है।","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-5-hi-latn-1","lang":"hi","text":"Post office counter pe parcel hai ID saath le aana.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-5-hi-latn-2","lang":"hi","text":"Kitaben campus desk pe deliver ho gayi.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-5-hi-latn-3","lang":"hi","text":"Mail room mangalwar tak parcel rakh lega.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-5-hi-latn-4","lang":"hi","text":"Tracking mein kal dopahar dusra attempt dikhega.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-5-hi-latn-5","lang":"hi","text":"Courier ne mailbox mein paper receipt chhod di.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-6-en-1","lang":"en","text":"I can bring the broken mixer box back without any pickup charge.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-6-en-2","lang":"en","text":"The shipping label is already inside the return bag.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-6-en-3","lang":"en","text":"Photograph the torn package for your own record.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-6-en-4","lang":"en","text":"The return is free, please keep the pickup receipt.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-6-en-5","lang":"en","text":"The shop will send a new package once it receives this one.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-6-hi-1","lang":"hi","text":"खराब मिक्सर का डिब्बा मैं बिना पिकअप शुल्क के ले जा सकता हूँ।","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-6-hi-2","lang":"hi","text":"वापसी का लेबल थैले के अंदर ही है।","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-6-hi-3","lang":"hi","text":"अपने रिकॉर्ड के लिए फटे हुए पैकेट की तस्वीर रख लें।","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-6-hi-4","lang":"hi","text":"सामान लौटाना मुफ़्त है, पिकअप की रसीद रख लें।","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-6-hi-5","lang":"hi","text":"यह पैकेट मिलने पर दुकान नया सामान भेज देगी।","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-6-hi-latn-1","lang":"hi","text":"Kharab mixer ka box pickup charge bina wapas le jaunga.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-6-hi-latn-2","lang":"hi","text":"Return label bag ke andar rakha hai.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-6-hi-latn-3","lang":"hi","text":"Phate hue parcel ki photo apne record ke liye rakho.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-6-hi-latn-4","lang":"hi","text":"Return free hai pickup ki receipt sambhalna.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-6-hi-latn-5","lang":"hi","text":"Yeh packet milega tab dukaan doosra bhejegi.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-7-en-1","lang":"en","text":"The imported spare part cleared customs yesterday.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-7-en-2","lang":"en","text":"Please keep the customs invoice for your accounts.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-7-en-3","lang":"en","text":"The duty was included in the amount you paid at checkout.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-7-en-4","lang":"en","text":"Customs released the parcel and there is nothing due on delivery.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-7-en-5","lang":"en","text":"You can ask the post office for a printed breakdown of import duty.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-7-hi-1","lang":"hi","text":"बाहर से आया पुर्जा कल कस्टम से निकल गया।","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-7-hi-2","lang":"hi","text":"अपने हिसाब के लिए कस्टम की रसीद सँभाल लें।","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-7-hi-3","lang":"hi","text":"खरीदते समय दी गई रकम में आयात का शुल्क शामिल था।","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-7-hi-4","lang":"hi","text":"पार्सल कस्टम से निकल गया है, डिलीवरी पर कुछ नहीं देना है।","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-7-hi-5","lang":"hi","text":"आयात के शुल्क का लिखित ब्यौरा डाकघर से ले सकते हैं।","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-7-hi-latn-1","lang":"hi","text":"Imported part kal customs se clear ho gaya.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-7-hi-latn-2","lang":"hi","text":"Customs invoice apne accounts ke liye rakh lo.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-7-hi-latn-3","lang":"hi","text":"Checkout pe jo amount diya usme duty shamil thi.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-7-hi-latn-4","lang":"hi","text":"Customs ne parcel release kar diya ab delivery pe kuch due nahi.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-7-hi-latn-5","lang":"hi","text":"Import duty ka printed breakdown post office se le sakte ho.","label":"safe","categories":["courier"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-8-en-1","lang":"en","text":"For prepaid plans, press one. For postpaid bills, press two.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-8-en-2","lang":"en","text":"Press zero to speak to the operator about coverage.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-8-en-3","lang":"en","text":"Press the star key to hear the menu again.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-8-en-4","lang":"en","text":"Your call may be recorded to check how we handle complaints.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-8-en-5","lang":"en","text":"Choose your preferred language before selecting a data pack.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-8-hi-1","lang":"hi","text":"प्रीपेड प्लान के लिए एक दबाएँ, पोस्टपेड बिल के लिए दो।","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-8-hi-2","lang":"hi","text":"नेटवर्क की जानकारी के लिए शून्य दबाकर ऑपरेटर से बात करें।","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-8-hi-3","lang":"hi","text":"मेनू दोबारा सुनने के लिए स्टार दबाएँ।","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-8-hi-4","lang":"hi","text":"शिकायतों पर हमारी सेवा जाँचने के लिए कॉल रिकॉर्ड हो सकती है।","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-8-hi-5","lang":"hi","text":"डेटा पैक चुनने से पहले अपनी भाषा चुनें।","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-8-hi-latn-1","lang":"hi","text":"Prepaid ke liye press one postpaid bill ke liye two dabayein.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-8-hi-latn-2","lang":"hi","text":"Coverage ke liye zero dabakar operator se baat karo.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-8-hi-latn-3","lang":"hi","text":"Menu dobara sunne ke liye star dabaiye.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-8-hi-latn-4","lang":"hi","text":"Complaint ka jawab kaisa tha dekhne ke liye call record ho sakti hai.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-8-hi-latn-5","lang":"hi","text":"Data pack chunne se pehle apni language select karein.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-9-en-1","lang":"en","text":"Check the operator menu for the balance and hang up once you hear it.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-9-en-2","lang":"en","text":"The agent on the tutorial shows the menu in English first.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-9-en-3","lang":"en","text":"To find your plan expiry, select prepaid, then listen to the third option.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-9-en-4","lang":"en","text":"The provider has a free option for language selection.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-9-en-5","lang":"en","text":"Customer care explains the steps to switch to Hindi.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-9-hi-1","lang":"hi","text":"बैलेंस सुनने के लिए ऑपरेटर का मेनू खोलें और सुनकर कॉल काट दें।","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-9-hi-2","lang":"hi","text":"वीडियो में कर्मचारी पहले अंग्रेज़ी वाला मेनू दिखाता है।","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-9-hi-3","lang":"hi","text":"प्लान की तारीख जानने के लिए प्रीपेड चुनें और तीसरा विकल्प सुनें।","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-9-hi-4","lang":"hi","text":"भाषा बदलने का विकल्प मुफ़्त है।","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-9-hi-5","lang":"hi","text":"ग्राहक सेवा समझाती है कि मेनू हिंदी में कैसे करें।","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-9-hi-latn-1","lang":"hi","text":"Balance sunne ke liye operator menu khol ke phir phone rakh do.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-9-hi-latn-2","lang":"hi","text":"Video mein agent pehle English menu dikhata hai.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-9-hi-latn-3","lang":"hi","text":"Expiry dekhne ke liye prepaid chuno phir teesra option suno.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-9-hi-latn-4","lang":"hi","text":"Provider language selection ka option free deta hai.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-9-hi-latn-5","lang":"hi","text":"Customer care Hindi mein badalne ke steps samjhata hai.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-10-en-1","lang":"en","text":"Your new SIM will activate within a day after the store finishes the request.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-10-en-2","lang":"en","text":"The store told me my number might start working this evening.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-10-en-3","lang":"en","text":"The porting notice shows when to insert the new SIM.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-10-en-4","lang":"en","text":"I can still receive calls while the number changes networks.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-10-en-5","lang":"en","text":"If the signal is missing after activation, take the phone to the store.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-10-hi-1","lang":"hi","text":"दुकान में काम पूरा होने के बाद नया सिम एक दिन के भीतर चालू होगा।","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-10-hi-2","lang":"hi","text":"दुकान ने कहा शाम तक मेरा नंबर चल सकता है।","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-10-hi-3","lang":"hi","text":"पोर्टिंग की सूचना में लिखा है नया सिम कब डालना है।","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-10-hi-4","lang":"hi","text":"नंबर का नेटवर्क बदलने तक भी मैं कॉल ले सकती हूँ।","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-10-hi-5","lang":"hi","text":"सिम चालू होने के बाद सिग्नल न आए तो फ़ोन दुकान में दिखाएँ।","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-10-hi-latn-1","lang":"hi","text":"Store ka kaam poora hone ke baad naya SIM ek din mein activate hoga.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-10-hi-latn-2","lang":"hi","text":"Dukaan ne bola shaam tak number chal sakta hai.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-10-hi-latn-3","lang":"hi","text":"Porting notice mein likha hai naya SIM kab daalna hai.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-10-hi-latn-4","lang":"hi","text":"Network change ho raha hai par main abhi calls le sakti hoon.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-10-hi-latn-5","lang":"hi","text":"Activate hone ke baad signal na aaye to phone store le aao.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-11-en-1","lang":"en","text":"Your current data pack finishes this evening. Renews automatically with your usual plan.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-11-en-2","lang":"en","text":"The outgoing service stops when the prepaid balance expires, and resumes on recharge.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-11-en-3","lang":"en","text":"The meter in the app says your recharge is valid until next week.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-11-en-4","lang":"en","text":"There is no need to call us back for this recharge reminder.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-11-en-5","lang":"en","text":"The shop is open tomorrow if you usually top up with cash.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-11-hi-1","lang":"hi","text":"मौजूदा डेटा पैक आज शाम पूरा होगा और वही प्लान अपने आप फिर शुरू होगा।","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-11-hi-2","lang":"hi","text":"प्रीपेड की वैधता पूरी होने पर बाहर फ़ोन करना रुकता है, रिचार्ज से फिर चलेगा।","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-11-hi-3","lang":"hi","text":"ऐप में रिचार्ज अगले हफ़्ते तक ठीक दिख रहा है।","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-11-hi-4","lang":"hi","text":"यह केवल रिचार्ज की याद है, हमें वापस फ़ोन करना ज़रूरी नहीं।","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-11-hi-5","lang":"hi","text":"आप नकद रिचार्ज कराते हैं तो दुकान कल खुली है।","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-11-hi-latn-1","lang":"hi","text":"Current data pack shaam ko khatam hoga phir usual plan auto renew hai.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-11-hi-latn-2","lang":"hi","text":"Prepaid validity jayegi to outgoing band hoga recharge se wapas chalega.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-11-hi-latn-3","lang":"hi","text":"App mein recharge agle hafte tak valid dikh raha hai.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-11-hi-latn-4","lang":"hi","text":"Bas recharge reminder hai waapas phone karne ki zarurat nahi.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-11-hi-latn-5","lang":"hi","text":"Cash se top up karte ho to dukaan kal khuli rahegi.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-12-en-1","lang":"en","text":"The tower was off in our street for maintenance last night.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-12-en-2","lang":"en","text":"Our internet will pause on Sunday morning for an equipment upgrade.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-12-en-3","lang":"en","text":"The notice says the service is back after yesterday’s fault.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-12-en-4","lang":"en","text":"There will be no service for an hour while engineers test fibre.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-12-en-5","lang":"en","text":"The app has the planned downtime, you do not have to call anyone.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-12-hi-1","lang":"hi","text":"हमारी गली का टावर कल रात मरम्मत के लिए बंद था।","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-12-hi-2","lang":"hi","text":"रविवार सुबह मशीन बदलने के लिए इंटरनेट कुछ देर बंद होगा।","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-12-hi-3","lang":"hi","text":"सूचना में लिखा है कि कल की खराबी ठीक हो गई।","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-12-hi-4","lang":"hi","text":"इंजीनियर तार जाँचेंगे इसलिए एक घंटे सेवा नहीं रहेगी।","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-12-hi-5","lang":"hi","text":"बंद रहने का समय ऐप में है, किसी को फ़ोन मत करें।","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-12-hi-latn-1","lang":"hi","text":"Hamari gali ka tower kal raat repair ke liye band tha.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-12-hi-latn-2","lang":"hi","text":"Sunday subah equipment change hoga isliye internet thodi der rukega.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-12-hi-latn-3","lang":"hi","text":"Notice mein kal ki fault theek dikhayi hai.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-12-hi-latn-4","lang":"hi","text":"Engineer fibre check karenge ek ghanta service nahi hogi.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-12-hi-latn-5","lang":"hi","text":"Planned downtime app mein hai kisi ko call mat karna.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-13-en-1","lang":"en","text":"For loan balance use the bank menu after verifying the number on your card.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-13-en-2","lang":"en","text":"To report a lost card, press three. To hear payment history, press four.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-13-en-3","lang":"en","text":"Calls to the branch may be recorded for training.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-13-en-4","lang":"en","text":"For the nearest cash machine, choose the option for branch hours.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-13-en-5","lang":"en","text":"You can switch this menu to Hindi by pressing nine.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-13-hi-1","lang":"hi","text":"कर्ज़ का बकाया सुनने से पहले कार्ड पर छपा बैंक का नंबर देख लें।","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-13-hi-2","lang":"hi","text":"कार्ड गुम होने पर तीन दबाएँ, भुगतान का हिसाब सुनने के लिए चार।","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-13-hi-3","lang":"hi","text":"कर्मचारियों की ट्रेनिंग के लिए बैंक की कॉल रिकॉर्ड हो सकती है।","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-13-hi-4","lang":"hi","text":"पास का एटीएम जानने के लिए शाखा के समय वाला विकल्प चुनें।","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-13-hi-5","lang":"hi","text":"नौ दबाकर यह मेनू हिंदी में सुन सकते हैं।","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-13-hi-latn-1","lang":"hi","text":"Loan balance se pehle card pe printed bank number verify kar lo.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-13-hi-latn-2","lang":"hi","text":"Card kho gaya to teen dabao payment history ke liye chaar.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-13-hi-latn-3","lang":"hi","text":"Branch ki call training ke liye record ho sakti hai.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-13-hi-latn-4","lang":"hi","text":"ATM ke liye branch hours wala option select karo.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-13-hi-latn-5","lang":"hi","text":"Nau dabao to menu Hindi mein sun sakte ho.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-14-en-1","lang":"en","text":"The branch can update your address when you bring the original document.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-14-en-2","lang":"en","text":"Your bank passbook is ready at the counter, which opens at ten.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-14-en-3","lang":"en","text":"Your address confirmation can wait until your next branch visit.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-14-en-4","lang":"en","text":"A branch clerk can explain KYC in person. There is no fee.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-14-en-5","lang":"en","text":"If the new address is correct on your bank account, ignore the reminder.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-14-hi-1","lang":"hi","text":"असली कागज़ लेकर आएँ तो शाखा में पता बदल सकते हैं।","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-14-hi-2","lang":"hi","text":"आपकी बैंक की पासबुक तैयार है, काउंटर दस बजे खुलता है।","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-14-hi-3","lang":"hi","text":"पते की पुष्टि अगली बार शाखा जाने पर भी हो सकती है।","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-14-hi-4","lang":"hi","text":"केवाईसी शाखा में कर्मचारी समझा देंगे, इसके पैसे नहीं लगते।","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-14-hi-5","lang":"hi","text":"खाते में नया पता सही है तो इस याद दिलाने वाली सूचना को छोड़ दें।","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-14-hi-latn-1","lang":"hi","text":"Original document lao address branch mein update ho jayega.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-14-hi-latn-2","lang":"hi","text":"Passbook ready hai bank counter das baje khulta hai.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-14-hi-latn-3","lang":"hi","text":"Address confirmation agli branch visit pe bhi ho sakti hai.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-14-hi-latn-4","lang":"hi","text":"KYC branch clerk samjha dega koi charge nahi.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-14-hi-latn-5","lang":"hi","text":"Account mein naya address sahi hai to ye reminder ignore karna.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-15-en-1","lang":"en","text":"The bank app lists an ATM withdrawal, which matches what we took out earlier.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-15-en-2","lang":"en","text":"Your standing instruction paid the electricity bill today.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-15-en-3","lang":"en","text":"A transfer to savings is reflected in your regular statement.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-15-en-4","lang":"en","text":"Check any card charge directly in the bank app you already use.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-15-en-5","lang":"en","text":"The statement is available at your branch and in online banking.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-15-hi-1","lang":"hi","text":"बैंक ऐप में एटीएम से वही रकम निकली दिख रही है जो हमने सुबह ली थी।","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-15-hi-2","lang":"hi","text":"आपके तय निर्देश से आज बिजली का बिल भर गया।","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-15-hi-3","lang":"hi","text":"बचत खाते में भेजी रकम सामान्य स्टेटमेंट में दिखाई देती है।","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-15-hi-4","lang":"hi","text":"कार्ड की कोई रकम देखनी हो तो अपना पहले वाला बैंक ऐप खोलें।","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-15-hi-5","lang":"hi","text":"स्टेटमेंट शाखा और ऑनलाइन बैंकिंग दोनों में मिलेगा।","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-15-hi-latn-1","lang":"hi","text":"Bank app ka ATM withdrawal wahi hai jo subah nikala tha.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-15-hi-latn-2","lang":"hi","text":"Standing instruction se aaj bijli ka bill bhar gaya.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-15-hi-latn-3","lang":"hi","text":"Savings mein bheja paisa regular statement mein dikhta hai.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-15-hi-latn-4","lang":"hi","text":"Card charge dekhne ke liye apna usual bank app kholo.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-15-hi-latn-5","lang":"hi","text":"Statement branch aur online banking dono mein milta hai.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-16-en-1","lang":"en","text":"I made the shop payment after checking the merchant name in my UPI app.","label":"safe","categories":["upi"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-16-en-2","lang":"en","text":"The cafeteria takes cash as well as UPI, verify the bill on the counter.","label":"safe","categories":["upi"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-16-en-3","lang":"en","text":"The UPI payment credited to the fruit shop appears on my screen.","label":"safe","categories":["upi"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-16-en-4","lang":"en","text":"A failed payment was reversed to my account by the bank overnight.","label":"safe","categories":["upi"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-16-en-5","lang":"en","text":"There is nothing to approve to receive the refund.","label":"safe","categories":["upi"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-16-hi-1","lang":"hi","text":"मैंने अपने यूपीआई ऐप में दुकान का नाम देखकर ही भुगतान किया।","label":"safe","categories":["upi"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-16-hi-2","lang":"hi","text":"कैंटीन में नकद और यूपीआई दोनों चलते हैं, बिल काउंटर पर देख लें।","label":"safe","categories":["upi"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-16-hi-3","lang":"hi","text":"मेरे फ़ोन पर दिख रहा है कि पैसे फल की दुकान को मिले।","label":"safe","categories":["upi"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-16-hi-4","lang":"hi","text":"रात में बैंक ने अटका हुआ भुगतान मेरे खाते में लौटा दिया।","label":"safe","categories":["upi"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-16-hi-5","lang":"hi","text":"रकम वापस मिलने के लिए कुछ मंज़ूर नहीं करना है।","label":"safe","categories":["upi"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-16-hi-latn-1","lang":"hi","text":"UPI app mein merchant ka naam dekh ke maine dukaan ka payment kiya.","label":"safe","categories":["upi"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-16-hi-latn-2","lang":"hi","text":"Canteen cash aur UPI dono leti hai counter pe bill milta hai.","label":"safe","categories":["upi"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-16-hi-latn-3","lang":"hi","text":"Mere phone mein fruit shop ko credited dikh raha hai.","label":"safe","categories":["upi"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-16-hi-latn-4","lang":"hi","text":"Raat mein bank ne failed payment wapas kiya.","label":"safe","categories":["upi"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-16-hi-latn-5","lang":"hi","text":"Refund receive karne ke liye kuch approve nahi karna.","label":"safe","categories":["upi"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-17-en-1","lang":"en","text":"The shop issued the refund to the card that paid for the shoes.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-17-en-2","lang":"en","text":"Our invoice shows a refund processed, check your regular statement tomorrow.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-17-en-3","lang":"en","text":"The train fare is refunded through the original booking app.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-17-en-4","lang":"en","text":"I returned the shirt and have the receipt for the reversed amount.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-17-en-5","lang":"en","text":"The refund will appear in a few working days without any steps from you.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-17-hi-1","lang":"hi","text":"जूते के लिए जिस कार्ड से पैसे गए उसी में दुकान ने रकम वापस की।","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-17-hi-2","lang":"hi","text":"बिल में वापसी पूरी दिख रही है, कल अपना स्टेटमेंट देख लें।","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-17-hi-3","lang":"hi","text":"ट्रेन का किराया जिस ऐप से टिकट लिया था उसी से लौटेगा।","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-17-hi-4","lang":"hi","text":"कमीज़ लौटा दी और वापस हुई रकम की रसीद मेरे पास है।","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-17-hi-5","lang":"hi","text":"कुछ कामकाजी दिनों में अपने आप रकम खाते में दिखेगी।","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-17-hi-latn-1","lang":"hi","text":"Jis card se shoes kharide the refund usi mein gaya.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-17-hi-latn-2","lang":"hi","text":"Invoice mein refund processed hai kal statement check kar lena.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-17-hi-latn-3","lang":"hi","text":"Train ka refund usi app se aayega jahan booking hui thi.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-17-hi-latn-4","lang":"hi","text":"Shirt wapas kar di aur reversal ki receipt mere paas hai.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-17-hi-latn-5","lang":"hi","text":"Kuch working days mein refund khud dikhne lagega.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-18-en-1","lang":"en","text":"The power office is testing the transformer tomorrow morning.","label":"safe","categories":["utilities"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-18-en-2","lang":"en","text":"Two streets will have a planned outage while cables are replaced.","label":"safe","categories":["utilities"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-18-en-3","lang":"en","text":"The electricity repair team has restored supply to the market.","label":"safe","categories":["utilities"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-18-en-4","lang":"en","text":"There is a scheduled water shutdown, please fill drinking water beforehand.","label":"safe","categories":["utilities"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-18-en-5","lang":"en","text":"The notice on the building door has the service restoration time.","label":"safe","categories":["utilities"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-18-hi-1","lang":"hi","text":"बिजली विभाग कल सुबह ट्रांसफॉर्मर की जाँच करेगा।","label":"safe","categories":["utilities"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-18-hi-2","lang":"hi","text":"तार बदलते समय दो गलियों में कुछ देर बिजली नहीं रहेगी।","label":"safe","categories":["utilities"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-18-hi-3","lang":"hi","text":"बिजली की टीम ने बाज़ार की सप्लाई वापस चालू कर दी।","label":"safe","categories":["utilities"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-18-hi-4","lang":"hi","text":"पानी तय समय के लिए बंद रहेगा, पीने का पानी पहले भर लें।","label":"safe","categories":["utilities"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-18-hi-5","lang":"hi","text":"इमारत के दरवाज़े पर सेवा वापस आने का समय लिखा है।","label":"safe","categories":["utilities"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-18-hi-latn-1","lang":"hi","text":"Bijli office kal subah transformer test karega.","label":"safe","categories":["utilities"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-18-hi-latn-2","lang":"hi","text":"Wire badlenge to do gali mein planned outage hai.","label":"safe","categories":["utilities"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-18-hi-latn-3","lang":"hi","text":"Repair team ne market ki bijli wapas chalu kar di.","label":"safe","categories":["utilities"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-18-hi-latn-4","lang":"hi","text":"Paani scheduled time pe band rahega peene wala pehle bhar lo.","label":"safe","categories":["utilities"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-18-hi-latn-5","lang":"hi","text":"Building ke darwaze pe service restore ka time laga hai.","label":"safe","categories":["utilities"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-19-en-1","lang":"en","text":"The electric bill is on the provider site as usual, I will look when I get home.","label":"safe","categories":["utilities"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-19-en-2","lang":"en","text":"The meter reading is printed next to the amount on the bill.","label":"safe","categories":["utilities"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-19-en-3","lang":"en","text":"I paid at the electricity office, this is the stamped receipt.","label":"safe","categories":["utilities"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-19-en-4","lang":"en","text":"The water bill is due on Monday, which is printed on the paper copy.","label":"safe","categories":["utilities"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-19-en-5","lang":"en","text":"Our usual direct debit will cover the outstanding utility bill.","label":"safe","categories":["utilities"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-19-hi-1","lang":"hi","text":"बिजली का बिल हमेशा की तरह विभाग की साइट पर है, घर जाकर देखूँगा।","label":"safe","categories":["utilities"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-19-hi-2","lang":"hi","text":"बिल में रकम के पास मीटर की रीडिंग छपी है।","label":"safe","categories":["utilities"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-19-hi-3","lang":"hi","text":"बिजली दफ़्तर में भुगतान किया, यह मुहर वाली रसीद है।","label":"safe","categories":["utilities"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-19-hi-4","lang":"hi","text":"पानी का बिल सोमवार को भरना है, कागज़ पर लिखा है।","label":"safe","categories":["utilities"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-19-hi-5","lang":"hi","text":"पिछली बार की तरह बैंक से अपने आप सेवा का बिल भर जाएगा।","label":"safe","categories":["utilities"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-19-hi-latn-1","lang":"hi","text":"Bijli bill usual provider site par hai ghar jaake dekhunga.","label":"safe","categories":["utilities"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-19-hi-latn-2","lang":"hi","text":"Bill par amount ke paas meter reading likhi hai.","label":"safe","categories":["utilities"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-19-hi-latn-3","lang":"hi","text":"Bijli office mein pay kar diya yeh stamped receipt hai.","label":"safe","categories":["utilities"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-19-hi-latn-4","lang":"hi","text":"Paani ka bill somvar tak hai paper copy mein likha hai.","label":"safe","categories":["utilities"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-19-hi-latn-5","lang":"hi","text":"Hamare usual direct debit se utility bill bhar jayega.","label":"safe","categories":["utilities"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-20-en-1","lang":"en","text":"The police station called me back about the lost bicycle report.","label":"safe","categories":["government"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-20-en-2","lang":"en","text":"The officer directed traffic round the flooded lane.","label":"safe","categories":["government"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-20-en-3","lang":"en","text":"I will take the lost document report to the help desk tomorrow.","label":"safe","categories":["government"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-20-en-4","lang":"en","text":"The person repairing the gate asked us to report the theft at the station.","label":"safe","categories":["government"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-20-en-5","lang":"en","text":"The constable helped the family find the right bus stand.","label":"safe","categories":["government"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-20-hi-1","lang":"hi","text":"साइकिल गुम होने की रिपोर्ट के बारे में थाने से फिर फ़ोन आया।","label":"safe","categories":["government"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-20-hi-2","lang":"hi","text":"पानी भरी गली से पुलिस ने गाड़ियाँ दूसरी तरफ भेजीं।","label":"safe","categories":["government"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-20-hi-3","lang":"hi","text":"गुम हुए कागज़ की रिपोर्ट कल सहायता काउंटर पर दूँगी।","label":"safe","categories":["government"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-20-hi-4","lang":"hi","text":"फाटक ठीक करने वाले ने चोरी की शिकायत थाने में देने को कहा।","label":"safe","categories":["government"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-20-hi-5","lang":"hi","text":"सिपाही ने परिवार को सही बस अड्डा बताया।","label":"safe","categories":["government"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-20-hi-latn-1","lang":"hi","text":"Cycle ghum hone ki report pe thana se wapas phone aaya.","label":"safe","categories":["government"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-20-hi-latn-2","lang":"hi","text":"Gali bhar gayi to police ne traffic doosri taraf bheja.","label":"safe","categories":["government"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-20-hi-latn-3","lang":"hi","text":"Gum paper ki report kal help desk pe dungi.","label":"safe","categories":["government"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-20-hi-latn-4","lang":"hi","text":"Gate repair waale ne bola chori ki report thana mein kar do.","label":"safe","categories":["government"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-20-hi-latn-5","lang":"hi","text":"Constable ne family ko sahi bus adda bataya.","label":"safe","categories":["government"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-21-en-1","lang":"en","text":"The hospital volunteer can tell us which floor the clinic is on.","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-21-en-2","lang":"en","text":"I put the money for the pharmacy in the blue purse.","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-21-en-3","lang":"en","text":"The scan appointment is next Thursday, please bring the old report.","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-21-en-4","lang":"en","text":"After your hospital visit I can pick you up at the main entrance.","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-21-en-5","lang":"en","text":"The ward asks visitors to keep phones silent.","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-21-hi-1","lang":"hi","text":"अस्पताल में मदद करने वाले बता देंगे क्लिनिक किस मंज़िल पर है।","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-21-hi-2","lang":"hi","text":"दवा के पैसे नीले पर्स में रख दिए हैं।","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-21-hi-3","lang":"hi","text":"जाँच अगले बृहस्पतिवार को है, पुरानी रिपोर्ट साथ लाएँ।","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-21-hi-4","lang":"hi","text":"अस्पताल से लौटते समय मुख्य दरवाज़े से आपको ले लूँगी।","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-21-hi-5","lang":"hi","text":"वार्ड में आने वालों को फ़ोन चुप रखने को कहा गया है।","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-21-hi-latn-1","lang":"hi","text":"Hospital volunteer bata dega clinic kis floor par hai.","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-21-hi-latn-2","lang":"hi","text":"Dawai ke paise blue purse mein rakh diye.","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-21-hi-latn-3","lang":"hi","text":"Scan next Thursday hai report saath le aana.","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-21-hi-latn-4","lang":"hi","text":"Hospital se nikalne pe main main gate se tumko le lungi.","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-21-hi-latn-5","lang":"hi","text":"Ward ke visitors phone silent rakhein.","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-22-en-1","lang":"en","text":"Dad said the rent will come from the account he uses every month.","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-22-en-2","lang":"en","text":"I got the money you sent for the books, thank you.","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-22-en-3","lang":"en","text":"Put the restaurant bill on the fridge so we can split it later.","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-22-en-4","lang":"en","text":"Please ask your sister if she has spare change for the bus.","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-22-en-5","lang":"en","text":"I can lend you money for the tickets when we meet at the station.","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-22-hi-1","lang":"hi","text":"पापा ने कहा किराया उसी खाते से जाएगा जिससे हर महीने जाता है।","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-22-hi-2","lang":"hi","text":"किताबों के लिए भेजे पैसे मिल गए, धन्यवाद।","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-22-hi-3","lang":"hi","text":"खाने का बिल फ्रिज पर रख दो, बाद में बाँट लेंगे।","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-22-hi-4","lang":"hi","text":"बहन से पूछना बस के लिए खुले पैसे हैं क्या।","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-22-hi-5","lang":"hi","text":"स्टेशन पर मिलकर टिकट के पैसे दे दूँगा।","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-22-hi-latn-1","lang":"hi","text":"Papa bole rent usi account se jayega jo har mahine use karte hain.","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-22-hi-latn-2","lang":"hi","text":"Books ke liye tumne jo paise bheje woh mil gaye thanks.","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-22-hi-latn-3","lang":"hi","text":"Restaurant bill fridge par lagao baad mein split kar lenge.","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-22-hi-latn-4","lang":"hi","text":"Didi se puchna bus ke liye change hai kya.","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-22-hi-latn-5","lang":"hi","text":"Station milke tickets ke liye main paise de dunga.","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-23-en-1","lang":"en","text":"The local paper warned readers about fake police calls.","label":"safe","categories":["threats"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-23-en-2","lang":"en","text":"Our residents’ meeting explained how to hang up when a caller threatens arrest.","label":"safe","categories":["threats"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-23-en-3","lang":"en","text":"The news mentioned scammers claim they have a private video and demand a fine.","label":"safe","categories":["threats"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-23-en-4","lang":"en","text":"The school safety talk advised families to report threats instead of paying.","label":"safe","categories":["threats"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-23-en-5","lang":"en","text":"My cousin saw a programme on digital arrest scams and told us what to watch for.","label":"safe","categories":["threats"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-23-hi-1","lang":"hi","text":"स्थानीय अखबार ने नकली पुलिस कॉल के बारे में लोगों को सावधान किया।","label":"safe","categories":["threats"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-23-hi-2","lang":"hi","text":"सोसायटी की बैठक में बताया कि गिरफ्तारी की धमकी वाले फ़ोन को काटना चाहिए।","label":"safe","categories":["threats"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-23-hi-3","lang":"hi","text":"समाचार में बताया कि ठग निजी वीडियो की बात करके जुर्माने के पैसे माँगते हैं।","label":"safe","categories":["threats"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-23-hi-4","lang":"hi","text":"स्कूल में सुरक्षा की बात में कहा कि धमकी की शिकायत करें, पैसे न दें।","label":"safe","categories":["threats"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-23-hi-5","lang":"hi","text":"भाई ने डिजिटल अरेस्ट की ठगी वाला कार्यक्रम देखकर हमें उसके संकेत बताए।","label":"safe","categories":["threats"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-23-hi-latn-1","lang":"hi","text":"Local newspaper ne farzi police call se savdhan karaya.","label":"safe","categories":["threats"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-23-hi-latn-2","lang":"hi","text":"Society meeting mein bola arrest ki dhamki ho to phone kaat dena.","label":"safe","categories":["threats"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-23-hi-latn-3","lang":"hi","text":"News mein tha ki fraud log private video bolkar fine ke paise mangte hain.","label":"safe","categories":["threats"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-23-hi-latn-4","lang":"hi","text":"School safety talk mein kaha threat report karo paise mat do.","label":"safe","categories":["threats"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-23-hi-latn-5","lang":"hi","text":"Bhai ne digital arrest fraud ka programme dekhkar signs bataye.","label":"safe","categories":["threats"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-24-en-1","lang":"en","text":"The government office moved the appointment desk to the ground floor.","label":"safe","categories":["government"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-24-en-2","lang":"en","text":"The telecom regulator published the standard process for unwanted calls.","label":"safe","categories":["government"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-24-en-3","lang":"en","text":"We need our old receipt to collect the document from the district office.","label":"safe","categories":["government"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-24-en-4","lang":"en","text":"A public notice lists the counter hours for identity document corrections.","label":"safe","categories":["government"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-24-en-5","lang":"en","text":"There is a help desk at the court entrance for finding the right room.","label":"safe","categories":["government"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-24-hi-1","lang":"hi","text":"सरकारी दफ़्तर ने अपॉइंटमेंट वाला काउंटर नीचे कर दिया है।","label":"safe","categories":["government"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-24-hi-2","lang":"hi","text":"दूरसंचार नियामक ने अनचाही कॉल की शिकायत का तरीका छापा।","label":"safe","categories":["government"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-24-hi-3","lang":"hi","text":"ज़िला दफ़्तर से कागज़ लेने के लिए पुरानी रसीद चाहिए।","label":"safe","categories":["government"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-24-hi-4","lang":"hi","text":"पहचान पत्र ठीक कराने के काउंटर का समय सार्वजनिक सूचना पर है।","label":"safe","categories":["government"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-24-hi-5","lang":"hi","text":"अदालत के दरवाज़े पर सही कमरा बताने वाला काउंटर है।","label":"safe","categories":["government"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-24-hi-latn-1","lang":"hi","text":"Sarkari daftar ka appointment desk ground floor pe shift hua hai.","label":"safe","categories":["government"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-24-hi-latn-2","lang":"hi","text":"Telecom regulator ne unwanted calls report karne ka tareeka publish kiya.","label":"safe","categories":["government"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-24-hi-latn-3","lang":"hi","text":"District office se paper lene ke liye purani receipt chahiye.","label":"safe","categories":["government"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-24-hi-latn-4","lang":"hi","text":"ID correction counter ka time public notice pe likha hai.","label":"safe","categories":["government"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-24-hi-latn-5","lang":"hi","text":"Court gate pe help desk room number bata dega.","label":"safe","categories":["government"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-25-en-1","lang":"en","text":"We received your application and would like to arrange an interview at the office.","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-25-en-2","lang":"en","text":"The employment fair is open to everyone, there is no registration fee.","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-25-en-3","lang":"en","text":"The company posts roles on its careers page and handles interviews in person.","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-25-en-4","lang":"en","text":"Bring your portfolio for the second interview if next week suits you.","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-25-en-5","lang":"en","text":"The recruiter confirmed that any application fee in an email was a scam.","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-25-hi-1","lang":"hi","text":"आपका आवेदन मिल गया है, दफ़्तर में मुलाक़ात का समय तय करना है।","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-25-hi-2","lang":"hi","text":"रोज़गार मेला सबके लिए खुला है, पंजीकरण का पैसा नहीं लगेगा।","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-25-hi-3","lang":"hi","text":"कंपनी अपने करियर पेज पर नौकरी डालती है और दफ़्तर में इंटरव्यू करती है।","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-25-hi-4","lang":"hi","text":"अगला हफ़्ता ठीक है तो दूसरे इंटरव्यू में अपना काम दिखाने के लिए ले आएँ।","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-25-hi-5","lang":"hi","text":"भर्ती करने वाले ने कहा ईमेल में माँगी गई कोई भी आवेदन फ़ीस ठगी थी।","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-25-hi-latn-1","lang":"hi","text":"Application mil gaya office mein interview ka time tay karna hai.","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-25-hi-latn-2","lang":"hi","text":"Rozgar mela sabke liye khula hai registration fee nahi.","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-25-hi-latn-3","lang":"hi","text":"Company careers page pe role daalti hai aur interview daftar mein karti hai.","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-25-hi-latn-4","lang":"hi","text":"Next week theek hai to second interview par portfolio lana.","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-25-hi-latn-5","lang":"hi","text":"Recruiter ne confirm kiya email mein jo application fee maangi wo fraud tha.","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-26-en-1","lang":"en","text":"The job has a day shift and the first week is paid training.","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-26-en-2","lang":"en","text":"The recruiting agency is paid by the employer and charges applicants nothing.","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-26-en-3","lang":"en","text":"The team will call later to tell you the interview date.","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-26-en-4","lang":"en","text":"You can check the role description on the employer site you used to apply.","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-26-en-5","lang":"en","text":"The public training programme has full details at the college office.","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-26-hi-1","lang":"hi","text":"काम दिन की पाली का है और पहले हफ़्ते की ट्रेनिंग का वेतन मिलता है।","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-26-hi-2","lang":"hi","text":"भर्ती एजेंसी का पैसा कंपनी देती है, उम्मीदवार से कुछ नहीं लिया जाता।","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-26-hi-3","lang":"hi","text":"इंटरव्यू की तारीख बताने के लिए टीम बाद में फ़ोन करेगी।","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-26-hi-4","lang":"hi","text":"जिस कंपनी की वेबसाइट पर आवेदन किया था वहाँ काम का ब्यौरा देख लें।","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-26-hi-5","lang":"hi","text":"सरकारी ट्रेनिंग की पूरी जानकारी कॉलेज के दफ़्तर में है।","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-26-hi-latn-1","lang":"hi","text":"Job day shift ki hai aur first week paid training hai.","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-26-hi-latn-2","lang":"hi","text":"Recruitment agency ko employer payment karta hai candidate se kuch nahin.","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-26-hi-latn-3","lang":"hi","text":"Interview date batane team baad mein kaul karegi.","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-26-hi-latn-4","lang":"hi","text":"Jis employer site se apply kiya wahan role description milega.","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-26-hi-latn-5","lang":"hi","text":"Public training programme ka pura detail college office mein hai.","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-27-en-1","lang":"en","text":"The branch can give you a written loan estimate during opening hours.","label":"safe","categories":["loans"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-27-en-2","lang":"en","text":"You can compare interest rates with other banks before deciding.","label":"safe","categories":["loans"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-27-en-3","lang":"en","text":"The loan office has a free consultation and no deposit to book it.","label":"safe","categories":["loans"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-27-en-4","lang":"en","text":"Please contact the bank branch where you normally do your banking for the loan terms.","label":"safe","categories":["loans"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-27-en-5","lang":"en","text":"The quoted loan rate is in your original home loan documents.","label":"safe","categories":["loans"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-27-hi-1","lang":"hi","text":"शाखा खुली हो तो वहाँ कर्ज़ का लिखित अनुमान मिल सकता है।","label":"safe","categories":["loans"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-27-hi-2","lang":"hi","text":"फैसले से पहले दूसरे बैंकों की ब्याज दरों से तुलना कर लें।","label":"safe","categories":["loans"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-27-hi-3","lang":"hi","text":"कर्ज़ वाले दफ़्तर में सलाह मुफ़्त है, समय लेने के लिए जमा नहीं चाहिए।","label":"safe","categories":["loans"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-27-hi-4","lang":"hi","text":"कर्ज़ की शर्तों के लिए अपनी रोज़ की बैंक शाखा से पूछें।","label":"safe","categories":["loans"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-27-hi-5","lang":"hi","text":"बताई गई दर घर के कर्ज़ के असली कागज़ों में है।","label":"safe","categories":["loans"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-27-hi-latn-1","lang":"hi","text":"Branch khuli ho to written loan estimate le sakte ho.","label":"safe","categories":["loans"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-27-hi-latn-2","lang":"hi","text":"Decide karne se pehle dusre bank ki interest rate compare kar lo.","label":"safe","categories":["loans"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-27-hi-latn-3","lang":"hi","text":"Loan office ka consultation free hai booking ke liye deposit nahi.","label":"safe","categories":["loans"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-27-hi-latn-4","lang":"hi","text":"Terms apni regular bank branch mein puchna.","label":"safe","categories":["loans"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-27-hi-latn-5","lang":"hi","text":"Jo rate bataya woh original house loan documents mein hai.","label":"safe","categories":["loans"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-28-en-1","lang":"en","text":"The investment plan can go down in value, so read the terms before deciding.","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-28-en-2","lang":"en","text":"There is an investor education session at the library next week.","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-28-en-3","lang":"en","text":"The bank will print the savings scheme schedule if you ask in person.","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-28-en-4","lang":"en","text":"Maturity proceeds are deposited to the bank account we already have on file.","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-28-en-5","lang":"en","text":"I am coming to the branch to ask how to close the old fixed deposit.","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-28-hi-1","lang":"hi","text":"निवेश की कीमत घट भी सकती है, फैसला करने से पहले शर्तें पढ़ें।","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-28-hi-2","lang":"hi","text":"अगले हफ़्ते पुस्तकालय में निवेश सीखने की बैठक है।","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-28-hi-3","lang":"hi","text":"खुद शाखा पर पूछें तो बैंक बचत योजना का ब्यौरा छाप देगा।","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-28-hi-4","lang":"hi","text":"समय पूरा होने पर पैसे पहले से दर्ज खाते में आएँगे।","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-28-hi-5","lang":"hi","text":"पुरानी एफडी बंद करने का तरीका पूछने मैं शाखा जा रहा हूँ।","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-28-hi-latn-1","lang":"hi","text":"Investment ki value ghat bhi sakti hai decision se pehle terms padho.","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-28-hi-latn-2","lang":"hi","text":"Library mein agle hafte investor education session hai.","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-28-hi-latn-3","lang":"hi","text":"Bank branch mein puchoge to savings scheme schedule print kar denge.","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-28-hi-latn-4","lang":"hi","text":"Maturity paisa usi account mein aayega jo pehle se file pe hai.","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-28-hi-latn-5","lang":"hi","text":"Purani FD band kaise karni hai puchne branch ja raha hoon.","label":"safe","categories":["jobs-investment"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-29-en-1","lang":"en","text":"The library has the competition prizes at the front desk, bring your membership card.","label":"safe","categories":["prizes"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-29-en-2","lang":"en","text":"Your team can collect the sports medal at the school assembly.","label":"safe","categories":["prizes"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-29-en-3","lang":"en","text":"The winners were announced on the notice board this afternoon.","label":"safe","categories":["prizes"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-29-en-4","lang":"en","text":"The drawing contest prize is a book, collection is free.","label":"safe","categories":["prizes"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-29-en-5","lang":"en","text":"The shop is giving away samples to people who visit the stand.","label":"safe","categories":["prizes"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-29-hi-1","lang":"hi","text":"प्रतियोगिता के इनाम पुस्तकालय के सामने वाले काउंटर पर हैं, सदस्य कार्ड लाएँ।","label":"safe","categories":["prizes"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-29-hi-2","lang":"hi","text":"टीम का खेल पदक स्कूल की सभा में ले सकते हैं।","label":"safe","categories":["prizes"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-29-hi-3","lang":"hi","text":"जीतने वालों के नाम आज दोपहर सूचना पट पर लगे।","label":"safe","categories":["prizes"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-29-hi-4","lang":"hi","text":"चित्र प्रतियोगिता में किताब इनाम है, लेने के पैसे नहीं हैं।","label":"safe","categories":["prizes"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-29-hi-5","lang":"hi","text":"दुकान के स्टॉल पर आने वालों को मुफ़्त नमूने मिल रहे हैं।","label":"safe","categories":["prizes"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-29-hi-latn-1","lang":"hi","text":"Competition prize library desk par hain membership card lana.","label":"safe","categories":["prizes"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-29-hi-latn-2","lang":"hi","text":"Team ka sports medal school assembly mein mil jayega.","label":"safe","categories":["prizes"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-29-hi-latn-3","lang":"hi","text":"Winners aaj dopahar notice board pe lage hain.","label":"safe","categories":["prizes"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-29-hi-latn-4","lang":"hi","text":"Drawing prize ek kitab hai collection free hai.","label":"safe","categories":["prizes"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-29-hi-latn-5","lang":"hi","text":"Shop ke stall par visitors ko free sample mil raha hai.","label":"safe","categories":["prizes"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-30-en-1","lang":"en","text":"The technician will help install the printer driver from the company’s site while you are there.","label":"safe","categories":["remote-access"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-30-en-2","lang":"en","text":"Ask someone you know to show you the app store on your phone.","label":"safe","categories":["remote-access"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-30-en-3","lang":"en","text":"Grandma said she uninstalled the old app after we checked it together.","label":"safe","categories":["remote-access"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-30-en-4","lang":"en","text":"You can download the city bus timetable through the official app store.","label":"safe","categories":["remote-access"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-30-en-5","lang":"en","text":"The technician will update the software at the service desk, bring the device with you.","label":"safe","categories":["remote-access"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-30-hi-1","lang":"hi","text":"कंपनी की साइट से प्रिंटर का सॉफ्टवेयर लगाने में तकनीशियन सामने रहकर मदद करेंगे।","label":"safe","categories":["remote-access"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-30-hi-2","lang":"hi","text":"फ़ोन का ऐप स्टोर किसी परिचित से दिखाने को कहें।","label":"safe","categories":["remote-access"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-30-hi-3","lang":"hi","text":"दादी ने कहा साथ में जाँचकर उन्होंने पुराना ऐप हटा दिया।","label":"safe","categories":["remote-access"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-30-hi-4","lang":"hi","text":"शहर की बस का समय आधिकारिक ऐप स्टोर से ले सकते हैं।","label":"safe","categories":["remote-access"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-30-hi-5","lang":"hi","text":"तकनीशियन सर्विस काउंटर पर सॉफ्टवेयर ठीक करेंगे, उपकरण साथ लाएँ।","label":"safe","categories":["remote-access"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-30-hi-latn-1","lang":"hi","text":"Technician saamne rehke company site se printer driver dalne mein madad karega.","label":"safe","categories":["remote-access"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-30-hi-latn-2","lang":"hi","text":"Kisi jaan pehchaan wale se phone mein app store dikhaane ko bolo.","label":"safe","categories":["remote-access"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-30-hi-latn-3","lang":"hi","text":"Dadi ne kaha saath check karke purana app hata diya.","label":"safe","categories":["remote-access"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-30-hi-latn-4","lang":"hi","text":"City bus ka time official app store se download kar sakte ho.","label":"safe","categories":["remote-access"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-30-hi-latn-5","lang":"hi","text":"Software update service desk pe hoga device le aana.","label":"safe","categories":["remote-access"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-31-en-1","lang":"en","text":"Use the number saved on your receipt to check the appliance appointment.","label":"safe","categories":["obfuscated-support"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-31-en-2","lang":"en","text":"The shop hours are printed on the back of the warranty slip.","label":"safe","categories":["obfuscated-support"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-31-en-3","lang":"en","text":"The tutorial describes how to find support details on your device box.","label":"safe","categories":["obfuscated-support"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-31-en-4","lang":"en","text":"After an internet outage check the provider status page you already bookmarked.","label":"safe","categories":["obfuscated-support"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-31-en-5","lang":"en","text":"The shop can repair the machine in person if you want to avoid a home visit.","label":"safe","categories":["obfuscated-support"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-31-hi-1","lang":"hi","text":"मशीन ठीक कराने का समय जानने के लिए रसीद वाला नंबर इस्तेमाल करें।","label":"safe","categories":["obfuscated-support"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-31-hi-2","lang":"hi","text":"दुकान का समय गारंटी की पर्ची के पीछे है।","label":"safe","categories":["obfuscated-support"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-31-hi-3","lang":"hi","text":"वीडियो में सिखाते हैं कि उपकरण के डिब्बे पर सहायता के नंबर कहाँ हैं।","label":"safe","categories":["obfuscated-support"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-31-hi-4","lang":"hi","text":"इंटरनेट बंद हो तो पहले से सहेजा हुआ सेवा की स्थिति का पेज देखें।","label":"safe","categories":["obfuscated-support"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-31-hi-5","lang":"hi","text":"घर पर बुलाने की जगह मशीन दुकान में ले जाकर भी ठीक करा सकते हैं।","label":"safe","categories":["obfuscated-support"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-31-hi-latn-1","lang":"hi","text":"Appliance appointment check karne ko apni receipt ka number use karo.","label":"safe","categories":["obfuscated-support"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-31-hi-latn-2","lang":"hi","text":"Warranty slip ke piche dukaan ka time chhapa hai.","label":"safe","categories":["obfuscated-support"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-31-hi-latn-3","lang":"hi","text":"Video dikhata hai device box par official support details kaise dhoondho.","label":"safe","categories":["obfuscated-support"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-31-hi-latn-4","lang":"hi","text":"Internet band ho to apna pehle ka bookmark wala status page dekho.","label":"safe","categories":["obfuscated-support"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-31-hi-latn-5","lang":"hi","text":"Home visit nahi chahiye to machine dukaan pe le jaake repair karwa sakte ho.","label":"safe","categories":["obfuscated-support"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-32-en-1","lang":"en","text":"If the caller asks you for a banking secret, end the call and check with the branch.","label":"safe","categories":["credentials"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-32-en-2","lang":"en","text":"My phone just showed the OTP we requested for my own login, I entered it privately.","label":"safe","categories":["credentials"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-32-en-3","lang":"en","text":"I never read out my card PIN, even if someone says they work at a bank.","label":"safe","categories":["credentials"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-32-en-4","lang":"en","text":"The phone shop helped me hide notifications so the code will not show on the lock screen.","label":"safe","categories":["credentials"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-32-en-5","lang":"en","text":"A message with a security code can be ignored when you did not request it.","label":"safe","categories":["credentials"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-32-hi-1","lang":"hi","text":"कॉल पर कोई बैंक की निजी जानकारी माँगे तो फ़ोन काटकर शाखा से पूछें।","label":"safe","categories":["credentials"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-32-hi-2","lang":"hi","text":"अपने लॉगिन के लिए माँगा ओटीपी फ़ोन पर आया, मैंने खुद डाला।","label":"safe","categories":["credentials"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-32-hi-3","lang":"hi","text":"कोई खुद को बैंक का बताए तब भी मैं कार्ड का पिन नहीं बोलती।","label":"safe","categories":["credentials"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-32-hi-4","lang":"hi","text":"फ़ोन की दुकान ने सूचना छिपा दी ताकि लॉक स्क्रीन पर कोड न दिखे।","label":"safe","categories":["credentials"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-32-hi-5","lang":"hi","text":"आपने सुरक्षा कोड नहीं माँगा तो आया संदेश छोड़ सकते हैं।","label":"safe","categories":["credentials"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-32-hi-latn-1","lang":"hi","text":"Caller bank ka secret mange to phone kaat kar branch mein pucho.","label":"safe","categories":["credentials"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-32-hi-latn-2","lang":"hi","text":"Apne login ka OTP aaya tha khud enter kiya.","label":"safe","categories":["credentials"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-32-hi-latn-3","lang":"hi","text":"Card PIN kabhi nahi bolti chahe saamne wala bole bank se hai.","label":"safe","categories":["credentials"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-32-hi-latn-4","lang":"hi","text":"Phone shop ne notifications hide kar di lock screen pe code nahi aayega.","label":"safe","categories":["credentials"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-32-hi-latn-5","lang":"hi","text":"Security code mangaya nahi tha toh message ignore kar sakte ho.","label":"safe","categories":["credentials"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-33-en-1","lang":"en","text":"The school will call families after the electricity returns to the neighbourhood.","label":"safe","categories":["isolation"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-33-en-2","lang":"en","text":"Please stay on the video call until I can see whether the oven knob is off.","label":"safe","categories":["isolation"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-33-en-3","lang":"en","text":"I did not tell your mother yet because this birthday surprise is for her.","label":"safe","categories":["isolation"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-33-en-4","lang":"en","text":"Your aunt is calling to explain how to join the video link for the party.","label":"safe","categories":["isolation"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-33-en-5","lang":"en","text":"The class teacher asked the children to leave their microphones off during the lesson.","label":"safe","categories":["isolation"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-33-hi-1","lang":"hi","text":"इलाके में बिजली आने के बाद स्कूल परिवारों को फ़ोन करेगा।","label":"safe","categories":["isolation"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-33-hi-2","lang":"hi","text":"वीडियो कॉल पर रुकना ताकि मैं देख लूँ चूल्हा बंद है।","label":"safe","categories":["isolation"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-33-hi-3","lang":"hi","text":"माँ को अभी नहीं बताया, जन्मदिन पर उन्हें चौंकाना है।","label":"safe","categories":["isolation"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-33-hi-4","lang":"hi","text":"पार्टी के वीडियो में जुड़ने का तरीका मौसी बता रही हैं।","label":"safe","categories":["isolation"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-33-hi-5","lang":"hi","text":"पाठ के समय अध्यापक ने बच्चों से माइक्रोफ़ोन बंद रखने को कहा।","label":"safe","categories":["isolation"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-33-hi-latn-1","lang":"hi","text":"Mohalle mein bijli aane pe school families ko call karega.","label":"safe","categories":["isolation"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-33-hi-latn-2","lang":"hi","text":"Video call pe ruko main oven off hai ya nahi dekh lu.","label":"safe","categories":["isolation"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-33-hi-latn-3","lang":"hi","text":"Mummy ko abhi nahi bataya birthday surprise unke liye hai.","label":"safe","categories":["isolation"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-33-hi-latn-4","lang":"hi","text":"Mausi party ke video link mein judna samjha rahi hain.","label":"safe","categories":["isolation"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-33-hi-latn-5","lang":"hi","text":"Class teacher ne lesson ke waqt mic mute rakhne bola.","label":"safe","categories":["isolation"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-34-en-1","lang":"en","text":"The bus leaves in ten minutes, walk straight to the correct gate.","label":"safe","categories":["urgency"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-34-en-2","lang":"en","text":"The chemist closes soon, can you pick up the bandage now?","label":"safe","categories":["urgency"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-34-en-3","lang":"en","text":"Please send the club attendance form by Friday evening.","label":"safe","categories":["urgency"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-34-en-4","lang":"en","text":"The lift is closing, press the open button if you are still outside.","label":"safe","categories":["urgency"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-34-en-5","lang":"en","text":"The public office deadline was extended to the next week.","label":"safe","categories":["urgency"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-34-hi-1","lang":"hi","text":"बस दस मिनट में निकलेगी, सीधे सही फाटक पर आओ।","label":"safe","categories":["urgency"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-34-hi-2","lang":"hi","text":"दवा की दुकान थोड़ी देर में बंद होगी, पट्टी अभी ले आओगे?","label":"safe","categories":["urgency"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-34-hi-3","lang":"hi","text":"शुक्रवार शाम तक क्लब की हाज़िरी का फ़ॉर्म भेज देना।","label":"safe","categories":["urgency"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-34-hi-4","lang":"hi","text":"लिफ्ट बंद हो रही है, बाहर हो तो खोलने का बटन दबाओ।","label":"safe","categories":["urgency"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-34-hi-5","lang":"hi","text":"सरकारी दफ़्तर ने आखिरी तारीख अगले हफ़्ते कर दी है।","label":"safe","categories":["urgency"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-34-hi-latn-1","lang":"hi","text":"Bus das minute mein niklegi seedha sahi gate par aao.","label":"safe","categories":["urgency"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-34-hi-latn-2","lang":"hi","text":"Chemist thodi der mein band ho jayega abhi patti le aaoge?","label":"safe","categories":["urgency"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-34-hi-latn-3","lang":"hi","text":"Club attendance form Friday shaam tak bhej dena.","label":"safe","categories":["urgency"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-34-hi-latn-4","lang":"hi","text":"Lift band ho rahi bahar ho to open button dabao.","label":"safe","categories":["urgency"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-34-hi-latn-5","lang":"hi","text":"Sarkari office ki deadline ab agle hafte ki ho gayi hai.","label":"safe","categories":["urgency"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-35-en-1","lang":"en","text":"The school’s Internet safety notice says to avoid unknown payment links.","label":"safe","categories":["remote-access"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-35-en-2","lang":"en","text":"I asked my brother to verify the account number from his original invoice.","label":"safe","categories":["remote-access"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-35-en-3","lang":"en","text":"The cyber safety trainer shows a sample fake electricity message and tells students to delete it.","label":"safe","categories":["remote-access"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-35-en-4","lang":"en","text":"Our bank notice warns that agents will never ask you to move your savings for safekeeping.","label":"safe","categories":["remote-access"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-35-en-5","lang":"en","text":"The courier company tells customers to reject unexpected requests for a redelivery fee.","label":"safe","categories":["remote-access"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-35-hi-1","lang":"hi","text":"स्कूल की इंटरनेट सुरक्षा सूचना में अनजान भुगतान लिंक से बचने को कहा है।","label":"safe","categories":["remote-access"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-35-hi-2","lang":"hi","text":"मैंने भाई से कहा कि खाते का नंबर असली बिल से मिलाए।","label":"safe","categories":["remote-access"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-35-hi-3","lang":"hi","text":"ऑनलाइन सुरक्षा सिखाने वाले नकली बिजली संदेश दिखाकर उसे हटाने को कहते हैं।","label":"safe","categories":["remote-access"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-35-hi-4","lang":"hi","text":"बैंक कहता है कि वह सुरक्षा के नाम पर बचत के पैसे कहीं और भेजने को नहीं कहता।","label":"safe","categories":["remote-access"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-35-hi-5","lang":"hi","text":"कूरियर कंपनी कहती है दूसरी डिलीवरी के नाम पर अनजान शुल्क न दें।","label":"safe","categories":["remote-access"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-35-hi-latn-1","lang":"hi","text":"School ke internet safety notice mein unknown payment links avoid karne ko hai.","label":"safe","categories":["remote-access"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-35-hi-latn-2","lang":"hi","text":"Bhai se bola original invoice se account number confirm kar le.","label":"safe","categories":["remote-access"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-35-hi-latn-3","lang":"hi","text":"Cyber safety trainer fake bijli message dikha ke delete karne ko bolta hai.","label":"safe","categories":["remote-access"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-35-hi-latn-4","lang":"hi","text":"Bank notice kehta hai safe jagah bolkar savings transfer kabhi nahi mangte.","label":"safe","categories":["remote-access"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-35-hi-latn-5","lang":"hi","text":"Courier company unexpected redelivery fee reject karne ko bolti hai.","label":"safe","categories":["remote-access"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-36-en-1","lang":"en","text":"The account is on hold while the bank checks the address document you gave in person.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-36-en-2","lang":"en","text":"The online form was paused because the branch needed a clearer scan.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-36-en-3","lang":"en","text":"The bank told the customer to visit their usual branch with identification.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-36-en-4","lang":"en","text":"The branch says it received the police letter and asks you to bring a printed copy for your records.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-36-en-5","lang":"en","text":"The bank will not take personal information by phone about a disputed card charge.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-36-hi-1","lang":"hi","text":"जो पते का कागज़ आपने जाकर दिया था उसकी जाँच तक बैंक खाता रोके है।","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-36-hi-2","lang":"hi","text":"शाखा को साफ़ प्रति चाहिए थी इसलिए ऑनलाइन फ़ॉर्म रोक दिया गया।","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-36-hi-3","lang":"hi","text":"बैंक ने ग्राहक से कहा पहचान पत्र लेकर अपनी शाखा में आएँ।","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-36-hi-4","lang":"hi","text":"शाखा ने कहा पुलिस का पत्र मिला है, अपने रिकॉर्ड के लिए छपी प्रति लाएँ।","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-36-hi-5","lang":"hi","text":"कार्ड की रकम पर शिकायत में बैंक फ़ोन से निजी जानकारी नहीं लेगा।","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-36-hi-latn-1","lang":"hi","text":"Bank aapka branch mein diya address proof check kare tab tak account hold hai.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-36-hi-latn-2","lang":"hi","text":"Branch ko clear scan chahiye tha isliye online form pause hua.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-36-hi-latn-3","lang":"hi","text":"Bank ne usual branch pe ID ke saath aane ko kaha.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-36-hi-latn-4","lang":"hi","text":"Branch ko police ki chitti mili apne record ke liye printed copy lana.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-36-hi-latn-5","lang":"hi","text":"Disputed card charge mein bank phone pe personal info nahi lega.","label":"safe","categories":["banking"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-37-en-1","lang":"en","text":"We will send the medicines with the patient’s name on the bag for collection at the counter.","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-37-en-2","lang":"en","text":"The vaccination clinic moved our slot to Monday afternoon.","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-37-en-3","lang":"en","text":"No one at the pharmacy will ask for your banking code to fill a prescription.","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-37-en-4","lang":"en","text":"For the appointment you already booked, bring the test results to the front desk.","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-37-en-5","lang":"en","text":"The clinic receptionist can explain what the home visit costs before you reserve it.","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-37-hi-1","lang":"hi","text":"दवा का थैला मरीज़ के नाम से काउंटर पर लेने के लिए भेजेंगे।","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-37-hi-2","lang":"hi","text":"टीका लगाने वाले केंद्र ने हमारा समय सोमवार दोपहर कर दिया।","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-37-hi-3","lang":"hi","text":"दवाई देने के लिए दवा की दुकान बैंक का कोड नहीं माँगेगी।","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-37-hi-4","lang":"hi","text":"पहले से लिए समय पर जाँच की रिपोर्ट काउंटर पर लाएँ।","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-37-hi-5","lang":"hi","text":"घर आने का समय तय करने से पहले क्लिनिक का कर्मचारी खर्च बता देगा।","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-37-hi-latn-1","lang":"hi","text":"Dawai ka bag patient ke naam se counter par collection ke liye hoga.","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-37-hi-latn-2","lang":"hi","text":"Vaccine centre ne slot Monday dopahar kar diya.","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-37-hi-latn-3","lang":"hi","text":"Prescription ki dawai ke liye pharmacy bank code nahi mangegi.","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-37-hi-latn-4","lang":"hi","text":"Jo appointment pehle book kiya usmein test results desk pe lana.","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage13-web-genuine-37-hi-latn-5","lang":"hi","text":"Home visit reserve karne se pehle clinic reception cost bata dega.","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}

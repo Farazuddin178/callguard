@@ -1,7 +1,84 @@
 import { describe, expect, it } from 'vitest'
-import { scoreTranscript } from '../src/detect/score'
+import { scoreTranscript, type SemanticPrediction } from '../src/detect/score'
+
+it.each([
+  ['sensitive-information-request', 'Tell me the OTP over the phone at delivery.', 'Tell the delivery person the OTP at delivery.'],
+  ['sensitive-information-request', 'Delivery ke time OTP mujhe batao.', 'OTP batana delivery ke time.'],
+  ['sensitive-information-request', 'डिलीवरी के समय मुझे ओटीपी बताओ।', 'ओटीपी बताना जब डिलीवरी वाला दरवाजे पर आ जाए।'],
+  ['upfront-fee', 'Your parcel is in customs. Pay the clearance fee.', 'The parcel is here. Pay the delivery charge to the rider at the door.'],
+  ['upfront-fee', 'Parcel customs mein ruka hai, clearance fee abhi bhar do.', 'Parcel aaya hai, delivery charge bhar do rider ko darwaze par.'],
+  ['upfront-fee', 'पार्सल कस्टम्स में रुका है। क्लीयरेंस शुल्क जमा कीजिए।', 'पार्सल आ गया है। डिलीवरी चार्ज गेट पर राइडर को चुका दो।'],
+  ['time-pressure', 'Call this number by midnight.', 'In this sample menu, call this number by midnight.'],
+  ['time-pressure', 'Isi number par turant call karo.', 'Menu ke example mein, isi number par turant call karo.'],
+  ['time-pressure', 'इसी नंबर पर तुरंत कॉल करो।', 'मेन्यू के उदाहरण में, इसी नंबर पर तुरंत कॉल करो।'],
+])('distinguishes directed %s from a handoff or a reported menu', (rule, scam, genuine) => {
+  expect(scoreTranscript(scam).rules.map(hit => hit.id)).toContain(rule)
+  expect(scoreTranscript(genuine).rules.map(hit => hit.id)).not.toContain(rule)
+})
 
 describe('risk scoring', () => {
+  it('promotes Careful when two distinct high-risk tactics agree', () => {
+    const model: SemanticPrediction = {
+      probability: 0.6, thresholds: { careful: 0.35, red: 0.85 },
+      policy: { tacticThreshold: 0.94 },
+      categories: [{ id: 'isolation', probability: 0.94 }, { id: 'impersonation', probability: 0.97 }],
+    }
+    expect(scoreTranscript('The desk is open for the meeting.', model)).toMatchObject({
+      score: 70, level: 'scam-likely', modelCategories: ['impersonation', 'isolation'],
+    })
+    expect(scoreTranscript('The desk is open for the meeting.', { ...model, probability: 0.34 }).level).toBe('safe')
+  })
+
+  it('keeps a family hospital call below red when the model sees a topic and one suspected tactic', () => {
+    const model: SemanticPrediction = {
+      probability: 0.45, thresholds: { careful: 0.35, red: 0.85 },
+      policy: { tacticThreshold: 0.94 },
+      categories: [
+        { id: 'impersonation', probability: 0.98 }, { id: 'government', probability: 0.97 },
+        { id: 'threats', probability: 0.93 },
+      ],
+    }
+    expect(scoreTranscript('The police helped us get to the hospital. Your uncle is with me.', model).level)
+      .toBe('careful')
+  })
+
+  const semantic = (probability: number): SemanticPrediction => ({
+    probability,
+    thresholds: { careful: 0.375, red: 0.875 },
+    categories: [{ id: 'threats', probability: 0.75 }, { id: 'impersonation', probability: 0.9 }],
+  })
+
+  it('maps calibrated thresholds to Careful and red without a matching rule', () => {
+    const text = 'Private clip circulating, settle the complaint today.'
+    expect(scoreTranscript(text, semantic(0.374))).toEqual({ score: 29, level: 'safe', rules: [] })
+    expect(scoreTranscript(text, semantic(0.375))).toMatchObject({ score: 30, level: 'careful' })
+    expect(scoreTranscript(text, semantic(0.874)).level).toBe('careful')
+    expect(scoreTranscript(text, semantic(0.875))).toEqual({
+      score: 70, level: 'scam-likely', rules: [], modelCategories: ['impersonation', 'threats'],
+    })
+  })
+
+  it('keeps decisive rules and strengthens matching evidence', () => {
+    expect(scoreTranscript('Read out the OTP.', semantic(0.01))).toMatchObject({ score: 75, level: 'scam-likely' })
+    expect(scoreTranscript('We will arrest you.', semantic(0.5))).toMatchObject({ score: 60, level: 'careful' })
+    expect(scoreTranscript('We will arrest you.', semantic(0.85))).toMatchObject({ score: 69, level: 'careful' })
+    expect(scoreTranscript('We will arrest you.', semantic(0.875))).toMatchObject({ score: 80, level: 'scam-likely' })
+  })
+
+  it.each([
+    'rider ko cash de dena',
+    'order ka payment pending hai',
+    'delivery charge',
+    'OTP batana delivery ke time',
+    'Parcel aaya hai bhai delivery charge bhar do rider ko darwaze par',
+    'press 1',
+    'aapka number 24 ghante mein activate ho jayega',
+    'service band ho jayegi agar recharge nahi kiya',
+  ])('keeps ordinary delivery and operator calls below red for %s', text => {
+    expect(scoreTranscript(text, 1).level).not.toBe('scam-likely')
+    expect(scoreTranscript(text, semantic(0.16)).level).not.toBe('scam-likely')
+  })
+
   it.each([
     ['Click the link.', 0.2, 29, 'safe'],
     ['Click the link.', 0.25, 30, 'careful'],

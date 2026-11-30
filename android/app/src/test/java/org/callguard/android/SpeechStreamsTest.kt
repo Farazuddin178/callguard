@@ -4,6 +4,14 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SpeechStreamsTest {
+    @Test fun rollingFallbackCombinesRecentUtterancesAndExpiresOlderFinals() {
+        val speech = SpeechStreams(listOf(CallLanguage.EN))
+        speech.receive(CallLanguage.EN, "I am calling from the police", true, 1)
+        speech.receive(CallLanguage.EN, "Do not tell your family", false, 52_000)
+        assertEquals("I am calling from the police Do not tell your family", speech.snapshot().candidates().single().text)
+        speech.receive(CallLanguage.EN, "Good morning", false, 61_000)
+        assertEquals("Good morning", speech.snapshot().candidates().single().text)
+    }
     @Test fun setupPutsEnglishAlongsideHindi() {
         assertEquals(listOf(CallLanguage.EN), CallLanguage.EN.requestedModels())
         assertEquals(listOf(CallLanguage.HI, CallLanguage.EN), CallLanguage.HI.requestedModels())
@@ -40,6 +48,18 @@ class SpeechStreamsTest {
         speech.receive(CallLanguage.HI, "otp", false, 100)
         speech.receive(CallLanguage.EN, "otp", false, 200)
         assertEquals(listOf(SpeechInput("otp", 100)), speech.snapshot().candidates())
+    }
+
+    @Test fun finalReplacesAnIdenticalPartialAndSecondaryFinalDoesNotCountTwice() {
+        val speech = SpeechStreams(CallLanguage.HI.requestedModels())
+        speech.receive(CallLanguage.HI, "first phrase", false, 100)
+        assertNull(speech.snapshot().latestFinal)
+        assertTrue(speech.receive(CallLanguage.HI, "first phrase", true, 100))
+        speech.receive(CallLanguage.EN, "translated phrase", true, 120)
+        assertEquals(SpeechInput("first phrase", 100), speech.snapshot().latestFinal)
+        speech.clear()
+        assertNull(speech.snapshot().latestWindow)
+        assertNull(speech.snapshot().latestFinal)
     }
 
     @Test fun bestCandidateWinsAndReasonsFromEveryCandidateRemain() {

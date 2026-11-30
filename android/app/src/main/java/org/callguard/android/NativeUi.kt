@@ -59,6 +59,12 @@ internal object NativeSettings {
     fun models(context: Context): ModelStore = modelStore ?: ModelStore(File(context.noBackupFilesDir, "models")).also {
         modelStore = it
     }
+
+    private var semanticModelStore: SemanticModelStore? = null
+
+    fun semanticModels(context: Context): SemanticModelStore = semanticModelStore ?: SemanticModelStore(
+        File(context.noBackupFilesDir, "semantic-models"), BuildConfig.SCAM_MODEL_BASE,
+    ).also { semanticModelStore = it }
 }
 
 internal fun Context.localized(language: CallLanguage): Context {

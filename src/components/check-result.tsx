@@ -1,7 +1,7 @@
 import { ShieldCheck, ShieldWarning as ShieldAlert, WarningCircle as CircleAlert } from '@phosphor-icons/react'
 import { useEffect, useId, useRef } from 'react'
 import type { RiskResult } from '../detect/score'
-import { getRuleExplanation, type Copy } from '../i18n'
+import { getModelCategoryExplanation, getRuleExplanation, type Copy } from '../i18n'
 import type { SpeechLanguage } from '../speech/types'
 import { RiskDial } from './guard-ui'
 
@@ -36,9 +36,10 @@ export function CheckResult({ copy, language, text, risk, verdict }: {
             const panel = event.currentTarget
             followsLatest.current = panel.scrollHeight - panel.clientHeight - panel.scrollTop < 32
           }}>{text ? words : <p>{copy.clip.waitingWords}</p>}</div>
-        {risk.rules.length > 0 && <div className="reasons">
-          <h3>{copy.reasons}</h3>
-          <ul>{risk.rules.map(rule => <li id={`${id}-${rule.id}`} tabIndex={-1} key={rule.id}>{getRuleExplanation(rule.id, language)}</li>)}</ul>
+        {Boolean(risk.rules.length || risk.modelCategories?.length) && <div className="reasons">
+          <h3>{risk.rules.length ? copy.reasons : copy.modelReasons}</h3>
+          <ul>{risk.rules.map(rule => <li id={`${id}-${rule.id}`} tabIndex={-1} key={rule.id}>{getRuleExplanation(rule.id, language)}</li>)}
+            {(!risk.rules.length || risk.modelEscalated) && risk.modelCategories?.map(category => <li key={category}>{getModelCategoryExplanation(category, language)}</li>)}</ul>
         </div>}
       </section>
       {verdictCard}

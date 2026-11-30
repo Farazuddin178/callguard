@@ -23,7 +23,15 @@ internal data class SpeechSnapshot(
     val revision: Long,
     val streams: List<StreamText>,
     val heardAt: Long,
+    val latestWindow: SpeechInput? = null,
+    val latestFinal: SpeechInput? = null,
+    val alternateWindow: SpeechInput? = null,
+    val recentFinals: List<SpeechInput> = emptyList(),
 ) {
+    fun previousFinals(at: Long, earliestAt: Long?) = recentFinals.filter {
+        it.chunkAt < at && at - it.chunkAt <= SILENCE_MS && (earliestAt == null || it.chunkAt >= earliestAt)
+    }.takeLast(2)
+
     fun candidates(): List<SpeechInput> {
         val distinct = streams.map { it.input }.filter { it.text.isNotBlank() }
             .groupBy { it.text }.values.map { copies ->
@@ -39,15 +47,32 @@ internal data class SpeechSnapshot(
 
 /** The capture worker and main thread share this state under the capture lock. */
 internal class SpeechStreams(languages: List<CallLanguage>) {
+    private val primary = languages.firstOrNull()
     private val streams = languages.associateWith { SpeechWindow() }.toMutableMap()
     private val changedAt = mutableMapOf<CallLanguage, Long>()
     private val partialAt = mutableMapOf<CallLanguage, Long>()
     private var revision = 0L
     private var heardAt = 0L
+    private var latestWindow: SpeechInput? = null
+    private var latestFinal: SpeechInput? = null
+    private var alternateWindow: SpeechInput? = null
+    private var recentFinals = emptyList<SpeechInput>()
 
     fun receive(language: CallLanguage, text: String, final: Boolean, chunkAt: Long, partialTime: Long? = null): Boolean {
         val stream = streams[language] ?: return false
-        if (!stream.receive(text, final)) return false
+        val changed = stream.receive(text, final, chunkAt)
+        val snippet = text.trim().takeLast(2_400)
+        val window = if (language == primary && snippet.isNotEmpty() && chunkAt > 0)
+            SpeechInput(snippet, chunkAt, partialTime) else null
+        val finalized = final && window != null && window != latestFinal
+        if (!changed && !finalized) return false
+        if (language != primary) alternateWindow = snippet.takeIf { it.isNotEmpty() && chunkAt > 0 }
+            ?.let { SpeechInput(it, chunkAt, partialTime) }
+        if (finalized && window != null) {
+            latestFinal = window
+            recentFinals = (recentFinals + window).takeLast(3)
+        }
+        if (window != null) latestWindow = window
         if (text.isNotBlank() && chunkAt > 0) changedAt[language] = chunkAt
         if (partialTime == null || text.isBlank()) partialAt.remove(language) else partialAt[language] = partialTime
         revision++
@@ -59,12 +84,17 @@ internal class SpeechStreams(languages: List<CallLanguage>) {
         streams.remove(language)?.clear()
         changedAt.remove(language)
         partialAt.remove(language)
+        if (language == primary) {
+            latestWindow = null
+            latestFinal = null
+            recentFinals = emptyList()
+        } else alternateWindow = null
         revision++
     }
 
     fun snapshot() = SpeechSnapshot(revision, streams.map { (language, stream) ->
-        StreamText(language, SpeechInput(stream.text(), changedAt[language] ?: 0, partialAt[language]))
-    }, heardAt)
+        StreamText(language, SpeechInput(stream.text(heardAt), changedAt[language] ?: 0, partialAt[language]))
+    }, heardAt, latestWindow, latestFinal, alternateWindow, recentFinals)
 
     fun clear() {
         streams.values.forEach { it.clear() }
@@ -72,6 +102,10 @@ internal class SpeechStreams(languages: List<CallLanguage>) {
         partialAt.clear()
         revision = 0
         heardAt = 0
+        latestWindow = null
+        latestFinal = null
+        alternateWindow = null
+        recentFinals = emptyList()
     }
 }
 
@@ -91,8 +125,11 @@ internal data class TimedRisk(val risk: Risk, val chunkAt: Long, val partialRule
 
 internal fun mergeRisks(results: List<TimedRisk>): TimedRisk? {
     val strongest = results.maxByOrNull { it.risk.score } ?: return null
+    if (strongest.risk.callEvidence.isNotEmpty()) return strongest.copy(
+        partialRuleAt = results.mapNotNull { it.partialRuleAt }.minOrNull())
     val reasons = results.flatMap { it.risk.rules }.distinctBy { it.id }
-    return strongest.copy(risk = strongest.risk.copy(rules = reasons),
+    val escalated = results.firstOrNull { it.risk.level == strongest.risk.level && it.risk.modelEscalated }?.risk
+    return strongest.copy(risk = (escalated ?: strongest.risk).copy(score = strongest.risk.score, rules = reasons),
         partialRuleAt = results.mapNotNull { it.partialRuleAt }.minOrNull())
 }
 

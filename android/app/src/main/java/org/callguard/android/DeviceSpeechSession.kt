@@ -43,13 +43,13 @@ internal class DeviceSpeechSession(
         if (closed || !active()) return
         val recognizer = runCatching { SpeechRecognizer.createOnDeviceSpeechRecognizer(context) }.getOrNull()
         if (recognizer == null) {
-            fail()
+            fail(PlatformFallback.CREATION_FAILED)
             return
         }
         val pipe = runCatching { AudioPipe.open() }.getOrNull()
         if (pipe == null) {
             runCatching { recognizer.destroy() }
-            fail()
+            fail(PlatformFallback.PIPE_OPEN_FAILED)
             return
         }
         val current = Run(recognizer, pipe)
@@ -63,7 +63,7 @@ internal class DeviceSpeechSession(
         runCatching {
             recognizer.setRecognitionListener(listener(current))
             recognizer.startListening(intent)
-        }.onFailure { end(current, retryable = true) }
+        }.onFailure { end(current, PlatformFallback.START_FAILED, retryable = true) }
     }
 
     fun offer(samples: ShortArray, count: Int, chunkAt: Long) {
@@ -90,18 +90,18 @@ internal class DeviceSpeechSession(
         val first = current.pipe.firstOfferedAt.get()
         if (first == 0L) return
         if (current.pipe.broken) {
-            end(current, retryable = true)
+            end(current, PlatformFallback.PIPE_WRITE_FAILED, retryable = true)
             return
         }
         if (!observeReader(current, now)) return
         val maximumWait = if (current.readBytes == 0L) 3_000 else 1_500
         val progressAt = current.lastProgress.takeIf { it > 0 } ?: first
-        if (now - progressAt >= maximumWait) fail()
+        if (now - progressAt >= maximumWait) fail(PlatformFallback.PIPE_STALLED)
     }
 
     private fun observeReader(current: Run, now: Long): Boolean {
         val consumed = runCatching { current.pipe.consumedBytes() }.getOrElse {
-            fail()
+            fail(PlatformFallback.PIPE_READ_FAILED)
             return false
         }
         if (consumed > current.readBytes) {
@@ -135,19 +135,17 @@ internal class DeviceSpeechSession(
 
         override fun onResults(results: Bundle?) {
             val healthy = current.deliveredSegment || deliver(current, results, true)
-            end(current, retryable = true, healthyEnd = healthy)
+            end(current, PlatformFallback.SESSION_ENDED, retryable = true, healthyEnd = healthy)
         }
 
-        override fun onEndOfSegmentedSession() = end(current, retryable = true, healthyEnd = current.deliveredSegment)
+        override fun onEndOfSegmentedSession() = end(current, PlatformFallback.SESSION_ENDED,
+            retryable = true, healthyEnd = current.deliveredSegment)
 
         override fun onError(error: Int) {
-            val retryable = when (error) {
-                SpeechRecognizer.ERROR_AUDIO, SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT,
-                SpeechRecognizer.ERROR_RECOGNIZER_BUSY, SpeechRecognizer.ERROR_SERVER,
-                SpeechRecognizer.ERROR_SERVER_DISCONNECTED, SpeechRecognizer.ERROR_TOO_MANY_REQUESTS -> true
-                else -> false
-            }
-            end(current, retryable)
+            if (run !== current || !active()) return
+            val diagnostic = platformSpeechError(error)
+            GuardDiagnostics.speechRecognizerError(diagnostic)
+            end(current, PlatformFallback.PROVIDER_ERROR, diagnostic.retryable, errorCode = diagnostic.code)
         }
 
         override fun onReadyForSpeech(params: Bundle?) = Unit
@@ -158,13 +156,15 @@ internal class DeviceSpeechSession(
         override fun onEvent(eventType: Int, params: Bundle?) = Unit
     }
 
-    private fun end(current: Run, retryable: Boolean, healthyEnd: Boolean = false) {
+    private fun end(current: Run, reason: PlatformFallback, retryable: Boolean, healthyEnd: Boolean = false,
+        errorCode: Int? = null) {
         if (run !== current) return
         releaseRun()
         if (!active() || closed) return
         result("", false, 0, SystemClock.elapsedRealtime())
         val delay = restarts.nextDelay(retryable, healthyEnd)
-        if (delay == null) fail() else handler.postDelayed(retry, delay)
+        if (delay == null) fail(exhaustedFallback(reason, retryable), reason, errorCode)
+        else handler.postDelayed(retry, delay)
     }
 
     private fun releaseRun() {
@@ -175,10 +175,13 @@ internal class DeviceSpeechSession(
         runCatching { current.recognizer.destroy() }
     }
 
-    private fun fail() {
+    private fun fail(reason: PlatformFallback, cause: PlatformFallback = reason, errorCode: Int? = null) {
         if (closed) return
         close()
-        if (active()) failed()
+        if (active()) {
+            GuardDiagnostics.platformFallback(reason, cause, errorCode)
+            failed()
+        }
     }
 
     override fun close() {

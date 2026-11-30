@@ -2,11 +2,12 @@ import { ClipboardText, ShieldCheck, ShieldWarning, WarningCircle, X } from '@ph
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { predictScamProbability } from '../detect/model'
 import { scoreTranscript, type RiskResult } from '../detect/score'
-import { getRuleExplanation, type Copy } from '../i18n'
+import { getModelCategoryExplanation, getRuleExplanation, type Copy } from '../i18n'
 import type { SpeechLanguage } from '../speech/types'
 import { HighlightedWords } from './check-result'
 import { RiskDial } from './guard-ui'
 import { Button } from './ui/button'
+import { useSemanticPrediction } from './use-semantic-prediction'
 
 const maxTextLength = 5000
 const verdictIcons = { safe: ShieldCheck, careful: WarningCircle, 'scam-likely': ShieldWarning }
@@ -16,7 +17,7 @@ function TryItResult({ copy, language, text, risk }: {
 }) {
   const id = useId()
   const Icon = verdictIcons[risk.level]
-  const noRules = risk.rules.length === 0
+  const noReasons = !risk.rules.length && !risk.modelCategories?.length
   const format = new Intl.NumberFormat(language)
   const score = `${format.format(risk.score)}/${format.format(100)}`
   return (
@@ -25,17 +26,19 @@ function TryItResult({ copy, language, text, risk }: {
         <div className="try-verdict-copy">
           <div className="try-verdict-heading" role="status" aria-atomic="true">
             <Icon aria-hidden="true" />
-            <h3 className="check-verdict">{noRules ? copy.noWarningSigns : copy[risk.level]}</h3>
+            <h3 className="check-verdict">{noReasons ? copy.noWarningSigns : copy[risk.level]}</h3>
             <strong className="try-score"><span className="sr-only">{copy.risk} </span>{score}</strong>
           </div>
-          {noRules && <p>{copy.safeHint}</p>}
+          {noReasons && <p>{copy.safeHint}</p>}
         </div>
         <RiskDial score={risk.score} />
       </div>
-      {!noRules && <section className="reasons" aria-labelledby={`${id}-reasons`}>
-        <h3 id={`${id}-reasons`}>{copy.reasons}</h3>
+      {!noReasons && <section className="reasons" aria-labelledby={`${id}-reasons`}>
+        <h3 id={`${id}-reasons`}>{risk.rules.length ? copy.reasons : copy.modelReasons}</h3>
         <ul role="list">{risk.rules.map(rule => <li id={`${id}-${rule.id}`} tabIndex={-1} key={rule.id}>
           <WarningCircle aria-hidden="true" />{getRuleExplanation(rule.id, language)}
+        </li>)}{(!risk.rules.length || risk.modelEscalated) && risk.modelCategories?.map(category => <li key={category}>
+          <WarningCircle aria-hidden="true" />{getModelCategoryExplanation(category, language)}
         </li>)}</ul>
       </section>}
       {risk.rules.some(rule => rule.spans?.length) && <section className="check-words" aria-labelledby={`${id}-words`}>
@@ -54,7 +57,8 @@ export function TryIt({ copy, language }: { copy: Copy; language: SpeechLanguage
   const result = useRef<HTMLDivElement>(null)
   const editCount = useRef(0)
   const c = copy.tryIt
-  const risk = text.trim() ? scoreTranscript(text, predictScamProbability(text), true) : undefined
+  const prediction = useSemanticPrediction(text)
+  const risk = text.trim() ? scoreTranscript(text, prediction ?? predictScamProbability(text), true) : undefined
 
   useLayoutEffect(() => {
     if (!scrollRequest || !matchMedia('(max-width: 36rem)').matches) return

@@ -10,6 +10,7 @@
     <string name="hang_up" formatted="false">"अभी फ़ोन काट दें"</string>
     <string name="warning" formatted="false">"अभी फ़ोन काट दें। यह धोखाधड़ी वाली कॉल हो सकती है।"</string>
     <string name="reasons" formatted="false">"CallGuard ने क्या सुना"</string>
+    <string name="model_reasons" formatted="false">"बात किस तरह की लगती है"</string>
     <string name="family_alert" formatted="false">"परिवार को बताने का विकल्प"</string>
     <string name="family_help" formatted="false">"आप WhatsApp में तैयार संदेश खोलकर तय कर सकते हैं कि उसे भेजना है या नहीं।"</string>
     <string name="call_1930" formatted="false">"1930 पर कॉल करें"</string>
@@ -18,13 +19,19 @@
     <string name="silence" formatted="false">"60 सेकंड तक आवाज़ न आने पर CallGuard ने सुनना बंद कर दिया।"</string>
     <string name="close" formatted="false">"बंद करें"</string>
     <string name="language" formatted="false">"भाषा"</string>
+    <string name="android_semantic_model" formatted="false">"ठगी पहचानने वाला एआई मॉडल (बीटा), इसी डिवाइस पर चलता है"</string>
+    <string name="android_semantic_help" formatted="false">"हिंदी और अंग्रेज़ी में ठगी पहचानने के लिए मॉडल डाउनलोड करें।"</string>
+    <string name="android_semantic_download">"एआई मॉडल डाउनलोड करें (%1$d MB)"</string>
+    <string name="android_semantic_downloading" formatted="false">"एआई मॉडल डाउनलोड और जाँचा जा रहा है…"</string>
+    <string name="android_semantic_installed" formatted="false">"ऑफ़लाइन एआई मॉडल तैयार है"</string>
+    <string name="android_semantic_failed" formatted="false">"एआई मॉडल के डाउनलोड की पुष्टि नहीं हो सकी। फिर कोशिश करें।"</string>
     <string name="android_mic_on" formatted="false">"माइक चालू है, CallGuard सुन रहा है"</string>
     <string name="android_model_download">"आवाज़ का मॉडल डाउनलोड करें (%1$d MB)"</string>
     <string name="android_model_downloading" formatted="false">"आवाज़ का मॉडल डाउनलोड और जाँचा जा रहा है…"</string>
     <string name="android_model_ready" formatted="false">"आवाज़ का मॉडल ऑफ़लाइन इस्तेमाल के लिए तैयार है"</string>
     <string name="android_model_failed" formatted="false">"आवाज़ का मॉडल इंस्टॉल नहीं हुआ। इंटरनेट कनेक्शन जाँचें और फिर कोशिश करें।"</string>
-    <string name="android_model_delete" formatted="false">"डाउनलोड किए गए आवाज़ के मॉडल हटाएँ"</string>
-    <string name="android_model_delete_title" formatted="false">"आवाज़ के सभी डाउनलोड किए गए मॉडल हटाएँ?"</string>
+    <string name="android_model_delete" formatted="false">"डाउनलोड किए गए मॉडल हटाएँ"</string>
+    <string name="android_model_delete_title" formatted="false">"CallGuard के सभी डाउनलोड किए गए मॉडल हटाएँ?"</string>
     <string name="android_model_delete_failed" formatted="false">"मॉडल की कुछ फ़ाइलें हट नहीं पाईं। फिर कोशिश करें।"</string>
     <string name="android_model_network" formatted="false">"Vosk के मॉडल Vosk से डाउनलोड होते हैं। आवाज़ की पहचान इसी फ़ोन पर होती है।"</string>
     <string name="android_model_required" formatted="false">"कॉल जाँचने से पहले आवाज़ का मॉडल डाउनलोड करें।"</string>

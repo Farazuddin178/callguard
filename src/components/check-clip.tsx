@@ -12,6 +12,7 @@ import { CheckResult } from './check-result'
 import { ClipSampleCard, type ClipSample } from './clip-sample-card'
 import { Preparing } from './guard-ui'
 import { Button } from './ui/button'
+import { useSemanticPrediction } from './use-semantic-prediction'
 
 type ClipSource = File | ClipSample
 type Phase = 'idle' | 'opening' | 'loading' | 'writing' | 'done' | 'decodeError' | 'speechError' | 'noWords'
@@ -33,7 +34,8 @@ export function CheckClip({ copy, settings }: { copy: Copy; settings: Settings }
   const resultPanel = useRef<HTMLElement>(null)
   const busy = phase === 'opening' || phase === 'loading' || phase === 'writing'
   const showLargerDownload = [language, sampleLanguage].some(lang => whisperModelSize(lang) === 'small')
-  const risk = text || phase === 'writing' ? scoreClip(text) : undefined
+  const prediction = useSemanticPrediction(text, true)
+  const risk = text || phase === 'writing' ? scoreClip(text, prediction) : undefined
   const verdict = risk?.level === 'safe' ? c.genuine : risk ? copy[risk.level] : undefined
 
   useEffect(() => {

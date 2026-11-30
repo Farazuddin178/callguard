@@ -4,6 +4,46 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class GuardStateTest {
+    @Test fun escalatedWarningKeepsBothRuleAndModelReasons() {
+        val rule = Reason("official-impersonation", "Claims to be police")
+        val tactic = Reason("isolation", "Keeping the call private")
+        assertEquals(listOf(rule, tactic),
+            Risk(70, RiskLevel.SCAM_LIKELY, listOf(rule), listOf(tactic), true).reasons)
+        val state = GuardState()
+        state.tap(SessionKind.PRACTICE, 0)
+        state.scored(Risk(70, RiskLevel.SCAM_LIKELY, emptyList(), listOf(tactic), true))
+        state.scored(Risk(80, RiskLevel.SCAM_LIKELY, listOf(rule)))
+        assertEquals(80, state.risk?.score)
+        assertEquals(listOf(rule, tactic), state.risk?.reasons)
+    }
+
+    @Test fun semanticReasonsExplainModelWarningsUntilRuleReasonsAreAvailable() {
+        val modelReason = Reason("impersonation", "Fake police")
+        val ruleReason = Reason("official-impersonation", "Claims to be police")
+        val state = GuardState()
+        state.tap(SessionKind.PRACTICE, 0)
+        state.microphoneStarted(0)
+        val modelRisk = Risk(83, RiskLevel.SCAM_LIKELY, emptyList(), listOf(modelReason))
+        state.scored(modelRisk)
+        assertEquals(listOf(modelReason), state.risk?.reasons)
+        state.scored(Risk(45, RiskLevel.CAREFUL, listOf(ruleReason)))
+        assertEquals(listOf(ruleReason), state.risk?.reasons)
+        assertEquals(RiskLevel.SCAM_LIKELY, state.risk?.level)
+    }
+
+    @Test fun semanticThrottleUsesLatestRevisionAndWaitsForThePreviousInference() {
+        var interval = 250L
+        val throttle = ScoreThrottle { interval }
+        throttle.changed()
+        assertTrue(throttle.take(0))
+        interval = 500L
+        throttle.changed()
+        assertNull(throttle.remaining(400))
+        throttle.finished()
+        assertEquals(100L, throttle.remaining(400))
+        assertTrue(throttle.take(500))
+    }
+
     private val risk = Risk(80, RiskLevel.SCAM_LIKELY, listOf(Reason("example", "Reason")))
 
     @Test fun callOffersGuardAndOnlyTapCanStartListening() {

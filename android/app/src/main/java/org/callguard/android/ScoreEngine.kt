@@ -18,7 +18,19 @@ internal class ScoreEngine(private val context: Context) : AutoCloseable {
     private var sandbox: JavaScriptSandbox? = null
     private var isolate: JavaScriptIsolate? = null
     private var webView: WebView? = null
+    private var semantic: SemanticWebView? = null
     private var closed = false
+    private var windowEpoch: Int? = null
+    private var lastFinalAt = Long.MIN_VALUE
+    private var modelActive = false
+
+    val scoreIntervalMs: Long get() = if (semantic?.ready == true) 500 else 250
+
+    fun openSemantic(modelReady: () -> Unit) {
+        val bundle = SemanticBundle.fromApk(context) ?: return
+        val installed = NativeSettings.semanticModels(context).installed(bundle) ?: return
+        semantic = SemanticWebView(context, bundle, installed, modelReady).also { it.open() }
+    }
 
     fun open(bundle: String, ready: (Boolean) -> Unit) {
         try {
@@ -89,9 +101,62 @@ internal class ScoreEngine(private val context: Context) : AutoCloseable {
         }
     }
 
-    fun score(candidates: List<SpeechInput>, language: CallLanguage, callback: (TimedRisk?) -> Unit) {
-        val texts = candidates.joinToString(",", "[", "]") { jsString(it.text) }
-        val script = "JSON.stringify($texts.map(text => CallGuardDetect.score(text, ${jsString(language.tag)})))"
+    fun score(candidates: List<SpeechInput>, language: CallLanguage, speech: SpeechSnapshot,
+        epoch: Int, earliestAt: Long?, callback: (TimedRisk?) -> Unit) {
+        if (windowEpoch != epoch) {
+            windowEpoch = epoch
+            lastFinalAt = Long.MIN_VALUE
+            modelActive = false
+        }
+        val encoder = semantic
+        val final = speech.latestFinal?.takeIf { it.chunkAt > lastFinalAt && (earliestAt == null || it.chunkAt >= earliestAt) }
+        val window = final ?: speech.latestWindow?.takeIf { earliestAt == null || it.chunkAt >= earliestAt }
+        val alternate = speech.alternateWindow?.takeIf { earliestAt == null || it.chunkAt >= earliestAt }
+        val primary = window ?: alternate ?: candidates.last()
+        val previews = listOfNotNull(speech.latestWindow, alternate).filter {
+            it.text != primary.text && (earliestAt == null || it.chunkAt >= earliestAt)
+        }.distinctBy { it.text }
+        if (encoder?.ready != true || (final == null && !modelActive)) {
+            modelActive = false
+            scoreFallback(candidates, language, callback)
+            return
+        }
+        val context = speech.previousFinals(primary.chunkAt, earliestAt).map { it.text }
+        val previous = context.lastOrNull().orEmpty()
+        if (final != null) lastFinalAt = final.chunkAt
+        scoreWindows(primary, previews, language, "null", final != null, epoch, previous) { first ->
+            if (final == null || (modelActive && first?.risk?.level == RiskLevel.SCAM_LIKELY)) {
+                callback(first)
+            } else encoder.predict(context + final.text) { prediction ->
+                if (closed) return@predict
+                modelActive = prediction != null
+                if (prediction == null) scoreFallback(candidates, language, callback)
+                else scoreWindows(primary, emptyList(), language, jsString(prediction), true, epoch, previous) { scored ->
+                    callback(mergeRisks(listOfNotNull(first, scored)))
+                }
+            }
+        }
+    }
+
+    private fun scoreFallback(candidates: List<SpeechInput>, language: CallLanguage, callback: (TimedRisk?) -> Unit) {
+        val tag = jsString(language.tag)
+        val scores = candidates.joinToString(",") { "CallGuardDetect.score(${jsString(it.text)}, $tag)" }
+        evaluateScores(scores, candidates, callback)
+    }
+
+    private fun scoreWindows(primary: SpeechInput, previews: List<SpeechInput>, language: CallLanguage,
+        prediction: String, final: Boolean, epoch: Int, previous: String, callback: (TimedRisk?) -> Unit) {
+        val tag = jsString(language.tag)
+        val candidates = listOf(primary) + previews
+        val scores = candidates.mapIndexed { index, candidate ->
+            val argument = if (index == 0) prediction else "null"
+            "CallGuardDetect.scoreCall(${jsString(candidate.text)}, $tag, $argument, ${candidate.chunkAt}, ${index == 0 && final}, $epoch, ${jsString(previous)})"
+        }.joinToString(",")
+        evaluateScores(scores, candidates, callback)
+    }
+
+    private fun evaluateScores(scores: String, candidates: List<SpeechInput>, callback: (TimedRisk?) -> Unit) {
+        val script = "JSON.stringify([$scores])"
         val times = candidates.map { it.chunkAt to it.partialAt }
         try {
             val engine = isolate
@@ -128,6 +193,8 @@ internal class ScoreEngine(private val context: Context) : AutoCloseable {
     override fun close() {
         if (closed) return
         closed = true
+        semantic?.close()
+        semantic = null
         releaseSandbox()
         runCatching { webView?.destroy() }
         webView = null
@@ -142,7 +209,7 @@ private fun parseRisks(json: String?, times: List<Pair<Long, Long?>>): TimedRisk
     if (results.length() != times.size) return null
     mergeRisks(times.mapIndexed { index, (chunkAt, partialAt) ->
         val risk = parseRisk(results.getJSONObject(index))
-        TimedRisk(risk, chunkAt, partialAt.takeIf { risk.rules.isNotEmpty() })
+        TimedRisk(risk, chunkAt, partialAt.takeIf { risk.reasons.isNotEmpty() })
     })
 }.getOrNull()
 
@@ -153,9 +220,15 @@ private fun parseRisk(value: JSONObject): Risk {
         "scam-likely" -> RiskLevel.SCAM_LIKELY
         else -> error("Unknown risk level")
     }
-    val rules = value.getJSONArray("rules")
-    return Risk(value.getInt("score"), level, List(rules.length()) { index ->
-        val reason = rules.getJSONObject(index)
+    fun reasons(entries: JSONArray?) = List(entries?.length() ?: 0) { index ->
+        val reason = requireNotNull(entries).getJSONObject(index)
         Reason(reason.getString("id"), reason.getString("explanation"))
-    })
+    }
+    val windows = value.optJSONArray("callEvidence")
+    val evidence = List(windows?.length() ?: 0) { index ->
+        val item = requireNotNull(windows).getJSONObject(index)
+        CallWindowReason(item.getInt("window"), item.getString("explanation"))
+    }
+    return Risk(value.getInt("score"), level, reasons(value.getJSONArray("rules")),
+        reasons(value.optJSONArray("modelCategories")), value.optBoolean("modelEscalated"), evidence)
 }

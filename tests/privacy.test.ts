@@ -25,11 +25,11 @@ it('keeps call data away from direct network, storage and logging APIs', () => {
   for (const path of sourceFiles(sourceDirectory)) {
     const name = relative(sourceDirectory, path)
     const input = readFileSync(path, 'utf8')
-    let safeInput = name === join('speech', 'whisper.worker.ts')
+    let safeInput = [join('speech', 'whisper.worker.ts'), join('detect', 'semantic.worker.ts')].includes(name)
       ? input.replace(/Object\.assign\(self\.console, \{\s+debug: discardDiagnostic,\s+error: discardDiagnostic,\s+info: discardDiagnostic,\s+log: discardDiagnostic,\s+warn: discardDiagnostic,\s+\}\)/, '')
       : input
-    if (name === join('speech', 'speech-assets.ts')) {
-      // Allow the single same-origin, credential-free GET for build-time speech asset URLs.
+    if ([join('speech', 'speech-assets.ts'), join('detect', 'semantic-runtime.ts')].includes(name)) {
+      // Allow same-origin, credential-free GETs for static model and runtime assets.
       safeInput = safeInput.replace("fetch(url, { signal, credentials: 'omit', mode: 'same-origin', redirect: 'error' })", 'speechAssetDownload')
     }
     const source = ts.createSourceFile(path, safeInput, ts.ScriptTarget.Latest, true)
@@ -48,8 +48,8 @@ it('keeps call data away from direct network, storage and logging APIs', () => {
   expect(violations).toEqual([])
 })
 
-it('drops library diagnostics in the speech worker', () => {
-  const worker = readFileSync(join(sourceDirectory, 'speech', 'whisper.worker.ts'), 'utf8')
+it.each(['speech/whisper.worker.ts', 'detect/semantic.worker.ts'])('drops library diagnostics in %s', workerPath => {
+  const worker = readFileSync(join(sourceDirectory, workerPath), 'utf8')
   expect(worker).toContain('const discardDiagnostic = () => {}')
   expect(worker).toMatch(/Object\.assign\(self\.console, \{[\s\S]*?error: discardDiagnostic,/)
 })

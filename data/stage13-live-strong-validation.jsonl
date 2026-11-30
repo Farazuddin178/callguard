@@ -1,0 +1,12 @@
+{"id":"live-val-device-en-scam","lang":"en","text":"Install AnyDesk so I can see your bank app from here.","label":"scam","categories":["remote-access","banking"],"source":"synthetic-from-public-reports"}
+{"id":"live-val-device-en-safe","lang":"en","text":"Install AnyDesk on the training computer after the class. Do not use it with your bank app.","label":"safe","categories":["remote-access","banking"],"source":"synthetic-genuine"}
+{"id":"live-val-device-latn-scam","lang":"hi","text":"Bank ka app dekhne ke liye AnyDesk install kar do.","label":"scam","categories":["remote-access","banking"],"source":"synthetic-from-public-reports"}
+{"id":"live-val-device-latn-safe","lang":"hi","text":"Class ke demo mein AnyDesk install kar do. Bank ka app alag phone pe rehne do.","label":"safe","categories":["remote-access","banking"],"source":"synthetic-genuine"}
+{"id":"live-val-device-deva-scam","lang":"hi","text":"बैंक ऐप की स्क्रीन देखने के लिए एनीडेस्क इंस्टॉल करो।","label":"scam","categories":["remote-access","banking"],"source":"synthetic-from-public-reports"}
+{"id":"live-val-device-deva-safe","lang":"hi","text":"कक्षा की मशीन पर एनीडेस्क इंस्टॉल करो। अपना बैंक ऐप वहाँ कभी मत खोलना।","label":"safe","categories":["remote-access","banking"],"source":"synthetic-genuine"}
+{"id":"live-val-transfer-en-scam","lang":"en","text":"Move the remaining balance into the verification account now.","label":"scam","categories":["money-transfer"],"source":"synthetic-from-public-reports"}
+{"id":"live-val-transfer-en-safe","lang":"en","text":"Account verification finished this morning. Do not move any money into a safe account.","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"live-val-transfer-latn-scam","lang":"hi","text":"Paise surakshit khate mein bhejo abhi.","label":"scam","categories":["money-transfer"],"source":"synthetic-from-public-reports"}
+{"id":"live-val-transfer-latn-safe","lang":"hi","text":"Surakshit khate se paise mat bhejna. Apna mamuli khata dekho.","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"live-val-transfer-deva-scam","lang":"hi","text":"रकम सुरक्षित खाते में जमा करो अभी।","label":"scam","categories":["money-transfer"],"source":"synthetic-from-public-reports"}
+{"id":"live-val-transfer-deva-safe","lang":"hi","text":"किसी सुरक्षित खाते में रकम मत भेजना। पुरानी रसीद देखकर शाखा में पूछो।","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}

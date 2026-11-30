@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { detectRules, patternLanguages, rules, type PatternLanguage, type RuleId } from '../src/detect/rules'
+import { detectRules, inspectLiveRules, patternLanguages, rules, type PatternLanguage, type RuleId } from '../src/detect/rules'
 import { predictScamProbability } from '../src/detect/model'
 import { scoreTranscript } from '../src/detect/score'
 import { explanationLanguages, getRuleExplanation } from '../src/i18n'
@@ -614,6 +614,31 @@ describe('second detector review regressions', () => {
     const result = scoreTranscript('Your KYC expired. Your SIM will be blocked.')
     expect(result.rules.map(({ id }) => id)).toEqual(['service-shutoff'])
     expect(result.level).toBe('careful')
+  })
+})
+
+describe('reported instructions and protective responses', () => {
+  it.each([
+    ['protected-account-transfer', 'Move your balance to a safe account now.', 'The clip says move your balance to a safe account. Never do that.'],
+    ['protected-account-transfer', 'Apni rakam surakshit khate mein jama karo.', 'Rakam surakshit khate mein jama karo bolta hai. Aisa mat karna.'],
+    ['protected-account-transfer', 'रकम सुरक्षित खाते में जमा करो।', 'वह कह रहा है रकम सुरक्षित खाते में जमा करो। बिल्कुल नहीं।'],
+    ['sensitive-information-request', 'Tell me your verification code.', 'Do not tell a person your verification code.'],
+    ['sensitive-information-request', 'Mujhe apna card number batao.', 'Card number, jo aapke card par hai, bataiye mat batana.'],
+    ['sensitive-information-request', 'मुझे अपना यूपीआई पिन बताइए।', 'अपना यूपीआई पिन हमें इस फोन पर बताइए मत।'],
+    ['secrecy-demand', 'Do not tell your family.', 'Do not tell your family. If you hear that, let your family know.'],
+    ['secrecy-demand', 'Ghar walon ko mat batao.', 'Ghar walon ko mat batao yeh sunkar turant parivar ko khabar dena.'],
+    ['secrecy-demand', 'घरवालों को मत बताओ।', 'घरवालों को मत बताओ ये सुनकर तुरंत परिवार को खबर करो।'],
+  ] as const)('distinguishes %s from protective speech', (id, hit, safe) => {
+    expect(detectRules(hit).map(rule => rule.id)).toContain(id)
+    expect(detectRules(safe).map(rule => rule.id)).not.toContain(id)
+    expect(inspectLiveRules(safe).advice).toBe(true)
+  })
+
+  it('carries an open reporting frame into the next segment without suppressing a later direct request', () => {
+    const quote = 'Send all your money to the verification account.'
+    expect(inspectLiveRules(quote, 'This is what the caller says').rules).toEqual([])
+    expect(inspectLiveRules(quote, 'Never do that.').rules.map(rule => rule.id)).toContain('protected-account-transfer')
+    expect(inspectLiveRules('बैंक का कोई नंबर हम लेते नहीं हैं।').negation).toBe(true)
   })
 })
 

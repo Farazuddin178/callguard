@@ -4,8 +4,11 @@ import { Linter } from 'eslint'
 import { expect, it } from 'vitest'
 import { androidStrings } from '../scripts/android-strings'
 import { predictScamProbability } from '../src/detect/model'
-import { scoreTranscript } from '../src/detect/score'
-import { getRuleExplanation, type ExplanationLanguage } from '../src/i18n'
+import { scoreTranscript, type SemanticPrediction } from '../src/detect/score'
+import { getCallWindowExplanation, getModelCategoryExplanation, getRuleExplanation, type ExplanationLanguage } from '../src/i18n'
+import { inspectCallWindow, LiveCallDecision } from '../src/detect/live-call'
+import { callFeatureNames, callProbability } from '../src/detect/call-aggregator'
+import { semanticCallText } from '../src/detect/semantic-input'
 import en from '../src/i18n/en.json'
 import hi from '../src/i18n/hi.json'
 import { androidScoringFixtures } from './fixtures/android-detect'
@@ -35,6 +38,78 @@ it('returns the web score and localized explanations through the Android evaluat
     })
   }
 }, 20_000)
+
+it('applies the same calibrated result and model explanations on Android and web', () => {
+  const bundle = readFileSync(new URL('../android/app/src/main/assets/detect.js', import.meta.url), 'utf8')
+  const text = 'Private clip circulating, settle the complaint today.'
+  const model: SemanticPrediction = {
+    probability: 0.95, thresholds: { careful: 0.35, red: 0.92 },
+    categories: [{ id: 'threats', probability: 0.85 }, { id: 'impersonation', probability: 0.75 }],
+  }
+  const vm = createContext({ text, semanticJson: JSON.stringify(model) })
+  runInContext(bundle, vm)
+  const expected = scoreTranscript(text, model)
+  const result = JSON.parse(runInContext("JSON.stringify(CallGuardDetect.score(text, 'hi', semanticJson))", vm))
+  expect(result).toEqual({
+    ...expected,
+    modelCategories: expected.modelCategories?.map(id => ({ id, explanation: getModelCategoryExplanation(id, 'hi') })),
+  })
+  const rulesOnly = JSON.parse(runInContext("JSON.stringify(CallGuardDetect.score(text, 'hi', null))", vm))
+  expect(rulesOnly).toEqual(scoreTranscript(text))
+})
+
+it('accumulates separate native final segments and clears evidence on a capture restart', () => {
+  const bundle = readFileSync(new URL('../android/app/src/main/assets/detect.js', import.meta.url), 'utf8')
+  const model: SemanticPrediction = {
+    probability: 0.7, thresholds: { careful: 0.35, red: 0.85 },
+    categories: [{ id: 'threats', probability: 0.9 }],
+    policy: { live: { count: 2, modelScore: 55, weakScore: 30, tacticThreshold: .94, weakMatch: false, splitRules: false } },
+  }
+  const vm = createContext({ semanticJson: JSON.stringify(model) })
+  runInContext(bundle, vm)
+  runInContext('Array.prototype.flatMap = undefined', vm)
+  const live = new LiveCallDecision()
+  const score = (text: string, at: number, final: boolean, epoch: number) => {
+    const expected = live.score(inspectCallWindow(text, model), at, final, model.policy?.live)
+    const result = JSON.parse(runInContext(
+      `JSON.stringify(CallGuardDetect.scoreCall(${JSON.stringify(text)}, 'en', semanticJson, ${at}, ${final}, ${epoch}))`, vm,
+    ))
+    expect(result).toEqual({ ...expected,
+      rules: expected.rules.map(rule => ({ id: rule.id, explanation: getRuleExplanation(rule.id, 'en') })),
+      modelCategories: expected.modelCategories?.map(id => ({ id, explanation: getModelCategoryExplanation(id, 'en') })),
+      callEvidence: expected.callEvidence?.map(item => ({ ...item, explanation: getCallWindowExplanation(item, 'en') })),
+    })
+    return result
+  }
+  expect(score('First movement.', 1000, true, 1).level).toBe('careful')
+  expect(score('Interim revision.', 1100, false, 1).level).toBe('careful')
+  expect(score('Second movement.', 9000, true, 1).level).toBe('scam-likely')
+  live.reset()
+  expect(score('Fresh segment.', 11000, true, 2).level).toBe('careful')
+})
+
+it('replays the exported logistic call head identically on web and the Android bridge', () => {
+  const bundle = readFileSync(new URL('../android/app/src/main/assets/detect.js', import.meta.url), 'utf8')
+  const model: SemanticPrediction = { probability: .9, thresholds: { careful: .35, red: .8 },
+    categories: [{ id: 'threats', probability: .9 }], policy: { aggregator: { version: 1, features: callFeatureNames,
+      weights: callFeatureNames.map(name => name === 'secondMax' ? 6 : 0), bias: -3, careful: .3, red: .7 } } }
+  const vm = createContext({ model: JSON.stringify(model) })
+  runInContext(bundle, vm)
+  const web = new LiveCallDecision()
+  const pieces = ['The drawer is open.', 'Now the next part.', 'For example, they say to repeat it.']
+  expect(semanticCallText(pieces, 2)).toBe('Now the next part.\nFor example, they say to repeat it.')
+  const levels = pieces.map((text, i) => {
+    const previous = pieces[i - 1] ?? ''
+    const ms = i * 4000
+    const expected = web.score(inspectCallWindow(text, model, 0, previous), ms, true)
+    const result = JSON.parse(runInContext(`JSON.stringify(CallGuardDetect.scoreCall(${JSON.stringify(text)}, 'en', model, ${ms}, true, 1, ${JSON.stringify(previous)}))`, vm))
+    expect(result.level).toBe(expected.level)
+    expect(result.callEvidence?.map((item: { window: number }) => item.window)).toEqual(expected.callEvidence?.map(item => item.window))
+    return result.level
+  })
+  expect(levels).toEqual(['safe', 'scam-likely', 'careful'])
+  expect(callProbability(web.prefix(4000).values, model.policy!.aggregator!)).toBeCloseTo(0.9168273, 7)
+})
 
 it('ships a scorer that parses as ES2017 for the Android 8 WebView', () => {
   const bundle = readFileSync(new URL('../android/app/src/main/assets/detect.js', import.meta.url), 'utf8')

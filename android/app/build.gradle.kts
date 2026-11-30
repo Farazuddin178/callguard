@@ -2,7 +2,9 @@ import com.android.build.api.artifact.ScopedArtifact
 import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.variant.ScopedArtifacts
 import java.util.zip.ZipFile
+import java.net.URI
 import javax.inject.Inject
+import org.gradle.api.tasks.testing.Test
 
 plugins {
     id("com.android.application")
@@ -18,6 +20,14 @@ android {
         targetSdk = 36
         versionCode = providers.environmentVariable("CALLGUARD_VERSION_CODE").orNull?.toInt() ?: 1
         versionName = providers.environmentVariable("CALLGUARD_VERSION_NAME").orNull ?: "0.1.0"
+        val semanticBase = providers.environmentVariable("CALLGUARD_SCAM_MODEL_BASE")
+            .orElse("https://callguard-six.vercel.app/scam-model/").get()
+        val semanticUri = URI(semanticBase)
+        require(semanticBase.matches(Regex("https://[a-zA-Z0-9.-]+(?::[0-9]+)?/[a-zA-Z0-9_/.-]*")) &&
+            semanticUri.host != null && semanticUri.path.endsWith('/')) {
+            "CALLGUARD_SCAM_MODEL_BASE must be an HTTPS directory URL ending in /."
+        }
+        buildConfigField("String", "SCAM_MODEL_BASE", "\"$semanticBase\"")
     }
 
     compileOptions {
@@ -71,6 +81,40 @@ abstract class PreparePracticeAssets : DefaultTask() {
     }
 }
 
+abstract class PrepareSemanticAssets : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val manifest: ConfigurableFileCollection
+
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val releaseManifest: ConfigurableFileCollection
+
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val runtime: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val outputDirectory: DirectoryProperty
+
+    @get:Inject
+    abstract val fileOperations: FileSystemOperations
+
+    @TaskAction
+    fun copyAssets() {
+        val pin = manifest.singleFile.takeIf { it.isFile } ?: releaseManifest.singleFile
+        val web = runtime.singleFile
+        if (pin.isFile) check(web.resolve("index.html").isFile) { "Run npm run build:android-semantic first." }
+        fileOperations.sync {
+            if (pin.isFile) into("semantic-runtime") {
+                from(web)
+                from(pin) { rename { "manifest.json" } }
+            }
+            into(outputDirectory)
+        }
+    }
+}
+
 androidComponents.onVariants { variant ->
     val practice = tasks.register<PreparePracticeAssets>(
         "prepare${variant.name.replaceFirstChar { it.uppercaseChar() }}PracticeAssets",
@@ -80,6 +124,21 @@ androidComponents.onVariants { variant ->
         inputsToCopy.from(repository.file("../THIRD_PARTY_NOTICES.md"))
     }
     variant.sources.assets?.addGeneratedSourceDirectory(practice, PreparePracticeAssets::outputDirectory)
+    val semantic = tasks.register<PrepareSemanticAssets>(
+        "prepare${variant.name.replaceFirstChar { it.uppercaseChar() }}SemanticAssets",
+    ) {
+        val benchmarkPin = providers.environmentVariable("CALLGUARD_STAGE13_BENCHMARK_MANIFEST")
+        if (variant.buildType == "debug" && benchmarkPin.isPresent) {
+            val file = rootProject.file(benchmarkPin.get())
+            require(file.isFile) { "Stage 13 benchmark manifest does not exist." }
+            manifest.from(file)
+        } else {
+            manifest.from(rootProject.layout.projectDirectory.file("../public/scam-model/manifest.json"))
+        }
+        releaseManifest.from(rootProject.layout.projectDirectory.file("../training/stage13-release-manifest.json"))
+        runtime.from(layout.buildDirectory.dir("semantic-web/semantic-runtime"))
+    }
+    variant.sources.assets?.addGeneratedSourceDirectory(semantic, PrepareSemanticAssets::outputDirectory)
 }
 
 abstract class CheckReleaseEvalIsolation : DefaultTask() {
@@ -121,4 +180,8 @@ dependencies {
     implementation("com.alphacephei:vosk-android:0.3.75@aar")
     implementation("net.java.dev.jna:jna:5.18.1@aar")
     testImplementation("junit:junit:4.13.2")
+}
+
+tasks.withType<Test>().configureEach {
+    inputs.file(layout.projectDirectory.file("src/main/assets/detect.js"))
 }
