@@ -17,3 +17,6 @@ eval-results*.csv
 callguard-eval*.csv
 acoustic-eval*.csv
 /public/models/
+*.tsbuildinfo
+/.stage13-work/
+/training/__pycache__/
