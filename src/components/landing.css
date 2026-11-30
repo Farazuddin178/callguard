@@ -57,7 +57,7 @@
   padding-block: .06em;
 }
 .hero-word { display: inline-block; }
-:lang(hi) .hero-content h1, :lang(te) .hero-content h1 { line-height: 1.15; }
+:lang(hi) .hero-content h1 { line-height: 1.15; }
 .hero-intro { font-size: clamp(1.1rem, 2.1vw, 1.3rem); color: var(--muted); max-inline-size: 44ch; }
 .hero-content .home-actions { display: flex; flex-wrap: wrap; gap: .55rem; align-items: center; }
 .hero-demo { min-width: 0; display: grid; gap: .65rem; }

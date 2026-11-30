@@ -45,7 +45,7 @@ function words(text: string): string[] {
   return text.match(/[\p{L}\p{M}\p{N}\p{Pc}]+\*?/gu) ?? []
 }
 
-// Index the shared vocabulary once. Each clause can contain cues from any script.
+// Index the shared vocabulary once. Each clause can contain English and Hindi cues.
 const literal = new Map<string, Pattern[]>()
 const inflected = new Map<string, Pattern[]>()
 const phonetic = new Map<string, Pattern[]>()
@@ -80,7 +80,7 @@ for (const cue of Object.keys(vocabulary) as Cue[]) {
     const sounds = pattern.map(word => {
       const sound = indicSoundWord(word.replace(/\*$/u, ''))
       // Short Hindi negation words need their own spelling, since PIN can sound like "without".
-      if (cue === 'negation' && sound?.script === 'hi' && sound.aksharas.length < 3) return undefined
+      if (cue === 'negation' && sound && sound.aksharas.length < 3) return undefined
       return sound
     })
     const rulePattern = { cue, words: pattern, phonetic: sounds }
@@ -98,9 +98,9 @@ for (const cue of Object.keys(vocabulary) as Cue[]) {
         maxFuzzyWordLength = Math.max(maxFuzzyWordLength, length + limit)
         // An allowed edit leaves at least two unchanged aksharas in order.
         for (const pair of sharedSoundPairs(sound.aksharas)) {
-          if (stem) indexPattern(fuzzyStems, `${sound.script}:${pair}`, rulePattern)
+          if (stem) indexPattern(fuzzyStems, pair, rulePattern)
           else for (let size = length - limit; size <= length + limit; size++) {
-            indexPattern(fuzzy, `${sound.script}:${size}:${pair}`, rulePattern)
+            indexPattern(fuzzy, `${size}:${pair}`, rulePattern)
           }
         }
       }
@@ -168,8 +168,8 @@ function scan(text: string, offset: number): Clause {
     const similar = new Set<Pattern>()
     for (let end = start; end < start + 3 && sound; end++) {
       for (const pair of sharedSoundPairs(sound.aksharas.slice(0, maxFuzzyWordLength))) {
-        for (const pattern of fuzzy.get(`${sound.script}:${sound.aksharas.length}:${pair}`) ?? []) similar.add(pattern)
-        for (const pattern of fuzzyStems.get(`${sound.script}:${pair}`) ?? []) similar.add(pattern)
+        for (const pattern of fuzzy.get(`${sound.aksharas.length}:${pair}`) ?? []) similar.add(pattern)
+        for (const pattern of fuzzyStems.get(pair) ?? []) similar.add(pattern)
       }
       sound = joinIndicWords(sound, sounds[end + 1])
     }
@@ -266,7 +266,7 @@ function reported({ clause, previous, next, afterComma }: Scope, evidence: Span)
   }
   if (spans(clause, 'reported').some((frame) => frame.start <= evidence.start)) return true
   // Reporting verbs usually introduce the quote in English and can follow it
-  // in Hindi and Telugu. A warning notice can supply an omitted subject.
+  // in Hindi. A warning notice can supply an omitted subject.
   const directives = has(clause, 'warningNotice') || has(previous, 'warningNotice')
     ? spans(clause, 'directiveReport')
     : attributedDirectives(clause, evidence.start)
@@ -934,9 +934,9 @@ export function detectRules(transcript: string, includeSpans = false): RuleHit[]
   const separated = normalized
     .replace(urlPattern, match => 'x'.repeat(match.length))
     .replace(/(\d)[,.](?=\d)|(\brs)\.(?=\s*\d)/gu, '$1$2 ')
-    .replace(/,\s*(please|sir|कृपया|దయచేసి)\s*,/gu, (match, word: string) => word.padStart(match.indexOf(word) + word.length).padEnd(match.length))
+    .replace(/,\s*(please|sir|कृपया)\s*,/gu, (match, word: string) => word.padStart(match.indexOf(word) + word.length).padEnd(match.length))
     .replace(/,\s*(?=["“‘])/gu, match => ' '.repeat(match.length))
-  const delimiter = /[.!?;,।॥\r\n]+|(but|however|so|and now|instead|lekin|magar|isliye|लेकिन|मगर|इसलिए|కానీ|కాబట్టి|kaani|kabatti|kaabatti)(?![\p{L}\p{M}\p{N}\p{Pc}])/gu
+  const delimiter = /[.!?;,।॥\r\n]+|(but|however|so|and now|instead|lekin|magar|isliye|लेकिन|मगर|इसलिए)(?![\p{L}\p{M}\p{N}\p{Pc}])/gu
   const wordEnd = /[\p{L}\p{M}\p{N}\p{Pc}]$/u
   const clauses: { clause: Clause; afterComma: boolean }[] = []
   let offset = 0

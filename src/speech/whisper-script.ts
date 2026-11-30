@@ -4,11 +4,10 @@ import { whisperOptions } from './whisper-protocol.ts'
 
 const arabicRanges = '\\u0600-\\u06ff\\u0750-\\u077f\\ufb50-\\ufdff\\ufe70-\\ufeff'
 const arabic = new RegExp(`[${arabicRanges}]`, 'u')
-const excludedFromTelugu = /[\u0900-\u097f]|[\u0b80-\u0bff]|[\u0c80-\u0cff]|[\ua8e0-\ua8ff]|[\u{11b00}-\u{11b5f}]/u
 const utf8 = new TextDecoder()
 
 export function hasExcludedScript(text: string, language: SpeechLanguage) {
-  return language !== 'en' && (arabic.test(text) || (language === 'te' && excludedFromTelugu.test(text)))
+  return language === 'hi' && arabic.test(text)
 }
 
 class ScriptMask extends LogitsProcessor {
@@ -17,16 +16,13 @@ class ScriptMask extends LogitsProcessor {
   private readonly continuations: number[] = []
   private readonly splitMasks = new Map<string, number[]>()
 
-  private readonly language: 'hi' | 'te'
-
-  constructor(tokenizer: PreTrainedTokenizer, language: 'hi' | 'te') {
+  constructor(tokenizer: PreTrainedTokenizer) {
     super()
-    this.language = language
     const special = new Set(tokenizer.all_special_ids)
     const decoder = tokenizer.decoder as typeof tokenizer.decoder & { byte_decoder?: Record<string, number> }
     tokenizer.model.vocab.forEach((token, id) => {
       if (special.has(id)) return
-      if (hasExcludedScript(tokenizer.decode([id]), language)) this.blocked.push(id)
+      if (arabic.test(tokenizer.decode([id]))) this.blocked.push(id)
       if (!decoder.byte_decoder) return
       const bytes = Uint8Array.from(token, char => decoder.byte_decoder![char]!)
       this.bytes[id] = bytes
@@ -56,7 +52,7 @@ class ScriptMask extends LogitsProcessor {
       mask = this.continuations.filter(id => {
         const bytes = this.bytes[id]!
         const partial = Uint8Array.from([...prefix, ...bytes.slice(0, width - prefix.length)])
-        return hasExcludedScript(utf8.decode(partial), this.language)
+        return arabic.test(utf8.decode(partial))
       })
       this.splitMasks.set(key, mask)
     }
@@ -75,20 +71,19 @@ class ScriptMask extends LogitsProcessor {
   }
 }
 
-const masks = new WeakMap<PreTrainedTokenizer, Partial<Record<'hi' | 'te', ScriptMask>>>()
+const masks = new WeakMap<PreTrainedTokenizer, ScriptMask>()
 
 export function whisperScriptProcessors(tokenizer: PreTrainedTokenizer, language: SpeechLanguage) {
   if (language === 'en') return undefined
-  let modelMasks = masks.get(tokenizer)
-  if (!modelMasks) {
-    modelMasks = {}
-    masks.set(tokenizer, modelMasks)
+  let mask = masks.get(tokenizer)
+  if (!mask) {
+    mask = new ScriptMask(tokenizer)
+    masks.set(tokenizer, mask)
   }
-  modelMasks[language] ??= new ScriptMask(tokenizer, language)
   // Transformers.js 3.8.1 does not apply generation_config.suppress_tokens.
   // Each generation needs its own list because Whisper appends its built-in processors.
   const processors = new LogitsProcessorList()
-  processors.push(modelMasks[language])
+  processors.push(mask)
   return processors
 }
 

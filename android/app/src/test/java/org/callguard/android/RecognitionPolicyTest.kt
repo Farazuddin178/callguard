@@ -25,7 +25,7 @@ class RecognitionPolicyTest {
     @Test fun checkedLanguageDistinguishesInstalledPendingAndDownloadableModels() {
         assertEquals(OfflineModel.INSTALLED,
             modelStatus(CallLanguage.HI, listOf("HI_in"), listOf("hi-IN"), listOf("hi-IN")))
-        assertEquals(OfflineModel.PENDING, modelStatus(CallLanguage.TE, emptyList(), listOf("te"), emptyList()))
+        assertEquals(OfflineModel.PENDING, modelStatus(CallLanguage.HI, emptyList(), listOf("hi"), emptyList()))
         assertEquals(OfflineModel.DOWNLOADABLE, modelStatus(CallLanguage.EN, listOf("en-US"), emptyList(), listOf("en-IN")))
         assertEquals(OfflineModel.UNAVAILABLE, modelStatus(CallLanguage.EN, listOf("en-US"), emptyList(), emptyList()))
     }

@@ -26,14 +26,14 @@ NORMALIZER = {
     "unicodeForm": "NFKC",
     "lowercase": True,
     "removePattern": r"[\u200c\u200d]",
-    # Latin letters, ASCII digits, and Devanagari and Telugu letters and vowel
+    # Latin letters, ASCII digits, and Devanagari letters and vowel
     # marks. Use portable ranges so Python and JS agree on word boundaries.
     "separatorPattern": (
         r"[^a-z0-9\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u024f"
-        r"\u0900-\u0963\u0966-\u096f\u0972-\u097f\u0c00-\u0c63\u0c66-\u0c6f]+"
+        r"\u0900-\u0963\u0966-\u096f\u0972-\u097f]+"
     ),
 }
-FORMS = ("en", "hi-latn", "hi-deva", "te-latn", "te-telu")
+FORMS = ("en", "hi-latn", "hi-deva")
 
 
 def normalize(text):
@@ -54,8 +54,6 @@ def read_calls(file):
 def script(row):
     if row["lang"] == "hi":
         return "hi-deva" if re.search(r"[\u0900-\u097f]", row["text"]) else "hi-latn"
-    if row["lang"] == "te":
-        return "te-telu" if re.search(r"[\u0c00-\u0c7f]", row["text"]) else "te-latn"
     return "en"
 
 
@@ -197,10 +195,11 @@ def main():
         weights = json_bytes(export_weights(model, training_hash))
         if len(weights) > MAX_EXPORT_BYTES:
             raise ValueError(f"Model export is {len(weights)} bytes; limit is {MAX_EXPORT_BYTES}")
-        fixtures = json_bytes(parity_cases(model, train))
+        cases = parity_cases(model, train)
+        fixtures = json_bytes(cases)
         write_export(args.output_root, "src/detect/model-weights.json", weights)
         write_export(args.output_root, "tests/fixtures/model-parity.json", fixtures)
-        print(f"Exported {len(weights):,} model bytes and 30 parity cases.")
+        print(f"Exported {len(weights):,} model bytes and {len(cases)} parity cases.")
 
         test, _ = read_calls(ROOT / "data/test.jsonl")
         test_texts = [row["text"] for row in test]

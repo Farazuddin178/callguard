@@ -2,10 +2,9 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import en from '../../src/i18n/en.json' with { type: 'json' }
 import hi from '../../src/i18n/hi.json' with { type: 'json' }
-import te from '../../src/i18n/te.json' with { type: 'json' }
 import { expectReadableText } from './visible-type'
 
-for (const [language, { ui }] of Object.entries({ en, hi, te })) {
+for (const [language, { ui }] of Object.entries({ en, hi })) {
   test(`the ${language} guide turns all eight pages by buttons and keyboard and passes axe`, async ({ page }) => {
     await page.goto('/#/guide')
     await page.getByRole('combobox', { name: en.ui.language }).selectOption(language)

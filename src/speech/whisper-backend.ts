@@ -13,14 +13,11 @@ export function wasmThreadCount(isolated: boolean, cores: number) {
 }
 
 const commonCharacters = /^[\p{Script_Extensions=Latin}\p{Decimal_Number}\p{Punctuation}\s]$/u
-const indicScripts = {
-  hi: /^[\p{Script_Extensions=Devanagari}\u200c\u200d]$/u,
-  te: /^[\p{Script_Extensions=Telugu}\u200c\u200d]$/u,
-}
+const hindiCharacters = /^[\p{Script_Extensions=Devanagari}\u200c\u200d]$/u
 
 export function hasUnexpectedScript(text: string, language: SpeechLanguage) {
   for (const character of text.normalize('NFC')) {
-    if (commonCharacters.test(character) || (language !== 'en' && indicScripts[language].test(character))) continue
+    if (commonCharacters.test(character) || (language === 'hi' && hindiCharacters.test(character))) continue
     return true
   }
   return false

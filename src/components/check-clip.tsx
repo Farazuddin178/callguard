@@ -5,8 +5,8 @@ import type { Copy } from '../i18n'
 import { isLanguage, type Settings } from '../settings'
 import { decodeVoiceClip, MAX_CLIP_BYTES } from '../speech/clip-audio'
 import { requestSampleAsset } from '../speech/speech-assets'
-import type { ModelProgress, SpeechLanguage } from '../speech/types'
-import { whisperModelFor } from '../speech/whisper-model'
+import { speechLanguages, type ModelProgress, type SpeechLanguage } from '../speech/types'
+import { whisperModelSize } from '../speech/whisper-model'
 import type { WhisperLanguage } from '../speech/whisper-protocol'
 import { CheckResult } from './check-result'
 import { ClipSampleCard, type ClipSample } from './clip-sample-card'
@@ -15,7 +15,6 @@ import { Button } from './ui/button'
 
 type ClipSource = File | ClipSample
 type Phase = 'idle' | 'opening' | 'loading' | 'writing' | 'done' | 'decodeError' | 'speechError' | 'noWords'
-const languages = ['en', 'hi', 'te'] as const
 
 export function CheckClip({ copy, settings }: { copy: Copy; settings: Settings }) {
   const c = copy.clip
@@ -33,9 +32,7 @@ export function CheckClip({ copy, settings }: { copy: Copy; settings: Settings }
   const input = useRef<HTMLInputElement>(null)
   const resultPanel = useRef<HTMLElement>(null)
   const busy = phase === 'opening' || phase === 'loading' || phase === 'writing'
-  const models = [whisperModelFor(language), whisperModelFor(sampleLanguage)]
-  const showLargerDownload = models.some(({ size, modelId }) => size === 'small' && !modelId)
-  const showTeluguDownload = models.some(({ modelId }) => modelId)
+  const showLargerDownload = [language, sampleLanguage].some(lang => whisperModelSize(lang) === 'small')
   const risk = text || phase === 'writing' ? scoreClip(text) : undefined
   const verdict = risk?.level === 'safe' ? c.genuine : risk ? copy[risk.level] : undefined
 
@@ -102,7 +99,7 @@ export function CheckClip({ copy, settings }: { copy: Copy; settings: Settings }
     resultPanel.current?.scrollIntoView({ block: 'nearest' })
     let decoded: Float32Array | undefined
     const sourceLanguage = source instanceof File ? language : source.lang
-    const { size, modelId } = whisperModelFor(sourceLanguage)
+    const size = whisperModelSize(sourceLanguage)
     try {
       let bytes: ArrayBuffer
       if (source instanceof File) {
@@ -125,7 +122,7 @@ export function CheckClip({ copy, settings }: { copy: Copy; settings: Settings }
           heard = true
           setText(previous => previous ? `${previous} ${words}` : words)
         },
-      }, modelId)
+      })
       if (!signal.aborted) setPhase(heard ? 'done' : 'noWords')
     } catch {
       if (!signal.aborted) {
@@ -148,9 +145,7 @@ export function CheckClip({ copy, settings }: { copy: Copy; settings: Settings }
           <p>{c.intro}</p>
         </div>
         <p className="clip-privacy"><LockKeyhole aria-hidden="true" />{c.privacy}</p>
-        <p className="clip-language-note">{c.teluguBeta}</p>
         {showLargerDownload && <p className="clip-language-note">{c.largerDownload}</p>}
-        {showTeluguDownload && <p className="clip-language-note">{c.teluguDownload}</p>}
       </header>
       <section className="surface clip-input" aria-labelledby="clip-upload">
         <h2 id="clip-upload">{c.file}</h2>
@@ -163,7 +158,7 @@ export function CheckClip({ copy, settings }: { copy: Copy; settings: Settings }
             setLanguage(value)
           }}>
             <option value="auto">{c.auto}</option>
-            {languages.map(lang => <option key={lang} value={lang} lang={lang}>{copy.languageNames[lang]}</option>)}
+            {speechLanguages.map(lang => <option key={lang} value={lang} lang={lang}>{copy.languageNames[lang]}</option>)}
           </select><ChevronDown aria-hidden="true" /></span>
         </div>
         <label className="clip-drop" data-dragging={dragging} aria-disabled={busy}
@@ -210,7 +205,7 @@ export function CheckClip({ copy, settings }: { copy: Copy; settings: Settings }
       <section className="guide-block clip-library" aria-labelledby="clip-library-title">
         <h2 id="clip-library-title">{c.library}</h2>
         <div className="example-chips" role="group" aria-label={c.sampleLanguage}>
-          {languages.map(lang => <Button key={lang} variant="outline" lang={lang} aria-pressed={sampleLanguage === lang}
+          {speechLanguages.map(lang => <Button key={lang} variant="outline" lang={lang} aria-pressed={sampleLanguage === lang}
             onClick={() => {
               player.current?.pause()
               setSampleLanguage(lang)

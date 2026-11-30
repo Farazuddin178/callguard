@@ -1,4 +1,4 @@
-import type { ModelSize, SpeechLanguage } from './speech/types'
+import { speechLanguages, type ModelSize, type SpeechLanguage } from './speech/types'
 
 export type Settings = {
   language: SpeechLanguage
@@ -11,7 +11,7 @@ const key = 'callguard.settings'
 const defaults: Settings = { language: 'en', modelSize: 'base', familyAlert: false, familyNumber: '' }
 
 export function isLanguage(value: unknown): value is SpeechLanguage {
-  return value === 'en' || value === 'hi' || value === 'te'
+  return speechLanguages.some(language => language === value)
 }
 
 export function isModelSize(value: unknown): value is ModelSize {
@@ -26,14 +26,17 @@ export function loadSettings(): Settings {
   try {
     const value: unknown = JSON.parse(window.localStorage.getItem(key) ?? 'null')
     if (!value || typeof value !== 'object') return defaults
-    return {
-      language: 'language' in value && isLanguage(value.language) ? value.language : defaults.language,
+    const storedLanguage = 'language' in value ? value.language : undefined
+    const settings: Settings = {
+      language: isLanguage(storedLanguage) ? storedLanguage : defaults.language,
       modelSize: 'modelSize' in value && isModelSize(value.modelSize) ? value.modelSize : defaults.modelSize,
       familyAlert: 'familyAlert' in value && value.familyAlert === true,
       familyNumber: 'familyNumber' in value && typeof value.familyNumber === 'string'
         ? normalizeFamilyNumber(value.familyNumber)
         : defaults.familyNumber,
     }
+    if (storedLanguage !== undefined && storedLanguage !== settings.language) saveSettings(settings)
+    return settings
   } catch {
     return defaults
   }

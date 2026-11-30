@@ -12,11 +12,11 @@ it('drops the reported speech tags even on voiced batches and preserves surround
   expect(filterWhisperText('Call the bank (at the branch).', voiced)).toBe('Call the bank (at the branch).')
 })
 
-it('discards the reported Hindi and Telugu loops and other dominant repeats', () => {
+it('discards the reported Hindi loops and other dominant repeats', () => {
   for (const text of [
     '?? ?? ?? ?? ?? ?? ?? ?', '?? ???? ?? ???? ?? ???? ?', '?? ?? ?? ?? ?? ?? ?', '?? ????? ??? ??? ??? ?',
-    '?Ni, bangu ghatalauw ? ni, ni, ni, ni, ?', '? ????work, ? ????work, ?',
-    'प्रदा प्रदा प्रदा प्रदा', 'నాకు చెప్పండి నాకు చెప్పండి నాకు చెప్పండి నాకు చెప్పండి',
+    '? ????work, ? ????work, ?',
+    'प्रदा प्रदा प्रदा प्रदा',
     'go to jail go to jail go to jail',
   ]) {
     expect(filterWhisperText(text, voiced)).toBe('')
@@ -28,7 +28,7 @@ it('discards the reported Hindi and Telugu loops and other dominant repeats', ()
 
 it('drops the reported quiet fillers and preserves them when clearly voiced', () => {
   for (const text of ['you', 'Okay.', "I'm sure that's a great question.", 'Yes, we are.', 'Nascar',
-    'I love you.', 'Bye bye.', 'Thank you.', 'Thanks for watching!', 'धन्यवाद।', 'చూసినందుకు ధన్యవాదాలు!']) {
+    'I love you.', 'Bye bye.', 'Thank you.', 'Thanks for watching!', 'धन्यवाद।']) {
     expect(filterWhisperText(text, quiet)).toBe('')
     expect(filterWhisperText(text, voiced)).toBe(text)
   }

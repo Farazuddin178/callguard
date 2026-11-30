@@ -25,6 +25,7 @@ export default defineConfig({
         id: '/',
         name: 'CallGuard',
         short_name: 'CallGuard',
+        description: 'Private scam-call warnings in English and Hindi.',
         lang: 'en',
         start_url: '/',
         display: 'standalone',

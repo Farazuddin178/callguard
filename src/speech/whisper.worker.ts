@@ -1,5 +1,5 @@
 import { env, pipeline, type AutomaticSpeechRecognitionPipeline } from '@huggingface/transformers'
-import { AUDIO_SAMPLE_RATE, WHISPER_MODEL_HOST, isSameOriginWhisper, whisperModelId, type WhisperLanguage, type WhisperRequest, type WhisperResponse } from './whisper-protocol'
+import { AUDIO_SAMPLE_RATE, WHISPER_MODEL_HOST, whisperModelId, type WhisperLanguage, type WhisperRequest, type WhisperResponse } from './whisper-protocol'
 import type { SpeechMetrics } from './types'
 import { shouldRetryOnWasm, wasmThreadCount } from './whisper-backend'
 import { detectClipLanguage } from './whisper-language'
@@ -18,6 +18,7 @@ Object.assign(self.console, {
 })
 
 env.remoteHost = WHISPER_MODEL_HOST
+env.allowLocalModels = false
 env.useBrowserCache = true
 
 let transcriber: AutomaticSpeechRecognitionPipeline | undefined
@@ -31,9 +32,7 @@ function send(message: WhisperResponse) {
 async function load(request: Extract<WhisperRequest, { type: 'load' }>) {
   const started = performance.now()
   const backend = request.preferGpu && 'gpu' in navigator ? 'webgpu' : 'wasm'
-  const model = request.modelId ?? whisperModelId(request.size)
-  env.allowLocalModels = isSameOriginWhisper(model)
-  env.allowRemoteModels = !env.allowLocalModels
+  env.allowRemoteModels = true
   try {
     const wasm = env.backends.onnx?.wasm
     if (wasm) {
@@ -58,7 +57,7 @@ async function load(request: Extract<WhisperRequest, { type: 'load' }>) {
       } })
     }
     reportProgress()
-    transcriber = await pipeline<'automatic-speech-recognition'>('automatic-speech-recognition', model, {
+    transcriber = await pipeline<'automatic-speech-recognition'>('automatic-speech-recognition', whisperModelId(request.size), {
       device: backend,
       dtype: 'q8',
       progress_callback: progress => {

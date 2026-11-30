@@ -12,5 +12,5 @@ export const androidScoringFixtures: ScoringFixture[] = [
   { id: 'empty', text: '', lang: 'en' },
   { id: 'careful', text: 'This is the police calling.', lang: 'en' },
   { id: 'quoted', text: 'Read your "OTP", please.\n\\ Don’t tell anyone.', lang: 'hi' },
-  { id: 'explanation', text: 'You are under digital arrest.', lang: 'te' },
+  { id: 'explanation', text: 'You are under digital arrest.', lang: 'hi' },
 ]

@@ -93,7 +93,7 @@ export function App() {
     <div className={red ? 'app-shell alert-shell' : navigation ? 'app-shell landing' : 'app-shell'}>
       {screen !== 'home' && <TopBar copy={copy} microphone={state.microphoneActive} navigation={navigation} guidePage={guidePage} test={!navigation && !checkPage && active && testMode} />}
       {screen === 'check' ? <SpeechCheck {...screenProps} update={update} transcript={session.getTranscript()}
-        start={() => session.start(new WhisperSpeechSource(settings.language, { size: settings.modelSize }))} />
+        start={() => session.start(new WhisperSpeechSource(settings.language, settings.modelSize))} />
         : screen === 'clip' ? <CheckClip copy={copy} settings={settings} />
         : screen === 'guide' ? <Suspense fallback={null}><HowToGuide copy={copy} language={settings.language} change={language => update({ language })} /></Suspense>
         : screen === 'alert' ? <RedAlert {...screenProps} />

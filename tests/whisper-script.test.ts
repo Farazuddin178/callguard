@@ -1,29 +1,11 @@
 import { Tensor, type AutomaticSpeechRecognitionPipeline, type PreTrainedTokenizer } from '@huggingface/transformers'
 import { expect, it } from 'vitest'
-import { configuredTeluguModel, isSameOriginWhisper, whisperWeightBase } from '../src/speech/whisper-protocol'
 import { hasExcludedScript, transcribeWhisperChunk, whisperScriptProcessors } from '../src/speech/whisper-script'
 
-it('resolves opt-in Telugu model IDs only on Hugging Face or under the local model directory', () => {
-  const local = configuredTeluguModel(' /models/callguard-telugu-q8 ')
-  const remote = configuredTeluguModel('owner/callguard-telugu-q8')
-  expect(local).toBe('/models/callguard-telugu-q8')
-  expect(remote).toBe('owner/callguard-telugu-q8')
-  expect(isSameOriginWhisper(local!)).toBe(true)
-  expect(whisperWeightBase(local!)).toBe('/models/callguard-telugu-q8/')
-  expect(isSameOriginWhisper(remote!)).toBe(false)
-  expect(whisperWeightBase(remote!)).toBe('https://huggingface.co/owner/callguard-telugu-q8/resolve/main/')
-  for (const id of [undefined, 'https://elsewhere.example/model', '/models/../file', '//elsewhere.example/model']) {
-    expect(configuredTeluguModel(id)).toBeUndefined()
-  }
-})
-
-it('excludes competing writing systems while keeping the requested scripts and Latin text', () => {
+it('excludes Arabic script for Hindi and keeps Devanagari and Latin text', () => {
   expect(hasExcludedScript('اب ﷲ ﺍ', 'hi')).toBe(true)
   expect(hasExcludedScript('नमस्ते OTP', 'hi')).toBe(false)
-  for (const sample of ['తెలుగు', 'OTP']) expect(hasExcludedScript(sample, 'te')).toBe(false)
-  for (const sample of ['العربية', 'தமிழ்', 'नमस्ते', 'ಕನ್ನಡ']) {
-    expect(hasExcludedScript(sample, 'te')).toBe(true)
-  }
+  expect(hasExcludedScript('hello', 'en')).toBe(false)
 })
 
 it('continues past a chunk where Whisper produces an empty token sequence', async () => {

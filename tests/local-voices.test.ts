@@ -6,7 +6,7 @@ const voice = (lang: string, localService = true): SpeechSynthesisVoice => ({
   lang, localService, name: lang, voiceURI: lang, default: false,
 })
 
-const android = ['en_IN', 'en_US', 'hi_IN', 'hi_IN_#Latn', 'te_IN', 'bn_IN', 'zh_CN_#Hans'].map(tag => voice(tag))
+const android = ['en_IN', 'en_US', 'hi_IN', 'hi_IN_#Latn', 'bn_IN', 'zh_CN_#Hans'].map(tag => voice(tag))
 
 afterEach(() => {
   vi.useRealTimers()
@@ -14,10 +14,9 @@ afterEach(() => {
 })
 
 it('chooses local regional voices from the Android language tags', () => {
-  const [english, american, hindi, latinHindi, telugu, bengali, chinese] = android
+  const [english, american, hindi, latinHindi, bengali, chinese] = android
   expect(pickLocalVoice([american!, ...android], 'en')).toBe(english)
   expect(pickLocalVoice(android, 'hi')).toBe(hindi)
-  expect(pickLocalVoice(android, 'te')).toBe(telugu)
   expect(pickLocalVoice([latinHindi!, bengali!, chinese!], 'hi')).toBe(latinHindi)
   expect(pickLocalVoice([voice('hi_IN', false), bengali!, chinese!], 'hi')).toBeUndefined()
 })
@@ -27,9 +26,8 @@ it('recognizes standard locales with scripts and falls back within the same lang
   const fallback = voice('en-GB')
   expect(pickLocalVoice([voice('hi-Latn'), regional], 'hi')).toBe(regional)
   expect(pickLocalVoice([voice('en-IN', false), fallback], 'en')).toBe(fallback)
-  expect(pickLocalVoice([voice('te-Latn-IN')], 'te')?.lang).toBe('te-Latn-IN')
   expect(pickLocalVoice([voice('hi')], 'hi')?.lang).toBe('hi')
-  expect(pickLocalVoice([voice('en-US'), voice('hi-IN')], 'te')).toBeUndefined()
+  expect(pickLocalVoice([voice('bn-IN'), voice('en-US')], 'hi')).toBeUndefined()
 })
 
 class Utterance {
@@ -52,7 +50,7 @@ function mockSynthesis() {
   return synthesis
 }
 
-it.each([['en', 'en-IN'], ['hi', 'hi-IN'], ['te', 'te-IN']] as const)(
+it.each([['en', 'en-IN'], ['hi', 'hi-IN']] as const)(
   'speaks the %s warning when Android voices first arrive, exactly once', (language, locale) => {
     const synthesis = mockSynthesis()
     const cancel = speakWarning('Hang up', language)
@@ -89,7 +87,7 @@ it('times out a reader without a local voice and ignores later events', () => {
   vi.useFakeTimers()
   const synthesis = mockSynthesis()
   const complete = vi.fn()
-  speakLocally(['page'], 'te', { rate: 0.9, waitMs: readerVoiceWaitMs, complete })
+  speakLocally(['page'], 'hi', { rate: 0.9, waitMs: readerVoiceWaitMs, complete })
   vi.advanceTimersByTime(readerVoiceWaitMs)
   expect(complete).toHaveBeenCalledExactlyOnceWith('unavailable')
   synthesis.getVoices.mockReturnValue(android)
@@ -103,13 +101,13 @@ it.each(['ready', 'late'] as const)('uses a %s local voice when the engine has n
   const { getVoices, speak, cancel } = synthesis
   vi.stubGlobal('window', { speechSynthesis: { getVoices, speak, cancel }, SpeechSynthesisUtterance: Utterance })
   if (availability === 'ready') getVoices.mockReturnValue(android)
-  const stop = speakLocally(['caption'], 'te', { rate: 0.85, waitMs: readerVoiceWaitMs })
+  const stop = speakLocally(['caption'], 'hi', { rate: 0.85, waitMs: readerVoiceWaitMs })
   if (availability === 'late') {
     expect(speak).not.toHaveBeenCalled()
     getVoices.mockReturnValue(android)
     vi.advanceTimersByTime(100)
   }
-  expect(speak).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ text: 'caption', lang: 'te-IN' }))
+  expect(speak).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ text: 'caption', lang: 'hi-IN' }))
   stop()
   vi.runOnlyPendingTimers()
   expect(vi.getTimerCount()).toBe(0)

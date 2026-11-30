@@ -34,8 +34,14 @@ internal object NativeSettings {
         context.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED
 
     fun language(context: Context): CallLanguage {
-        val tag = prefs(context).getString("language", null) ?: context.resources.configuration.locales[0].language
-        return CallLanguage.entries.firstOrNull { it.tag == tag } ?: CallLanguage.EN
+        val settings = prefs(context)
+        val savedTag = settings.getString("language", null)
+        val tag = savedTag ?: context.resources.configuration.locales[0].language
+        val selected = CallLanguage.entries.firstOrNull { it.tag == tag } ?: CallLanguage.EN
+        if (savedTag != null && savedTag != selected.tag) {
+            settings.edit().putString("language", selected.tag).apply()
+        }
+        return selected
     }
 
     fun language(context: Context, language: CallLanguage) {
@@ -88,7 +94,6 @@ internal fun Context.dp(value: Int): Int = (value * resources.displayMetrics.den
 internal fun Context.languageName(language: CallLanguage): String = getString(when (language) {
     CallLanguage.EN -> R.string.android_recognition_en
     CallLanguage.HI -> R.string.android_recognition_hi
-    CallLanguage.TE -> R.string.android_recognition_te
 })
 
 internal fun Context.languageList(languages: List<CallLanguage>): String =

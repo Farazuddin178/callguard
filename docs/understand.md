@@ -9,7 +9,7 @@ Digital-arrest callers impersonate police, the CBI, the RBI or other authorities
 
 ## Who it helps and how a call works
 
-CallGuard is for older adults in India who want a warning they can understand and act on while a caller is pressuring them. The app offers Telugu, Hindi and English, large high-contrast controls, and a spoken warning when a matching local voice is available. A family member can help set up the app. The person on the call controls when it listens and whether to share an alert.
+CallGuard is for older adults in India who want a warning they can understand and act on while a caller is pressuring them. The app offers Hindi and English, large high-contrast controls, and a spoken warning when a matching local voice is available. A family member can help set up the app. The person on the call controls when it listens and whether to share an alert.
 
 The user puts the call on speaker, opens CallGuard in the foreground, and taps **Guard this call**. The browser can request a microphone but has no access to the phone's call audio stream, so the app listens to the sound from the speaker. If the phone keeps control of the microphone during a call, the speakerphone setup can still fail. [Android audio input and call restrictions](https://developer.android.com/media/platform/sharing-audio-input#voice-call-ordinary-app), [Apple audio interruption guidance](https://developer.apple.com/library/archive/documentation/Audio/Conceptual/AudioSessionProgrammingGuide/HandlingAudioInterruptions/HandlingAudioInterruptions.html).
 
@@ -29,6 +29,6 @@ The microphone performs live listening and transcription. CallGuard creates no s
 
 ## Main risks to validate
 
-- **On-device Telugu accuracy and speed.** Dialects, code-switching, noisy speaker audio and slow WASM can hide important words or delay a warning. Measure actual transcripts and time to warning on representative phones in Telugu, Hindi and English. Use the speech-check page to record backend and chunk timings.
+- **On-device speech accuracy and speed.** Dialects, code-switching, noisy speaker audio and slow WASM can hide important words or delay a warning. Measure actual transcripts and time to warning on representative phones in Hindi and English, including mixed-language calls. Use the speech-check page to record backend and chunk timings.
 - **Browser and phone support.** Test permission denial, microphone contention during a call, foreground changes, local voice availability, WebGPU and WASM, and offline startup after the initial speech download. A desktop mock cannot establish same-phone call support.
 - **False alarms and missed scams.** A genuine call can share the vocabulary of a scam. The fixed evaluation includes legitimate courier, banking and family calls, tracks false positives and recall, and preserves the wording of earlier examples. Also review unfamiliar paraphrases and partial transcripts. Synthetic scripts measure detector behaviour under controlled conditions. Real-call performance depends on the device, the audio and the words Whisper produces. [Evaluation suite](../tests/eval.test.ts), [known limitations](../README.md#known-limitations).

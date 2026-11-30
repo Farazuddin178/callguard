@@ -1,12 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
 import en from '../../src/i18n/en.json' with { type: 'json' }
 import hi from '../../src/i18n/hi.json' with { type: 'json' }
-import te from '../../src/i18n/te.json' with { type: 'json' }
 
 import { mockClipWorker } from './clip-fixture'
 import { saveScreenshot } from './screenshot-file'
 
-const clipIds = { en: 'en-arrest', hi: 'hi-sim', te: 'te-prize' } as const
+const clipIds = { en: 'en-arrest', hi: 'hi-sim' } as const
 test.use({ serviceWorkers: 'block' })
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -41,7 +40,7 @@ async function prepareHeroCapture(page: Page) {
   }
 }
 
-for (const [lang, { ui }] of Object.entries({ en, hi, te } as const)) {
+for (const [lang, { ui }] of Object.entries({ en, hi } as const)) {
   test(`capture the Stage 7 ${lang} mobile hero`, async ({ page }, info) => {
     test.skip(info.project.name !== 'mobile-chromium', 'Mobile header evidence')
     await openLanding(page, lang)

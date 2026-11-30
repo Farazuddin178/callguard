@@ -1,7 +1,5 @@
 const devanagari = /^[\u0900-\u097f]+$/u
-const telugu = /^[\u0c00-\u0c7f]+$/u
 const nasalClusters = /ङ्(?=[क-घ])|ञ्(?=[च-झ])|ण्(?=[ट-ढ])|न्(?=[त-ध])|म्(?=[प-भ])/gu
-const teluguNasalClusters = /ఙ్(?=[క-ఘ])|ఞ్(?=[చ-ఝ])|ణ్(?=[ట-ఢ])|న్(?=[త-ధ])|మ్(?=[ప-భ])/gu
 
 function soundGroups(groups: readonly string[]) {
   const sounds = new Map<string, string>()
@@ -14,9 +12,6 @@ function soundGroups(groups: readonly string[]) {
 const hindiSounds = soundGroups([
   'कखगघ', 'चछजझ', 'टठडढ', 'तथदध', 'पफबभ', 'अआ', 'इई', 'उऊ', 'िी', 'ुू', 'ेै', 'ोौ',
 ])
-const teluguSounds = soundGroups([
-  'కఖగఘ', 'చఛజఝ', 'టఠడఢ', 'తథదధ', 'పఫబభ', 'అఆ', 'ఇఈ', 'ఉఊ', 'ఎఏ', 'ఒఓ', 'ిీ', 'ుూ', 'ెే', 'ొో',
-])
 
 export function normalizeIndicToken(word: string): string {
   return word.replace(nasalClusters, 'ं').replace(/ँ/gu, 'ं').replace(/्(?=\*?$)/u, '')
@@ -24,24 +19,20 @@ export function normalizeIndicToken(word: string): string {
 
 export function indicPhoneticKey(word: string): string | undefined {
   const text = word.normalize('NFD').replace(/[\u200c\u200d]/gu, '')
-  const hindi = devanagari.test(text)
-  if (!hindi && !telugu.test(text)) return undefined
-  const sounds = hindi ? hindiSounds : teluguSounds
-  const units = hindi
-    ? normalizeIndicToken(text).replace(/[़्ँंा]/gu, '')
-    : text.replace(teluguNasalClusters, 'ం').replace(/[\u0c00-\u0c02\u0c04\u0c3c\u0c3e\u0c4d]/gu, '')
-  return Array.from(units, unit => sounds.get(unit) ?? unit).join('') || undefined
+  if (!devanagari.test(text)) return undefined
+  const units = normalizeIndicToken(text).replace(/[़्ँंा]/gu, '')
+  return Array.from(units, unit => hindiSounds.get(unit) ?? unit).join('') || undefined
 }
 
-export type IndicSoundWord = { key: string; script: 'hi' | 'te'; aksharas: readonly string[] }
+export type IndicSoundWord = { key: string; aksharas: readonly string[] }
 
 export function indicSoundWord(word: string): IndicSoundWord | undefined {
   const key = indicPhoneticKey(word)
   if (!key) return undefined
   // Virama followed by another letter keeps the conjunct inside one akshara.
-  const aksharas = (word.match(/\p{L}(?:[\u094d\u0c4d]\p{L}|\p{M})*/gu) ?? [])
+  const aksharas = (word.match(/\p{L}(?:\u094d\p{L}|\p{M})*/gu) ?? [])
     .map(unit => indicPhoneticKey(unit) ?? unit)
-  return aksharas.length ? { key, script: devanagari.test(word) ? 'hi' : 'te', aksharas } : undefined
+  return aksharas.length ? { key, aksharas } : undefined
 }
 
 export function aksharaEditLimit(length: number) {
@@ -72,14 +63,14 @@ function withinAksharaEdits(expected: readonly string[], heard: readonly string[
 }
 
 export function joinIndicWords(first: IndicSoundWord | undefined, second: IndicSoundWord | undefined): IndicSoundWord | undefined {
-  if (!first || !second || first.script !== second.script) return undefined
-  return { key: first.key + second.key, script: first.script, aksharas: [...first.aksharas, ...second.aksharas] }
+  if (!first || !second) return undefined
+  return { key: first.key + second.key, aksharas: [...first.aksharas, ...second.aksharas] }
 }
 
 function fuzzySound(expected: IndicSoundWord, heard: IndicSoundWord, stem: boolean, limit: number,
   shortestJoinedPart = Infinity, lastPartStart = 0,
 ) {
-  if (!limit || expected.script !== heard.script) return false
+  if (!limit) return false
   // An edited join must not consume the full length of a fragment as noise.
   const keepsFragments = (length: number) =>
     length >= 3 && length > lastPartStart && Math.abs(expected.aksharas.length - length) < shortestJoinedPart

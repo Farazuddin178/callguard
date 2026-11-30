@@ -1,11 +1,10 @@
 import { expect, test } from '@playwright/test'
 import en from '../../src/i18n/en.json' with { type: 'json' }
 import hi from '../../src/i18n/hi.json' with { type: 'json' }
-import te from '../../src/i18n/te.json' with { type: 'json' }
 
 import { saveScreenshot } from './screenshot-file'
 
-for (const [language, { ui }] of Object.entries({ en, hi, te })) {
+for (const [language, { ui }] of Object.entries({ en, hi })) {
   test(`capture the ${language} listening and red alert screens on mobile`, async ({ page }, info) => {
     test.skip(info.project.name !== 'mobile-chromium', 'Capture with the Pixel 7 viewport')
     const start = new Date('2026-01-01T00:00:00Z')

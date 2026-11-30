@@ -109,7 +109,7 @@ it('replays live audio on WASM before merged waiting audio, with overlap and the
   }
 })
 
-it.each(['hi', 'te'] as const)('uses the Small model and longer worklet batches for live %s', async language => {
+it('uses the Small model and longer worklet batches for live Hindi', async () => {
   const context = {
     audioWorklet: { addModule: vi.fn() }, resume: async () => {}, close: async () => {},
     createMediaStreamSource: () => ({ connect: () => capture, disconnect: vi.fn() }),
@@ -125,11 +125,11 @@ it.each(['hi', 'te'] as const)('uses the Small model and longer worklet batches 
   })
   Object.assign(navigator, { mediaDevices: { getUserMedia: async () => ({ getTracks: () => [], getAudioTracks: () => [] }) } })
   const onReady = vi.fn()
-  const source = new WhisperSpeechSource(language)
+  const source = new WhisperSpeechSource('hi')
   source.start({ onReady, onError: vi.fn(), onFinal: vi.fn(), onMetrics: vi.fn(), onPartial: vi.fn(), onActivity: vi.fn(), onMicrophone: vi.fn(), onProgress: vi.fn() })
   try {
     const worker = await workerAt(0)
-    expect(worker.requests[0]).toMatchObject({ size: 'small', language })
+    expect(worker.requests[0]).toMatchObject({ size: 'small', language: 'hi' })
     worker.reply({ type: 'ready', metrics: wasm })
     await vi.waitFor(() => expect(onReady).toHaveBeenCalledOnce())
     expect(workletOptions).toHaveBeenCalledWith(expect.objectContaining({ processorOptions: { longBatches: true } }))

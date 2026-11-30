@@ -15,7 +15,6 @@ export function LanguagePicker({ copy, language, change, compact = false }: {
         <select value={language} onChange={event => {
           if (isLanguage(event.target.value)) change(event.target.value)
         }}>
-          <option value="te" lang="te">{copy.languageNames.te}</option>
           <option value="hi" lang="hi">{copy.languageNames.hi}</option>
           <option value="en" lang="en">{copy.languageNames.en}</option>
         </select>

@@ -45,13 +45,12 @@ test('the app shell loads offline after the service worker activates', async ({ 
   await expect(page.getByRole('heading', { name: en.ui.guide.steps[0] })).toBeVisible()
 })
 
-test('the isolated app loads all three local fonts and decodes a bundled clip', async ({ page }) => {
+test('the isolated app loads both local fonts and decodes a bundled clip', async ({ page }) => {
   await page.goto('/')
   const assets = await page.evaluate(async () => {
     const fonts = await Promise.all([
       document.fonts.load('400 20px "Anek Latin"', 'Hello'),
       document.fonts.load('400 20px "Anek Devanagari"', 'नमस्ते'),
-      document.fonts.load('400 20px "Anek Telugu"', 'తెలుగు'),
     ])
     const manifest = await fetch('/samples/manifest.json', { credentials: 'omit' })
     await manifest.body?.cancel()
@@ -59,7 +58,7 @@ test('the isolated app loads all three local fonts and decodes a bundled clip', 
     const audio = await new OfflineAudioContext(1, 1, 16_000).decodeAudioData(await sample.arrayBuffer())
     return { fonts: fonts.map(faces => faces.some(face => face.status === 'loaded')), manifest: manifest.ok, duration: audio.duration }
   })
-  expect(assets.fonts).toEqual([true, true, true])
+  expect(assets.fonts).toEqual([true, true])
   expect(assets.manifest).toBe(true)
   expect(assets.duration).toBeGreaterThan(4)
 })
@@ -75,6 +74,7 @@ test('the served PWA manifest has the install metadata and three usable icons', 
     id: '/',
     name: 'CallGuard',
     short_name: 'CallGuard',
+    description: 'Private scam-call warnings in English and Hindi.',
     display: 'standalone',
     theme_color: expect.stringMatching(/^#[0-9a-f]{6}$/i),
     start_url: '/',
