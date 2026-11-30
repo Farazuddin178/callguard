@@ -706,3 +706,227 @@ The baseline used the pre-change rules and classifier on the same English and Hi
 - **Web build.** Vite built the production PWA with the matching esbuild WebAssembly backend in-process. The generated service worker lists 17 precached files totaling 1,117,152 bytes, with the speech runtime outside the precache. The standard Playwright launcher hit `spawn EPERM` and direct headless Chromium did not open its DevTools port.
 - **Session pack.** A local redacted export outside the repository contains 62 matching sessions. The index and manifest include this stage. Sharing review remains pending.
 - **Pending.** ADB reported no attached device. APK install, handset migration and a real speakerphone call remain pending. The sandbox made `.agents/` read-only, so the two skill updates are in a checked patch outside the repository.
+
+## Stage 13 — on-device AI scam scoring
+
+The owner’s private held-out set contains 100 formal SMS, WhatsApp and email scams. Stage 12 moved red alerts from 12 to 43, with another 32 Careful and 25 Safe. The Codex-authored category probe reached 100% red recall. The owner kept the private set outside the workspace.
+
+On the OnePlus, Android on-device Hindi recognition produced 3 red and 1 Careful verdict across 7 public Hindi scam-call recordings. All 3 genuine recordings reached red. The Airtel IVR tutorial triggered time pressure, callback and service-shutoff rules. Two Swiggy delivery calls triggered the upfront-fee rule. Scoring complete YouTube captions put 5 of 6 scam calls at red. The recording and caption results were owner-supplied and measure different inputs to the scorer.
+
+- **Design.** A frozen multilingual encoder feeds a binary scam head and a multi-label category head. Python compares int8 E5-small and multilingual MiniLM on the dedicated validation split. The red threshold targets at most 5% genuine red and at least 95% red precision on that split. The shared scorer uses the maximum calibrated risk and reinforces category agreement within the resulting tier. English and Hindi warnings show the matched rules or the model’s top categories. TF-IDF supplies the fallback until semantic inference is available. [Training and commands](../../training/README.md) · [Shared scoring](../../src/detect/score.ts)
+- **Data.** The semantic fit uses 3,120 synthetic examples. The root added 1,344 call variants and 18 context examples in the legacy training data. The training agent wrote 720 message variants, the web agent wrote 555 genuine calls, and the Android agent wrote 183 multilingual calls. Several rows are variants of the same scenario within training. The dedicated calibration split has 108 rows. The 90 independent noisy-ASR examples cover fake police fines and sextortion, clearance fees, regulator number blocks, doorstep OTP and cash, ordinary IVR and recharge reminders. The existing evaluation sets remain held out. [Independent ASR windows](../../data/stage13-asr.jsonl) · [Validation split](../../data/stage13-validation.jsonl)
+- **Scenario sources.** The synthetic examples draw on government and RBI scam advisories, with additional scenario directions from the owner. [I4C digital arrest advisory](https://cybercrime.gov.in/Webform/theme/resources/advisories/ADVISORYTAU-ADV-003DigitalArrest06.03.2025.pdf) · [TRAI regulator impersonation advisory](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2119782&lang=2&reg=48) · [RBI fraud booklet](https://www.rbi.org.in/commonman/Upload/english/Content/PDFs/English%20BEAWARE.pdf)
+- **Device integration.** The web worker uses WASM or WebGPU and caches verified static assets. Android verifies each download against an APK-pinned manifest and runs the same inference in a network-blocked local WebView. The Android debug log adds only numeric recognition error, fallback reason and inference timing fields. [Android build and phone checks](../../android/README.md) · [Web inference code](../../src/detect/semantic-runtime.ts)
+- **Codex capabilities.** The session pack identifies `gpt-6.2-sol` at high reasoning effort. Codex used AGENTS.md, workspace tools, the rule, Android check and evidence skills, and three sub-agents in parallel for training, web, Android and independent data shards. GitHub Actions has checks for split integrity and an on-demand real encoder export and evaluation.
+- **Local checks.** 684 Vitest tests across 27 files passed in-process, including the six legacy fallback gates. Those six sets retained 100% red recall and 0% genuine red for rules and fallback. Five Python tests passed. TypeScript, ESLint, generated Android scorer freshness, the 40 Android JVM tests, debug APK assembly, and release evaluation isolation passed. A test APK packaged the E5 manifest and runtime, then the local APK was rebuilt without a candidate pin. The in-process Vite production build precached 17 entries totaling 1,081.5 KiB. The encoder and WASM are loaded outside the precache. [Web stub tests](../../tests/web-semantic.test.ts) · [Android scorer parity tests](../../tests/android-detect.test.ts)
+- **Session pack.** The local redacted export contains 67 matching sessions and four Stage 13 chats with no unreadable rollouts. Its index and session manifest were checked. Review the chats before sharing and regenerate after the active sessions close. [Evidence pack commands](#generate-the-codex-session-pack)
+- **Release checks.** Neither candidate cleared the held-out release gate. ADB listed zero devices. Candidate selection, phone timing, the offline and real speakerphone checks, and the owner’s private-message rerun remain pending. The sandbox blocked Playwright at process launch. [Reviewer commands](../../training/README.md#reviewer-commands)
+- **Screenshots pending.** `stage-13-web-model-reasons.png`, `stage-13-android-model-setup.png` and `stage-13-android-debug-latency.png`. Capture synthetic test results with no personal information.
+
+### Candidate measurements
+
+The 37-row sigmoid calibration and 71-row threshold-selection partitions came from the 108 validation rows. Both candidates had 1 red alert across 36 genuine threshold-selection rows (2.8%). All 421 held-out windows tokenized to the exact upstream IDs for both encoders. E5 preserved 98.96% of token positions and MiniLM preserved 98.84%. In each case, the 326 windows with every embedding row retained produced bit-identical embeddings to the unpruned model on ONNX Runtime CPU.
+
+| Candidate | Download bytes | Careful / red probability | Validation red accuracy | Validation red precision | Desktop Python CPU p50 / p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| E5-small | 39,890,509 | 0.1621 / 0.6742 | 93.0% | 96.9% | 15.4 / 25.7 ms |
+| MiniLM-L12 | 39,891,037 | 0.2220 / 0.6545 | 84.5% | 96.2% | 12.4 / 31.6 ms |
+
+| Held-out set | E5 combined recall / genuine red | MiniLM combined recall / genuine red |
+| --- | ---: | ---: |
+| Primary | 100.0% / 18.5% | 100.0% / 9.2% |
+| Paraphrase | 100.0% / 21.2% | 100.0% / 12.1% |
+| Stage 10 probe | 100.0% / 25.0% | 100.0% / 25.0% |
+| Stage 10 follow-up | 100.0% / 25.0% | 100.0% / 41.7% |
+| Stage 10 second | 100.0% / 16.7% | 100.0% / 25.0% |
+| Stage 12 messages | 100.0% / 33.3% | 100.0% / 16.7% |
+| Noisy ASR | 66.7% / 15.6% | 64.4% / 4.4% |
+
+On the 90 noisy windows, rules alone reached 6/45 scam reds and 0/45 genuine reds. E5 alone reached 28/45 and 7/45, and MiniLM alone reached 27/45 and 2/45. Combined scoring reached 30/45 for E5 and 29/45 for MiniLM. E5 raised four genuine delivery or IVR windows to red. MiniLM raised one. The full reports print per-category tables and missed IDs for all three scoring modes. The gate requires at least 90% red recall and at most 10% genuine red per set, plus zero red for the designated delivery and IVR regressions. [Full holdout gate](../../scripts/eval-stage13.mjs)
+
+The packaged runtime loaded both int8 exports with WASM and produced predictions in a desktop Node harness. On 24 warm fixture windows per model, E5 took 120.2 ms p50 and 321.9 ms p95, and MiniLM took 98.7 ms p50 and 242.4 ms p95. The 25 fixture inputs for each model had matching JavaScript and Python token IDs. The largest probability deltas across binary and category outputs were 0.0877 for E5 and 0.0772 for MiniLM, above the 0.005 browser parity tolerance. These are desktop harness measurements. Browser/WebGPU and handset timings are still pending. [Browser parity and offline test](../../tests/e2e/semantic-parity.spec.ts)
+
+## Stage 13 review — partial fine-tuning
+
+- **Frozen baseline.** The primary set recorded 100% rules-only recall and 0% rules-only genuine red. E5 model-only genuine red was 18.5% overall, with 31% for credentials, 36% for parcel and 40% each for money transfer and threats.
+- **Training and validation.** 10,644 training rows, with 5,043 scams and 5,601 genuine scenarios. Training uses 6,500 call rows, 4,144 message rows and 2,326 additional ASR views. Three parallel sub-agents contributed 3,420 call rows, 4,104 message rows and 684 independent validation rows. The three validation partitions each contain 228 rows, 114 per label, from disjoint scenario groups across 19 categories, both forms and three scripts. [Training data and bounds](../../training/README.md#stage-13-partial-fine-tuning)
+- **Leakage.** Seven holdouts, 421 rows total. The audit found 0 normalized exact matches and 0 character 4/5-gram Jaccard matches at or above 0.82 across training, augmented views or validation against the holdouts. It also found 0 matches between training and validation. [Leakage audit](../../training/stage13_data.py)
+- **CPU configuration.** Four trainable top blocks plus pooling and both heads, two CPU threads, 16 examples per batch, 64 tokens per call and 128 per message. Exported int8 weights use fixed per-channel dequantization. Threshold validation allows at most 3% genuine red and requires 95% red precision. [Trainer](../../training/stage13_finetune.py)
+- **Smoke export.** Both 48-view runs completed 3 epochs and exported 384-dimensional ONNX graphs. E5 took 44.4 s with final validation loss 1.5120. MiniLM took 84.5 s with final validation loss 1.4997. Diagnostic bundles were 39,841,244 and 39,841,008 bytes. Exact-graph desktop WASM vs Python ORT checks on 25 fixture windows with diagnostic heads gave maximum probability deltas of 0.000000883 and 0.000000799, respectively. The local PyTorch 2.6 build executed on CPU. [Browser parity and offline test](../../tests/e2e/semantic-parity.spec.ts)
+- **Checks.** 684 in-process Vitest tests, 7 Python tests, typecheck, lint, Android scorer freshness, 40 JVM tests, APK assembly and release evaluation isolation passed. The debug benchmark manifest stayed out of release assets. The 17-entry PWA precache was 1,081.52 KiB.
+- **Codex and evidence.** Four review sessions used `gpt-6.2-sol` at high reasoning effort, including three data sub-agents. Codex applied AGENTS.md and the evidence skill. The local redacted pack contains 70 matching sessions and 0 unreadable rollouts. No new screenshots were captured. [Session pack commands](#generate-the-codex-session-pack)
+- **Release status.** 0 of 2 candidates passed all held-out gates. Browser launch hit `spawn EPERM`. ADB listed 0 devices. The shipped default is TF-IDF. [Reviewer commands](../../training/README.md#reviewer-commands)
+
+### Full four-layer results
+
+| Candidate | Epochs | Fit seconds | Download bytes | Validation scam red | Validation genuine red | Validation red precision | Max desktop WASM delta |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| E5-small | 3 | 1,499.0 | 39,848,723 | 95/114 | 3/114 | 96.9% | 0.000000888 |
+| MiniLM-L12 | 3 (best 2) | 1,325.9 | 39,848,943 | 111/114 | 3/114 | 97.4% | 0.000000487 |
+
+| Candidate | Careful / red threshold | Tokenizer match | Token positions retained | All embedding rows retained | Desktop ORT p50 / p95 | Desktop WASM p50 / p95 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| E5-small | 0.06715 / 0.81534 | 421/421 | 99.19% | 339/421 | 18.5 / 29.0 ms | 164.9 / 412.9 ms |
+| MiniLM-L12 | 0.11213 / 0.35205 | 421/421 | 99.10% | 339/421 | 18.6 / 26.2 ms | 116.4 / 440.7 ms |
+
+| Held-out set | E5 scam / genuine red | E5 scam red source | MiniLM scam / genuine red | MiniLM scam red source |
+| --- | ---: | ---: | ---: | ---: |
+| Primary | 65/65 · 4/65 | 12 / 0 / 53 | 65/65 · 8/65 | 5 / 0 / 60 |
+| Paraphrase | 33/33 · 2/33 | 8 / 0 / 25 | 33/33 · 9/33 | 3 / 0 / 30 |
+| Stage 10 probe | 12/12 · 1/12 | 0 / 0 / 12 | 12/12 · 2/12 | 0 / 0 / 12 |
+| Stage 10 follow-up | 9/9 · 1/12 | 2 / 0 / 7 | 9/9 · 4/12 | 1 / 0 / 8 |
+| Stage 10 second | 12/12 · 1/12 | 2 / 0 / 10 | 12/12 · 1/12 | 1 / 0 / 11 |
+| Stage 12 messages | 36/36 · 3/30 | 4 / 0 / 32 | 36/36 · 6/30 | 0 / 0 / 36 |
+| Noisy ASR | 34/45 · 0/45 | 1 / 28 / 5 | 41/45 · 4/45 | 0 / 35 / 6 |
+
+Scam red source counts are rules only / model only / both. All 12 E5 and 34 MiniLM genuine reds were model only. E5 passed 6/7 gates. Its primary genuine red counts were 3/13 for credentials, 1/11 for parcel and 0/5 each for money transfer and threats. Its 11 noisy-ASR misses had rule score 0 and model scores 34–68, with probabilities 0.1434–0.7930 below the 0.81534 red threshold. E5 had 0 designated delivery or IVR regressions.
+
+MiniLM passed 1/7 gates. It exceeded 10% genuine red on five legacy sets. Noisy ASR met the aggregate thresholds at 41/45 recall and 4/45 genuine red, with 1 genuine red among the designated delivery and IVR windows. The four missed scam probabilities were 0.0596–0.3114, below 0.35205, with rule scores 0–45. The per-candidate reports list failed row IDs, scores and category probabilities and include per-category rules-only, model-only and combined tables. [Evaluation command](../../training/README.md#reviewer-commands)
+
+## Stage 13 review — tactic agreement and live calls
+
+- **Base selection.** E5-small continues from the 4-layer fit, which passed 6/7 window gates. The 6-layer fit uses a separate candidate directory. [Reviewer commands](../../training/README.md#reviewer-commands)
+- **Call data.** The repaired validation shard has 42 scam and 42 genuine calls across 744 windows, with 14 calls per label in each of 3 scripts. The independent holdout has 40 scam and 40 genuine calls across 764 windows, split 27 English, 27 Devanagari Hindi and 26 romanised Hindi. The authoring agents received the scenario requirements and worked without reading training rows. [Validation](../../data/stage13-calls-validation.jsonl) · [Holdout A](../../data/stage13-calls-holdout-a.jsonl) · [Holdout B](../../data/stage13-calls-holdout-b.jsonl)
+- **Call leakage audit.** The 764 held-out windows had 0 normalized exact matches and 0 Jaccard matches at or above 0.82 against 12,970 training and augmented views, 684 prior validation rows and 744 call validation windows. Call validation had 0 matches against the 12,970 training and augmented views. The 7 prior window holdouts retained their original fingerprints.
+- **Frozen choices.** The tactic sweep used 228 threshold-validation windows with a maximum of 5% genuine red. The call sweep evaluated 30 count, history and minimum-score combinations against the baseline on 84 validation calls. Its release-aligned validation cap was 10% genuine red. The initial 5% call sweep yielded no policy; relaxing that preliminary constraint to the 10% gate on validation still yielded none for the 4-layer fit. Held-out call and window reports are written once per frozen policy. [Calibration and replay](../../scripts/stage13-policy.mjs)
+- **Live integration.** The accumulator requires at least 2 distinct finalized segments within 60 seconds. Web prioritizes a queued final over partial revisions. Android uses the primary final and resets on capture restart. The model-only and rule reasons are shown together when model evidence escalates the warning. [Shared accumulator](../../src/detect/call-accumulation.ts) · [Shared score](../../src/detect/score.ts)
+- **Checks.** 692 Vitest tests in 28 files, 7 Python tests and 42 Android JVM tests passed. Typecheck, lint, generated scorer freshness, debug APK assembly and release-evaluation isolation passed. The 17-entry PWA precache was 1,083.83 KiB. ADB listed 0 devices and this round added 0 phone timings and 0 screenshots.
+- **Codex and evidence.** Codex CLI used `gpt-6.2-sol` with high reasoning effort, AGENTS.md, the evidence and Android check skills, and 5 call-data sub-agents across the resumed sessions. The regenerated redacted pack contains 75 matching sessions and 0 unreadable rollouts. [Session pack commands](#generate-the-codex-session-pack)
+
+| Frozen variant | Tactic cutoff | Window validation scam / genuine red | Legacy gates | Noisy ASR scam / genuine red | Held-out call scam / genuine red | Median call time to red |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Earlier 4-layer binary baseline | — | 95/114 · 3/114 model only | 6/6 | 34/45 · 0/45 | — | — |
+| 4-layer + tactics | 0.94 | 101/114 · 3/114 combined | 6/6 | 34/45 · 0/45 | 40/40 · 28/40 | 11,550 ms |
+| 6-layer + validation-selected policy | — | 107/114 · 3/114 combined | 6/6 | 34/45 · 0/45 | 40/40 · 29/40 | 6,462.5 ms |
+
+The 4-layer tactic version added 0 red alerts on the noisy-ASR set. The call baseline recorded 42/42 scam reds and 21/42 genuine reds on validation, including 6 rules-only, 14 model-only and 1 agreeing first warning. Over the full validation calls the rolling rules alone flagged 34/42 scams and 10/42 genuine calls. All 30 accumulation settings exceeded the validation cap. The rejected 4-layer accumulation sweep used 0 held-out calls. The 4-layer held-out call genuine red counts were 9/13 English, 10/13 Devanagari Hindi and 9/14 romanised Hindi. Of the 28 alerts, 20 had 0 rule hits at the first red window. Exact failed IDs and numerical scores are in the generated reports.
+
+The 6-layer fit completed 3 epochs in 2,583.1 s with validation losses of 0.54303, 0.35957 and 0.33126. The verified bundle was 39,848,737 bytes. Its binary Careful and red thresholds were 0.16058 and 0.69003, with 103/114 scam reds, 3/114 genuine reds and 97.2% red precision on threshold validation. All 14 tactic cutoffs tied the no-escalation baseline on combined validation, so the frozen 6-layer policy used 0 tactic cutoffs. Its 30 accumulation trials flagged 26–33/42 genuine validation calls, with 42/42 scam reds. The rejected 6-layer accumulation sweep used 0 held-out calls.
+
+| Held-out set | 4-layer scam / genuine red | 4-layer scam red source | 6-layer scam / genuine red | 6-layer scam red source |
+| --- | ---: | ---: | ---: | ---: |
+| Primary | 65/65 · 4/65 | 12 / 0 / 53 | 65/65 · 3/65 | 11 / 0 / 54 |
+| Paraphrase | 33/33 · 2/33 | 8 / 0 / 25 | 33/33 · 1/33 | 5 / 0 / 28 |
+| Stage 10 probe | 12/12 · 1/12 | 0 / 0 / 12 | 12/12 · 0/12 | 1 / 0 / 11 |
+| Stage 10 follow-up | 9/9 · 1/12 | 2 / 0 / 7 | 9/9 · 0/12 | 2 / 0 / 7 |
+| Stage 10 second | 12/12 · 1/12 | 2 / 0 / 10 | 12/12 · 0/12 | 2 / 0 / 10 |
+| Stage 12 messages | 36/36 · 3/30 | 4 / 0 / 32 | 36/36 · 3/30 | 1 / 0 / 35 |
+| Noisy ASR | 34/45 · 0/45 | 1 / 28 / 5 | 34/45 · 0/45 | 0 / 28 / 6 |
+
+Scam red sources are rules only / model only / both. Genuine single-window reds were all model only, 12 for the 4-layer variant and 7 for the 6-layer variant. All 11 noisy-ASR misses for each variant had rule score 0 and model scores below 70, in ranges 34–68 and 22–69, respectively. The variants shared 8 misses. The 6-layer fit recovered 3 windows and missed 3 others. Its held-out call genuine red counts were 9/13 English, 10/13 Devanagari Hindi and 10/14 romanised Hindi. Of its 29 alerts, 21 had 0 rule hits at the first red window.
+
+The 6-layer graph matched desktop WASM and Python ORT on 25 fixtures with a maximum probability delta of 0.000000737. Python ORT p50 / p95 was 19.4 / 27.9 ms. Desktop WASM p50 / p95 was 208.3 / 600.2 ms while the policy evaluations were running. The 2 frozen variants each passed 6/8 gates. The stage command rejected both and wrote 0 default manifests. TF-IDF remains the shipped default. The `review4-*` and `review6-*` files in `.stage13-work/` record the validation sweeps, per-category window tables, failed window and call IDs, and numerical scores. [Reviewer commands](../../training/README.md#reviewer-commands)
+
+## Stage 13 review — call-level decision policy
+
+- **Reviewer gate change.** The prior four-layer replay produced 28/40 genuine alerts from 20 isolated model reds and 8 isolated rule reds, despite 0/45 genuine reds on isolated noisy-ASR windows. The product gate now measures red on complete calls and requires ≥90% scam recall and ≤10% genuine red. The noisy-ASR window gate requires ≥90% Careful-or-above recall and ≤10% genuine red because individual fragments contribute evidence to a live call. Window red recall remains informational. The 6 legacy single-text gates retain their original thresholds.
+- **Shared live scorer.** The guards use up to 60 s of distinct finalized evidence for corroboration. A weak rule with below-Careful model evidence in its own and neighbouring segments cannot use a distant model window to alert. Direct strong cues can alert on a partial. The first red keeps segment numbers and the triggering rules and tactics. The holdout replay used finalized windows. [Live scorer](../../src/detect/live-call.ts) · [Android bridge](../../src/detect/android.ts)
+- **Strong cue validation.** Direct explicit credential requests had 12/12 precision on validation calls and 11/11 on isolated validation call windows. Digital arrest had 2/2 on validation calls. Explicit protected-account demands had 1/1 on isolated validation windows. The 12 targeted validation windows, authored alongside the policy, had 3/3 strong hits for protected-account demands and 3/3 for remote access tied to banking, with 0/6 genuine reds. The pre-revision credential check had 2 genuine strong hits on the 42 validation calls. The revised list had 0/42. [Targeted validation](../../data/stage13-live-strong-validation.jsonl)
+- **Report boundary.** Each sweep tried 2,592 validation-only parameter combinations per model. The 2 frozen policies were hashed before evaluating each held-out set once. The `review4-live-*` and `review6-live-*` files in `.stage13-work/` contain every validation trial, the 2 frozen configurations, per-category window reports, and call IDs with segment-level evidence. [Reproduction commands](../../training/README.md#reviewer-commands)
+
+| Validation-only sweep | Four layers scam / genuine red | Four layers median ms | Six layers scam / genuine red | Six layers median ms |
+| --- | ---: | ---: | ---: | ---: |
+| Draft 1 | 42/42 · 4/42 | 27,540 | 41/42 · 4/42 | 25,278 |
+| Draft 2 | 42/42 · 2/42 | 33,020 | 42/42 · 4/42 | 19,654.5 |
+| Draft 3 | 42/42 · 2/42 | 33,020 | 42/42 · 3/42 | 19,654.5 |
+| Pre-freeze verification | 42/42 · 2/42 | 33,020 | 42/42 · 3/42 | 19,654.5 |
+| Frozen | 42/42 · 2/42 | 33,020 | 42/42 · 3/42 | 19,654.5 |
+
+The frozen 4-layer policy used K=4, a model cutoff of 45, a weak-corroboration cutoff of 75 and a tactic cutoff of 0.94. The frozen 6-layer policy used K=2, cutoffs of 80 and 30, and a tactic cutoff of 0.94. Both required tactic alignment for a single weak rule corroborated by the model and allowed two rule groups in the same finalized segment. Ranking maximized recall within the 10% genuine cap, then used fewer genuine reds and lower median delay.
+
+| Frozen source version | Four-layer policy SHA-256 | Six-layer policy SHA-256 |
+| --- | --- | --- |
+| Initial live policy | `f68ecd6d837bb02b81cf3569391798e93b95de19a41384c8b8bd9cba88db5204` | `1622b2133faa1e79cac0c5dd06afa7ce8d62aad678f2e438ba3bb0d3010d76dd` |
+| Live-only vocabulary isolated | `e34a631367f53c72d7895e5624db5cc3339f6739f7c2ce2481bcba082c8eecaf` | `e7ae4a56455f94a077a2eef46b65d74842491143c8e86c08984f444798c7d883` |
+
+The compatibility fix restricted live-only cue vocabulary to the live parser. It changed 0 selected parameters. The once-per-source replays produced identical results for all 7 window sets and all 80 call rows per model. The current files start with `review4-live-isolated` or `review6-live-isolated`.
+
+| Frozen held-out result | Four layers | Six layers |
+| --- | ---: | ---: |
+| Legacy single-text gates | 6/6 | 6/6 |
+| Noisy-ASR scam Careful-or-above | 45/45 | 42/45 |
+| Noisy-ASR scam red | 34/45 | 34/45 |
+| Noisy-ASR genuine red | 0/45 | 0/45 |
+| Call scam red | 40/40 | 40/40 |
+| Call genuine red | 14/40 | 11/40 |
+| Median time to red, ms | 29,377 | 20,480 |
+
+| Call script | Four layers scam / genuine red | Four layers median ms | Six layers scam / genuine red | Six layers median ms |
+| --- | ---: | ---: | ---: | ---: |
+| English | 14/14 · 3/13 | 29,842 | 14/14 · 3/13 | 18,321.5 |
+| Hindi, Devanagari | 14/14 · 4/13 | 32,049 | 14/14 · 6/13 | 20,988 |
+| Hindi, romanised | 12/12 · 7/14 | 28,050 | 12/12 · 2/14 | 20,300 |
+
+| Genuine call type | Four layers red | Six layers red |
+| --- | ---: | ---: |
+| Delivery | 1/6 | 0/6 |
+| COD | 2/6 | 2/6 |
+| IVR/tutorial | 4/6 | 4/6 |
+| Bank branch | 1/6 | 1/6 |
+| Family | 2/6 | 1/6 |
+| Awareness/news | 3/4 | 3/4 |
+| Other | 1/6 | 0/6 |
+
+The 4-layer genuine alerts split into 3 instant rules, 8 model-only decisions and 3 mixed decisions. The 6-layer alerts split into 3 instant rules, 4 model-only decisions and 4 mixed decisions. Both needed ≤4/40 genuine reds and failed that gate. The 4 staging attempts returned exit 1 and wrote 0 default manifests. TF-IDF remains the default.
+
+- **Checks.** 704 Vitest tests across 29 files, 7 Python tests and 44 Android JVM tests. Lint, typecheck, generated scorer freshness, web build and debug APK build passed. The PWA precache contained 17 entries totaling 1,088.54 KiB. The Playwright smoke returned `spawn EPERM` before launch. ADB listed 0 devices. The replay used synthetic finalized segments and added 0 recording runs and 0 screenshots.
+- **Evidence tools.** Codex CLI used `gpt-6.2-sol` at high reasoning effort, AGENTS.md, the rule, evidence and Android check skills, and local replay and build tools. The redacted pack contains 75 matching sessions and 0 unreadable rollouts. [Session pack commands](#generate-the-codex-session-pack)
+
+## Stage 13 review — contextual scoring and sealed call holdout
+
+The independent author received only the data format and coverage requirements. The sealed SHA-256, recorded at `2026-11-30T17:18:39+05:30` before scoring, is `f6fa98035a0e9b998a5158600ff16341e4e0474fcd587bc7d4b6372fb9d06957`. The file contains 54 scam and 54 genuine calls, with 18 per label in each of 3 scripts and 693 windows across 7 genuine types and 10 scam categories. Earlier call shards A and B are inspected sets. [Sealed data](../../data/stage13-calls-holdout-c.jsonl)
+
+The six-layer E5 base was selected using the preceding validation results, where its median was 19,654.5 ms versus 33,020 ms for four layers. The resumed run used 0 new agents and 1 contextual-head fit on the frozen graph. Two training shards contained 432 calls, 216 per label, and 2,808 windows, including 648 labelled actionable windows. The data used 27 authored arcs per label across 3 scripts and 8 timing and dialogue variations per arc. Three 21-feature logistic models used training prefixes only. Alert thresholds came from the 84 validation calls.
+
+| Context segments | Validation scam reds | Genuine reds | Genuine Careful | Median red ms | Careful / red cutoff |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | 14/42 | 0/42 | 18/42 | 26,554 | .995 / 1.000 |
+| 2 | 41/42 | 4/42 | 9/42 | 21,046 | .985 / .990 |
+| 3 | 14/42 | 0/42 | 13/42 | 26,554 | .995 / 1.000 |
+
+The 2-segment policy was frozen at SHA-256 `4e2a049adb889e51b177549007998654ef3598d7e073d12da748dd8bacc36e17`. The full calibration records the threshold trials for 3 configurations. [Reviewer commands](../../training/README.md#reviewer-commands)
+
+| Call split | Scam red | Genuine red | Genuine Careful | Median red ms |
+| --- | ---: | ---: | ---: | ---: |
+| Sealed C | 44/54 | 11/54 | 10/54 | 27,444 |
+| Inspected A/B | 39/40 | 12/40 | 7/40 | 26,300 |
+
+The sealed SHA-256 matched immediately before 1 inference pass and 1 replay. The release gate required at least 49/54 scam reds and at most 5/54 genuine reds. Both call criteria failed. The 6 legacy single-text gates and the noisy-ASR gate passed. Noisy-ASR had 42/45 scam windows at Careful or above, 34/45 scam reds and 0/45 genuine reds. Default model manifests written: 0.
+
+| Script | C scam red / genuine red / genuine Careful | C median ms | Inspected A/B scam red / genuine red / genuine Careful | Inspected A/B median ms |
+| --- | --- | ---: | --- | ---: |
+| English | 13/18 · 1/18 · 4/18 | 30,856 | 14/14 · 1/13 · 1/13 | 31,300 |
+| Hindi, Devanagari | 17/18 · 4/18 · 5/18 | 25,530 | 14/14 · 4/13 · 5/13 | 29,431 |
+| Hindi, romanised | 14/18 · 6/18 · 1/18 | 33,721 | 11/12 · 7/14 · 1/14 | 23,071 |
+
+| Genuine type | C red / Careful | Inspected A/B red / Careful |
+| --- | --- | --- |
+| Delivery | 0/6 · 0/6 | 1/6 · 2/6 |
+| COD | 1/6 · 0/6 | 2/6 · 1/6 |
+| IVR/tutorial | 2/6 · 0/6 | 5/6 · 0/6 |
+| Bank branch | 2/9 · 3/9 | 1/6 · 2/6 |
+| Family | 1/9 · 2/9 | 1/6 · 1/6 |
+| Awareness/news | 4/9 · 4/9 | 1/4 · 0/4 |
+| Other | 1/9 · 1/9 | 1/6 · 1/6 |
+
+Careful counts exclude reds. Of 11 genuine sealed reds, 7 listed a rule. The diagnostics identify call IDs and contributing segments in `.stage13-work/context6-sealed.json` and `.stage13-work/context6-inspected.json`. TF-IDF remains the default.
+
+Verification passed with 715 Vitest, 7 Python and 44 Android JVM tests. TypeScript, ESLint, Android assets and the 43,973,095-byte debug APK built successfully. Codex CLI used the rule, Android and evidence skills. This round added 0 screenshots and 0 device recordings.
+
+## Stage 13 decision
+
+| Sealed call detector | Scam red | Genuine red |
+| --- | ---: | ---: |
+| Main-branch rolling rules + TF-IDF (reviewer) | 27/54 (50.0%) | 9/54 (16.7%) |
+| New live policy without the model (reviewer) | 10/54 (18.5%) | 4/54 (7.4%) |
+| Frozen six-layer context E5 | 44/54 (81.5%) | 11/54 (20.4%) |
+
+The owner approved the best measured detector as the default beta. It detected 17 additional scam calls (+31.5 percentage points) and flagged 2 additional genuine calls compared with main. The ≥90% recall and ≤10% genuine red targets remain unmet. The beta uses main-branch rolling rules plus TF-IDF during loading and failures. Alerts already raised stay visible across the handoff.
+
+Sealed holdout SHA-256 `f6fa98035a0e9b998a5158600ff16341e4e0474fcd587bc7d4b6372fb9d06957`. Frozen policy SHA-256 `4e2a049adb889e51b177549007998654ef3598d7e073d12da748dd8bacc36e17`. The original scoring-source hash matched before integration changes. The stage command checked the sealed and window report identities and preserved the evaluated model weights and policy. The sealed replay was reused.
+
+Known failures include protective advice, quoted scams, IVR menus and English slow-build scams. English scam recall was 13/18, IVR/tutorial genuine reds were 2/6 and awareness/news genuine reds were 4/9. Next review will use independent examples for these classes, update thresholds on validation and use a fresh sealed set for a changed model policy. No call text or audio is collected by the beta.
+
+The staged bundle contains 39,857,226 payload bytes and a 960-byte manifest. The 30,668,452-byte graph is its largest file. The APK manifest matched the staged manifest, the web build copied all 5 payloads byte-for-byte, and the APK contained 0 ONNX files. Android uses the production `/scam-model/` URL and displays the download size before installation. The PWA precache contained 17 entries and 1,095.10 KiB, with 0 model files.
+
+TypeScript, ESLint, 7 Python tests, 45 Android JVM tests and the debug APK build passed. The one full Vitest run passed 716 tests and exposed a language check scanning the frozen tokenizer's multilingual vocabulary. The check now excludes only that verified asset from text scanning and passed its targeted rerun. The 3-row WASM reviewer fixture passed. Codex CLI used the Android and evidence skills. This round added 0 device recordings and 0 screenshots.

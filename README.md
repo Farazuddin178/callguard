@@ -47,7 +47,7 @@ flowchart TB
         webTap["Tap Guard this call"] --> webMic["Speakerphone microphone"]
         webMic --> worklet["AudioWorklet · resample and batch"]
         worklet --> whisper["Whisper worker · WebGPU or WASM"]
-        whisper --> webDetect["Scam rules + text classifier"]
+        whisper --> webDetect["Scam rules + local sentence encoder"]
         webDetect --> webScore["Risk score and rule reasons"]
         webScore --> webAlert["Red alert and local speech"]
     end
@@ -66,7 +66,9 @@ flowchart TB
 
 See the capture, recognition and scoring components for both paths. [Architecture](docs/architecture.md)
 
-CallGuard has no processing server. English uses four-second listening windows. Hindi sends a batch after about eight seconds of voiced audio or after two seconds of silence following speech. The browser skips windows without sustained voice. If Whisper is busy, the next batch combines the waiting audio with up to half a second of overlap from the previous batch. The queue keeps the newest 24 seconds if the device falls that far behind. The rules check for tactics in the rolling text window, and a TF-IDF logistic regression model can add up to 20 points. Scores below 30 show **Safe**, 30–69 show **Be careful**, and 70 or more show **Scam likely**. The screen keeps the highest score and the rule reasons heard so far. Every red alert includes at least one rule reason. [Scoring](src/detect/score.ts) · [Classifier training and metrics](training/README.md)
+CallGuard has no processing server. English uses four-second listening windows. Hindi sends a batch after about eight seconds of voiced audio or after two seconds of silence following speech. The browser skips windows without sustained voice. If Whisper is busy, the next batch combines the waiting audio with up to half a second of overlap from the previous batch. The queue keeps the newest 24 seconds if the device falls that far behind.
+
+The rules and the on-device sentence encoder score the rolling text window independently. CallGuard uses the higher score and strengthens it when the two agree on a tactic. Scores below 30 show **Safe**, 30–69 show **Be careful**, and 70 or more show **Scam likely**. The screen keeps the highest score. It shows the rules that fired, or the AI model’s top categories when no rules fired. The TF-IDF classifier supplies fallback scoring while the AI model is unavailable. [Scoring](src/detect/score.ts) · [Training and calibration](training/README.md)
 
 Phones use the device processor (WebAssembly) for live calls and clip checks. The site enables up to four processing threads in browsers that support cross-origin isolation. On desktop, CallGuard may use the graphics processor first. If a batch contains unexpected writing systems or takes more than three times its audio duration, CallGuard retries that audio on the device processor. Open **Settings → Speech check** to see the current speech engine and whether it is keeping up. The timings and audio clear when you stop. [Stage 6 real-device finding](docs/evidence/README.md#stage-6-android-live-listening)
 
@@ -81,7 +83,7 @@ Phones use the device processor (WebAssembly) for live calls and clip checks. Th
 | 5. Family alerts are opt-in and user-sent | Off by default. If enabled, **Tell my family** opens WhatsApp with a fixed one-line message. You press Send. The link contains no transcript or reasons. | [Default setting and fixed WhatsApp link](tests/e2e/guard.spec.ts) |
 | 6. Cloud dependencies are labelled | The download screen shows model preparation. The browser downloads the app and speech runtime from Vercel and model files from Hugging Face. These downloads contain no call data. Transcription runs on the device, and spoken warnings use matching local voices. | [On-demand runtime and offline reuse](tests/e2e/guard.spec.ts) · [Local-voice and browser speech API checks](tests/privacy.test.ts) |
 
-The app shell can open offline after its first visit and service worker activation. Using Whisper offline also requires the speech files for the chosen model to finish downloading. [Privacy notice](PRIVACY.md) · [Six project requirements](AGENTS.md#non-negotiable-privacy-rules)
+The app shell can open offline after its first visit and service worker activation. Whisper needs the installed speech files for the chosen language. The AI scam model is downloaded from the app’s own origin on first use and can then run from the browser cache. On Android, download it in setup when a verified model release is available. Both platforms process text locally. [Privacy notice](PRIVACY.md) · [Six project requirements](AGENTS.md#non-negotiable-privacy-rules)
 
 ## What it detects
 
@@ -102,7 +104,7 @@ Paste a message or type what you heard in **Try it yourself**. It uses the same 
 
 ### Text evaluation
 
-The primary held-out set has 65 synthetic scams and 65 genuine scenarios. The independent paraphrase challenge has 33 scams and 33 genuine scenarios across all three language forms. A separate set of 300 scripts trains the classifier. Recall is the share of scams that reached red. The false-positive rate (FPR) is the share of genuine scenarios that reached red. [Test data](data/test.jsonl) · [Paraphrases](data/paraphrase.jsonl)
+The primary held-out set has 65 synthetic scams and 65 genuine scenarios. The independent paraphrase challenge has 33 scams and 33 genuine scenarios across all three language forms. Stage 13 adds 45 scam and 45 genuine ASR-noisy windows. Recall is the share of scams that reached red. The false-positive rate (FPR) is the share of genuine scenarios that reached red. The following table reports the earlier rules and TF-IDF fallback. The Stage 13 model has a separate release gate. [Test data](data/test.jsonl) · [Paraphrases](data/paraphrase.jsonl) · [ASR-noisy windows](data/stage13-asr.jsonl)
 
 | Language and script | Rules only recall | Rules only FPR | Rules + model recall | Rules + model FPR |
 | --- | ---: | ---: | ---: | ---: |
@@ -165,6 +167,7 @@ npm run build
 - On Windows, launch tests from an uppercase drive-letter path such as `C:\Users\DELL\callguard` if Vitest reports `Cannot read properties of undefined (reading 'config')` from a lowercase path.
 - On Linux, install from the project root so `.npmrc` skips the unused ONNX Runtime CUDA download.
 - Use Python 3.13 in a virtual environment for classifier training. Run `python -m pip install -r training/requirements.txt` and `python training/train.py` from the repo root. [Training and reproducibility](training/README.md)
+- AI scam model (beta), runs on this device. The live guard uses the frozen contextual E5 model when available and rolling rules plus TF-IDF while it loads or fails. On 54 scam and 54 genuine sealed calls, the model flagged 44 scams and 11 genuine calls. The targets are at least 90% scam recall and at most 10% genuine alerts. [Stage 13 decision](docs/evidence/README.md#stage-13-decision)
 
 ## Stack and hosting
 

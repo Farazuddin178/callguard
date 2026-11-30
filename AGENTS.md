@@ -21,10 +21,10 @@ These are product requirements, not suggestions. Never break them, and flag any 
 - **Frontend:** Vite + React + TypeScript, installable PWA, works offline after first load.
 - **UI:** Tailwind CSS + shadcn/ui. Large text (min 20px body), big buttons (min 56px), high contrast — the users are elderly.
 - **Speech-to-text:** on-device Whisper via transformers.js (WebGPU, falling back to WASM) for English and Hindi. Keep the STT behind an interface (`SpeechSource`) so it can be swapped.
-- **Scam detection = rules first, model second:**
+- **Scam detection = rules and an on-device AI model as equal partners:**
   - `src/detect/rules.ts` — deterministic rule engine. Each rule has an id, category, weight, patterns in English, Devanagari Hindi and romanised Hindi (including Hinglish), and a short plain-language explanation. Pure functions, no side effects.
-  - `src/detect/model.ts` — small text classifier (TF-IDF + logistic regression trained in `/training` with Python, exported to JSON weights, run in the browser).
-  - `src/detect/score.ts` — combines rule hits and model probability into a 0–100 risk score with levels: Safe (<30), Careful (30–69), Scam likely (70+). The score must always list which rules fired, so every warning can be explained.
+  - AI scam model (beta), runs on this device. The multilingual encoder runs locally with Transformers.js and ONNX. Web fetches the static model on first use and caches it. Android verifies the pinned file hashes and runs the same inference code offline in a local WebView. While the model is loading, unavailable, or failed, the live guard uses rolling rules and TF-IDF.
+  - `src/detect/score.ts` combines rules and calibrated model scores for single-text checks. Safe is below 30, Careful is 30–69, and Scam likely is 70+. `src/detect/live-call.ts` is shared by the web and Android live guards. Direct strong cues can alert immediately. An approved encoder scores recent finalized segments together within 64 tokens. Its learned call-level model uses up to 60 seconds of evidence, including protective and reported speech. The warning identifies contributing segments, rules and tactics.
 - **Warning:** Web Speech Synthesis speaks the warning in the call's language, plus a full-screen red alert with "Hang up" guidance and the 1930 cybercrime helpline.
 - **Hosting:** static site on Vercel (or Cloudflare Pages). No server code.
 
@@ -42,12 +42,12 @@ These are product requirements, not suggestions. Never break them, and flag any 
 
 ## Data
 - Training and test scripts live in `/data` as JSONL: `{ "id", "lang", "text", "label": "scam"|"safe", "categories": [], "source" }`.
-- Scam examples are written from public advisories and news reports of real scam patterns; mark them `"source": "synthetic-from-public-reports"`. Safe examples must include normal calls that share words with scams (a real bank call about a branch visit, a real courier delivery call, a family call mentioning "police").
+- Scam examples are written from public advisories and news reports of real scam patterns; mark them `"source": "synthetic-from-public-reports"`. New genuine examples use `"source": "synthetic-genuine"`. Safe examples must include normal calls that share words with scams (a real bank call about a branch visit, a real courier delivery call, a family call mentioning "police").
 - Never include real people's phone numbers, names or recordings.
 
 ## Testing (required)
 - Vitest for unit tests. Every rule has tests for at least one hit and one near-miss in English, Devanagari Hindi and romanised Hindi.
-- `tests/eval.test.ts` runs the primary, paraphrase, Stage 10 and Stage 12 held-out sets and fails if scam recall < 0.90 or false-positive rate > 0.10. Print a per-category table.
+- `tests/eval.test.ts` checks rules and fallback scoring on the primary, paraphrase, Stage 10 and Stage 12 held-out sets. Those six sets require red scam recall ≥ 0.90 and genuine red ≤ 0.10. The noisy-ASR set requires Careful-or-above scam recall ≥ 0.90 and genuine red ≤ 0.10. Its report also includes noisy-ASR red recall. Report the sealed call result with every release against ≥ 0.90 red scam recall and ≤ 0.10 genuine red. These remain targets for the approved beta. Reuse the recorded result for the frozen policy and use a fresh sealed set for a new policy. [Reviewer commands](training/README.md#reviewer-commands)
 - Playwright smoke test: start guarding, feed a scripted transcript through a mock `SpeechSource`, expect the red alert.
 - Android JVM tests cover call state, silence, rolling speech windows, dual-stream scoring, live preview, scorer throttle, model installation, engine fallback, the PCM pipe writer, restart policy and the limiter. Test the platform engine, offline fallback, mixed-language recognition and warning latency on a real speakerphone cellular call before publishing an Android build.
 - Run `npm test` before every commit. Do not mark work done if tests fail.

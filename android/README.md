@@ -13,11 +13,13 @@ CallGuard captures speakerphone audio and sends PCM through a pipe to the speech
 | Indian English | `vosk-model-small-en-in-0.4` | 36 MB |
 | Hindi | `vosk-model-small-hi-0.22` | 42 MB |
 
-The sizes are approximate. Vosk setup downloads about 78 MB for Hindi plus English when both are missing. It reuses verified models. The installer checks exact byte length and SHA-256 and unpacks each model in private app storage. **Delete downloaded speech models** removes CallGuard’s Vosk files. Android manages its own speech models. [Vosk model catalog](https://alphacephei.com/vosk/models)
+The sizes are approximate. Vosk setup downloads about 78 MB for Hindi plus English when both are missing. It reuses verified models. The installer checks exact byte length and SHA-256 and unpacks each model in private app storage. **Delete downloaded models** removes CallGuard’s Vosk and AI files. Android manages its own speech models. [Vosk model catalog](https://alphacephei.com/vosk/models)
 
 The listening pill keeps the microphone indicator and **Stop** above the scrolling details. The details name the engine and active languages and show up to four recent words per language. With Hindi as the primary language, an installed Vosk Indian English model can run alongside Android on-device speech. If English falls behind, the primary language continues. Full fallback tries dual Vosk and then single Vosk. When a language is missing, tap **Set up languages after the call** and then **Open language setup** after hang-up.
 
-CallGuard evaluates changed partials as soon as the 250 ms scoring interval allows. It scores each active stream and their combined text, displays the highest risk, and keeps the rule explanations from every result. The device target is 2–3 seconds from the start of a clear warning cue while already listening. **Test it** uses the same capture, engine selection, and scoring as live calls. It plays the bundled clip for the selected language and reports tap-to-warning time, including startup and the clip’s lead-in.
+CallGuard evaluates changed partials every 250 ms with the fallback scorer and at most every 500 ms with the AI model. It checks rules on each active stream and embeds the latest combined text in a local WebView using the same tokenizer, encoder, and heads as the browser. The scorer displays the highest risk and keeps the rule explanations from every stream. When only the model detects a pattern it can show the model’s top categories. The device target is 2–3 seconds from the start of a clear warning cue while already listening. **Test it** uses the same capture, engine selection, and scoring as live calls. It plays the bundled clip for the selected language and reports tap-to-warning time, including startup and the clip’s lead-in.
+
+The **Offline scam detection** section appears when the APK pins a reviewed model manifest. Setup shows the download size and verifies each asset against the APK’s SHA-256 pin before installation in private storage. The runtime uses single-threaded WASM. The WebView serves only the packaged code and verified model files through request interception on its localhost origin. The microphone, audio, and transcript are independent of the model download. The rule and TF-IDF fallback works while the encoder is warming up or if it is unavailable. [Android local WebView content](https://developer.android.com/develop/ui/views/layout/webapps/load-local-content)
 
 After a completed segment, Android recognition can restart within the same guard session. Recoverable errors and sessions that end without a final use bounded back-off before Vosk takes over. If Speech Check switches engines, it stops the old playback and replays the clip once the replacement is ready. Audio chunks can be skipped during a restart or pipe backpressure because CallGuard keeps no audio backlog. Stop, hang-up, detected call waiting or handover, and 60 seconds of silence measured from the microphone cancel pending restarts. The generated scorer targets ES2017 for the Android 8 WebView fallback.
 
@@ -35,6 +37,7 @@ $sdkManager = Join-Path $env:ANDROID_HOME 'cmdline-tools\latest\bin\sdkmanager.b
 npm ci
 npm run build:android-detect
 npm run build:android-detect -- --check
+npm run build:android-semantic
 npm run typecheck
 npm run lint
 npm test
@@ -50,6 +53,37 @@ $adb = Join-Path $env:ANDROID_HOME 'platform-tools\adb.exe'
 & $adb shell am start -n org.callguard.android/.MainActivity
 ```
 
+### Benchmark both Stage 13 encoders
+
+After running the Stage 13 trainer, choose each candidate in turn. Use the same unlocked phone, language, and synthetic test phrases for both candidates. Test during a consenting speakerphone call and repeat with Wi‑Fi and mobile data off. The local debug installer checks that the APK pins the exact candidate and verifies every file before transferring it by ADB.
+
+```powershell
+$candidate = 'e5-small' # Then repeat with 'minilm-l12'
+$bundle = (Resolve-Path (Join-Path '.stage13-work\candidates' $candidate)).Path
+npm run build:android-semantic
+$env:CALLGUARD_STAGE13_BENCHMARK_MANIFEST = Join-Path $bundle 'manifest.json'
+try {
+    Push-Location android
+    try { .\gradlew.bat :app:assembleDebug } finally { Pop-Location }
+} finally {
+    Remove-Item Env:CALLGUARD_STAGE13_BENCHMARK_MANIFEST
+}
+.\android\scripts\install-semantic-model.ps1 -Bundle $bundle -Adb $adb
+& $adb logcat -T 1 -v raw -s 'CallGuard:D' '*:S' |
+    Select-String -Pattern '^semantic_inference_ms=\d+$' |
+    ForEach-Object { $_.Line } |
+    Set-Content ".stage13-work\$candidate-phone.log"
+# Speak the same synthetic test phrases in both runs. Press Ctrl+C after at least 10 samples.
+```
+
+```powershell
+.\android\scripts\summarize-semantic-model.ps1 `
+    -E5Log '.stage13-work\e5-small-phone.log' `
+    -MiniLMLog '.stage13-work\minilm-l12-phone.log'
+```
+
+The summary writes `.stage13-work/phone-latency.json` with the number of inference windows and p50 and p95 milliseconds for each model. Each sample times the bridge and model inference for one window after model load. After the selected bundle passes the gates, serve its static files and verify the setup download on a fresh install using the same pinned manifest. `CALLGUARD_SCAM_MODEL_BASE` can override the download base for a build. It defaults to `https://callguard-six.vercel.app/scam-model/`. Use `training/stage13-release-manifest.json` as the small reviewed pin for builds without a generated `public/scam-model/manifest.json`.
+
 ## Verify on the OnePlus
 
 Use a test call with a consenting caller and synthetic phrases. Keep any screenshot free of call identifiers.
@@ -61,7 +95,7 @@ Use a test call with a consenting caller and synthetic phrases. Keep any screens
 5. In separate sessions, verify that Stop, call end, 60 seconds without microphone activity, screen lock, and disabling the service each end microphone use. Turn on call waiting and have a second caller ring while guard is active. Check that the microphone and preview switch off as soon as the second call appears, and stay off after answering until another guard tap. Repeat with phone-state access denied to check the audio-mode fallback. Try landscape with the largest system font and check that the microphone indicator and **Stop** stay visible while the other details scroll. Check that **I hung up** closes a red warning.
 6. Turn off Wi-Fi and mobile data while keeping cellular voice available, then repeat the call. Verify Vosk fallback on a configuration without an installed Android model for the selected language. If only English Vosk is installed, confirm the pill shows English and the missing language. Queue language setup, end the call and check the post-call shortcut.
 
-During a controlled call, inspect routing and debug metrics with these commands. `engine` is the active backend. `rtf_*_x1000` reports Vosk or CallGuard’s pipeline time divided by audio duration, multiplied by 1,000. A value of 1,000 is real time. The Android service’s internal decoder time is unavailable to CallGuard. `clipped_chunks` counts raw chunks above a peak of 28,000 that went through the software limiter. The limiter gives decoders headroom after capture. `partials` and `segments` count accepted nonempty hypotheses over each minute, with shorter windows flushed when capture ends or switches engines. `partial_to_alert_ms` uses the first scored partial containing a rule hit. For Android results, `chunk_to_alert_ms` uses the pipe’s most recent successful write when the hypothesis arrived. Measure the full spoken-cue latency separately on the OnePlus. Debug logs contain no words or PCM. Release builds emit no CallGuard diagnostics.
+During a controlled call, inspect routing and debug metrics with these commands. `engine` is the active backend. `speech_recognizer_error` is the numeric code reported by Android. `platform_fallback` and `cause` record why CallGuard switched from that recognizer. `rtf_*_x1000` reports Vosk or CallGuard’s pipeline time divided by audio duration, multiplied by 1,000. A value of 1,000 is real time. The Android service’s internal decoder time is unavailable to CallGuard. `clipped_chunks` counts raw chunks above a peak of 28,000 that went through the software limiter. The limiter gives decoders headroom after capture. `partials` and `segments` count accepted nonempty hypotheses over each minute, with shorter windows flushed when capture ends or switches engines. `partial_to_alert_ms` uses the first scored partial with a rule or model explanation. For Android results, `chunk_to_alert_ms` uses the pipe’s most recent successful write when the hypothesis arrived. Measure the full spoken-cue latency separately on the OnePlus. Debug logs contain no words or PCM. Release builds emit no CallGuard diagnostics.
 
 ```powershell
 & $adb shell dumpsys audio | Select-String 'MODE_IN_CALL|VOICE_RECOGNITION|org.callguard.android|silenced'
