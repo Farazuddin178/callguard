@@ -24,11 +24,16 @@ internal class GuardState {
         private set
     var ready = false
         private set
-    var risk: Risk? = null
-        private set
+    private var localRisk: Risk? = null
+    val risk: Risk? get() {
+        val local = localRisk
+        if (!cloudRed || local?.level == RiskLevel.SCAM_LIKELY) return local
+        return local?.copy(score = 70, level = RiskLevel.SCAM_LIKELY) ?: Risk(70, RiskLevel.SCAM_LIKELY, emptyList())
+    }
     var compactRed = false
         private set
     private var lastActivityAt = 0L
+    private var cloudRed = false
     private val phoneStates = mutableMapOf<Int, PhoneCallState>()
     private val canGuardCall get() = inCall && (phoneStates.isEmpty() ||
         phoneStates.values.any { it == PhoneCallState.OFFHOOK } &&
@@ -53,7 +58,8 @@ internal class GuardState {
 
     fun tap(kind: SessionKind, now: Long): Boolean {
         if (this.kind != null || if (kind == SessionKind.CALL) !canGuardCall else inCall) return false
-        risk = null
+        localRisk = null
+        cloudRed = false
         compactRed = false
         this.kind = kind
         lastActivityAt = now
@@ -78,13 +84,13 @@ internal class GuardState {
 
     fun scored(next: Risk) {
         if (kind == null) return
-        val previous = risk
+        val previous = localRisk
         if (previous?.callEvidence?.isNotEmpty() == true) return
         if (next.callEvidence.isNotEmpty()) {
-            risk = next
+            localRisk = next
             return
         }
-        risk = if (previous == null) next else {
+        localRisk = if (previous == null) next else {
             val peak = if (next.score > previous.score) next else previous
             val escalation = next.takeIf { it.modelEscalated } ?: previous.takeIf { it.modelEscalated }
             peak.copy(rules = (previous.rules + next.rules).associateBy { it.id }.values.toList(),
@@ -93,12 +99,23 @@ internal class GuardState {
         }
     }
 
+    fun cloudWarning() {
+        if (kind != SessionKind.CALL || !ready) return
+        cloudRed = true
+    }
+
+    fun clearCloudWarning() {
+        cloudRed = false
+        if (localRisk?.level != RiskLevel.SCAM_LIKELY) compactRed = false
+    }
+
     fun stop(keepAlert: Boolean = false) {
         kind = null
+        cloudRed = false
         ready = false
         lastActivityAt = 0L
         if (!keepAlert || risk?.level != RiskLevel.SCAM_LIKELY) {
-            risk = null
+            localRisk = null
             compactRed = false
         }
     }

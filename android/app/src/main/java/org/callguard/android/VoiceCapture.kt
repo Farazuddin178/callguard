@@ -25,11 +25,12 @@ internal class VoiceCapture(
     private val ready: () -> Unit,
     private val changed: () -> Unit,
     private val failure: () -> Unit,
+    cloudEnabled: Boolean = false,
 ) : AutoCloseable {
     private val lock = Any()
     private val primary = if (platform == null) models.keys.first() else selected
     private val englishFolder = models[CallLanguage.EN].takeUnless { primary == CallLanguage.EN }
-    private val speech = SpeechStreams(listOfNotNull(primary, CallLanguage.EN.takeIf { englishFolder != null }))
+    private val speech = SpeechStreams(listOfNotNull(primary, CallLanguage.EN.takeIf { englishFolder != null }), cloudEnabled)
     private val counts = RecognitionCounts()
     private val activity = PcmActivity()
     private var recorder: AudioRecord? = null
@@ -40,6 +41,7 @@ internal class VoiceCapture(
     }
 
     fun snapshot(): SpeechSnapshot = synchronized(lock) { speech.snapshot() }
+    fun disableCloud() = synchronized(lock) { speech.disableCloud() }
     fun lastActivityAt(): Long = synchronized(lock) { activity.lastAt }
 
     fun drainCounts() = counts.drain()

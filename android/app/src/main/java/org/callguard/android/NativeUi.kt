@@ -50,6 +50,12 @@ internal object NativeSettings {
 
     fun family(context: Context) = prefs(context).getBoolean("family_alert", false)
 
+    fun cloud(context: Context) = prefs(context).getBoolean("cloud_ai", false)
+
+    fun cloud(context: Context, optedIn: Boolean) {
+        prefs(context).edit().putBoolean("cloud_ai", optedIn).apply()
+    }
+
     fun family(context: Context, optedIn: Boolean) {
         prefs(context).edit().putBoolean("family_alert", optedIn).apply()
     }

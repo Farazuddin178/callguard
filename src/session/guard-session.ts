@@ -4,6 +4,10 @@ import { scoreTranscript, type RiskResult } from '../detect/score'
 import type { SemanticTiming } from '../detect/semantic-protocol'
 import type { SemanticScorer } from '../detect/web-semantic-scorer'
 import type { ModelProgress, SpeechError, SpeechMetrics, SpeechSource } from '../speech/types'
+import { askCloud } from '../cloud/client'
+import { CloudPolicy } from '../cloud/policy'
+import { cloudExcerpt, CLOUD_CONFIDENCE, type CloudLanguage } from '../cloud/privacy'
+import type { CloudAnswer } from '../cloud/response'
 
 const SILENCE_MS = 60_000
 const WINDOW_CHARS = 2400
@@ -17,6 +21,8 @@ type SessionState = {
   progress?: ModelProgress
   metrics?: SpeechMetrics
   semanticTiming?: SemanticTiming
+  cloudPending?: boolean
+  cloudAnswer?: CloudAnswer
 }
 
 function initialState(): SessionState {
@@ -27,7 +33,9 @@ export class GuardSession {
   private state = initialState()
   private readonly listeners = new Set<() => void>()
   private active?: { source: SpeechSource; semantic?: SemanticScorer; modelActive: boolean; call: LiveCallDecision; lastAt: number;
-    recent: { text: string; at: number }[] }
+    recent: { text: string; at: number }[]; cloud?: {
+      lang: CloudLanguage; policy: CloudPolicy; abort: AbortController; finals: { text: string; at: number }[]; revision: number
+    } }
   private timer?: ReturnType<typeof setTimeout>
   private finals: { text: string; at: number }[] = []
   private partialText = ''
@@ -41,9 +49,12 @@ export class GuardSession {
     return () => { this.listeners.delete(listener) }
   }
 
-  start(source: SpeechSource, createSemantic?: () => SemanticScorer) {
+  start(source: SpeechSource, createSemantic?: () => SemanticScorer, cloudLanguage?: CloudLanguage) {
     if (this.active) return
-    const active = { source, semantic: createSemantic?.(), modelActive: false, call: new LiveCallDecision(), lastAt: -Infinity, recent: [] }
+    const active = {
+      source, semantic: createSemantic?.(), modelActive: false, call: new LiveCallDecision(), lastAt: -Infinity, recent: [],
+      cloud: cloudLanguage && { lang: cloudLanguage, policy: new CloudPolicy(), abort: new AbortController(), finals: [], revision: 0 },
+    }
     this.active = active
     this.update({ ...initialState(), phase: 'preparing' })
     try {
@@ -70,6 +81,32 @@ export class GuardSession {
 
   stop = () => this.end({})
 
+  ask = () => { void this.requestCloud(true) }
+
+  private async requestCloud(manual: boolean) {
+    const cloud = this.active?.cloud
+    if (!cloud || this.state.phase !== 'listening' || this.state.cloudPending) return
+    const now = performance.now()
+    cloud.finals = cloud.finals.filter(segment => now - segment.at <= SILENCE_MS)
+    const text = cloudExcerpt(cloud.finals.map(segment => segment.text).join(' '))
+    if (!text || navigator.onLine === false || !cloud.policy.take(now, cloud.revision, this.state.risk.level, manual)) return
+    this.update({ cloudPending: true })
+    const answer = await askCloud(text, cloud.lang, cloud.abort.signal)
+    if (this.active?.cloud !== cloud) return
+    const risk = this.state.risk
+    const escalates = answer?.verdict === 'scam' && answer.confidence >= CLOUD_CONFIDENCE
+    const show = escalates || (answer?.verdict === 'genuine' ? risk.level === 'careful' : risk.level !== 'scam-likely')
+    this.update({ cloudPending: false, ...(answer && show ? { cloudAnswer: answer } : {}),
+      ...(escalates ? { risk: { ...risk, score: Math.max(70, risk.score), level: 'scam-likely' } } : {}) })
+  }
+
+  private cloudFinal(at: number) {
+    const cloud = this.active?.cloud
+    if (!cloud) return
+    cloud.policy.record(at, this.state.risk.level)
+    void this.requestCloud(false)
+  }
+
   private resetTimer() {
     clearTimeout(this.timer)
     this.timer = setTimeout(() => this.end({ timedOut: true }), SILENCE_MS)
@@ -84,6 +121,11 @@ export class GuardSession {
     this.finals = this.finals.filter(segment => at - segment.at <= SILENCE_MS)
     this.partialText = final ? '' : window
     if (final && window) {
+      if (active.cloud) {
+        active.cloud.finals = active.cloud.finals.filter(segment => at - segment.at <= SILENCE_MS)
+        active.cloud.finals.push({ text: text.trim(), at })
+        active.cloud.revision++
+      }
       this.finals.push({ text: window, at })
       let remaining = WINDOW_CHARS
       for (let i = this.finals.length - 1; i >= 0; i--) {
@@ -102,6 +144,7 @@ export class GuardSession {
       if (active.modelActive) this.recordRisk(preview)
     }
     if (!final) return
+    if (!active.modelActive) this.cloudFinal(at)
     active.semantic?.score(window, (prediction, timing) => {
       if (this.active !== active) return
       if (!active.semantic) return
@@ -111,6 +154,7 @@ export class GuardSession {
       }
       active.modelActive = true
       this.recordRisk(active.call.score(inspectCallWindow(window, prediction, 0, previous), at, final, prediction.policy?.live), timing)
+      if (at === active.cloud?.finals.at(-1)?.at) this.cloudFinal(at)
     }, () => {
       if (this.active !== active) return
       active.semantic?.dispose()
@@ -145,6 +189,8 @@ export class GuardSession {
     const active = this.active
     if (!active) return
     this.active = undefined
+    active.cloud?.abort.abort()
+    if (active.cloud) active.cloud.finals.length = 0
     clearTimeout(this.timer)
     this.timer = undefined
     this.finals.length = 0

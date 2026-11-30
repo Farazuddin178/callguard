@@ -85,6 +85,16 @@
     <string name="android_engine_vosk_single" formatted="false">"फ़ोन पर Vosk की आवाज़ पहचान · एक भाषा"</string>
     <string name="android_speech_check" formatted="false">"आवाज़ की जाँच"</string>
     <string name="android_platform_privacy" formatted="false">"जब Android की ऑफ़लाइन आवाज़ पहचान उपलब्ध होती है, तो CallGuard इसी फ़ोन की आवाज़ सेवा को ऑडियो देता है। पहचान फ़ोन पर होती है। भाषा के मॉडल डाउनलोड करने के लिए सेवा को इंटरनेट की ज़रूरत पड़ सकती है।"</string>
+    <string name="android_cloud_setting" formatted="false">"क्लाउड AI की दूसरी राय (OpenAI)"</string>
+    <string name="android_cloud_consent" formatted="false">"कॉल की सुरक्षा के दौरान CallGuard पिछले 60 सेकंड की बातचीत से निजी जानकारी हटाकर उसके शब्द अपने प्रॉक्सी के ज़रिए OpenAI को भेज सकता है। आवाज़ कभी नहीं भेजी जाती। CallGuard शब्द या जवाब सहेजता नहीं है और न ही उनका रिकॉर्ड रखता है। दुरुपयोग की जाँच के लिए OpenAI इन्हें रख सकता है। इसके लिए इंटरनेट चाहिए। सेटिंग में इसे कभी भी बंद करें।"</string>
+    <string name="android_cloud_enable" formatted="false">"सहमत हूँ, चालू करें"</string>
+    <string name="android_cloud_cancel" formatted="false">"बंद रखें"</string>
+    <string name="android_cloud_ask" formatted="false">"AI से पूछें: क्या यह धोखा है?"</string>
+    <string name="android_cloud_pending" formatted="false">"क्लाउड AI से पूछ रहे हैं…"</string>
+    <string name="android_cloud_reason" formatted="false">"क्लाउड AI:"</string>
+    <string name="android_cloud_scam" formatted="false">"यह धोखा लगता है क्योंकि {reason}, इसलिए अभी फ़ोन काट दें।"</string>
+    <string name="android_cloud_unsure" formatted="false">"AI को यकीन नहीं है क्योंकि {reason}, इसलिए आधिकारिक नंबर पर फ़ोन करके पुष्टि करें।"</string>
+    <string name="android_cloud_genuine" formatted="false">"AI को लगता है कि कॉल असली हो सकती है क्योंकि {reason}, फिर भी आधिकारिक नंबर पर पुष्टि करें।"</string>
     <string name="android_platform_status">"फ़ोन पर Android · %1$s: %2$s"</string>
     <string name="android_model_checking" formatted="false">"जाँच हो रही है"</string>
     <string name="android_platform_installed" formatted="false">"इंस्टॉल है"</string>

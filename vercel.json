@@ -3,7 +3,9 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }],
+  "fluid": true,
+  "functions": { "api/ask-ai.ts": { "maxDuration": 10 } },
+  "rewrites": [{ "source": "/((?!api(?:/|$)).*)", "destination": "/index.html" }],
   "headers": [
     {
       "source": "/(.*)",

@@ -19,7 +19,7 @@ import android.widget.TextView
 import kotlin.math.abs
 
 internal class CallOverlay(private val service: CallGuardAccessibilityService) {
-    enum class Action { GUARD, STOP, SHOW_CALL, SHOW_WARNING, HUNG_UP, DIAL, FAMILY, SETUP }
+    enum class Action { GUARD, STOP, SHOW_CALL, SHOW_WARNING, HUNG_UP, DIAL, FAMILY, SETUP, ASK_AI }
 
     private data class Content(
         val overlay: Overlay,
@@ -35,6 +35,9 @@ internal class CallOverlay(private val service: CallGuardAccessibilityService) {
         val engine: RecognitionEngine?,
         val setupAfterCall: Boolean,
         val practiceMs: Long?,
+        val cloudEnabled: Boolean,
+        val cloudPending: Boolean,
+        val cloudMessage: String?,
     )
 
     private val windows = requireNotNull(service.getSystemService(WindowManager::class.java))
@@ -49,6 +52,7 @@ internal class CallOverlay(private val service: CallGuardAccessibilityService) {
         practice: Boolean, voiceUnavailable: Boolean, family: Boolean,
         hearing: HearingStatus, setupAfterCall: Boolean, engine: RecognitionEngine?,
         preview: List<PillWords>, practiceMs: Long?,
+        cloudEnabled: Boolean, cloudPending: Boolean, cloudMessage: String?,
     ): Boolean {
         if (overlay == Overlay.HIDDEN) {
             remove()
@@ -61,7 +65,7 @@ internal class CallOverlay(private val service: CallGuardAccessibilityService) {
         }
         val content = Content(overlay, language, reasons, risk?.rules?.isEmpty() == true,
             microphone, inCall, practice, voiceUnavailable, family,
-            hearing, engine, setupAfterCall, practiceMs)
+            hearing, engine, setupAfterCall, practiceMs, cloudEnabled, cloudPending, cloudMessage)
         if (content == current) {
             showWords(preview)
             return true
@@ -130,6 +134,7 @@ internal class CallOverlay(private val service: CallGuardAccessibilityService) {
         val foreground = if (c.overlay == Overlay.RED_PILL) Color.WHITE else ink
         panel.background = context.rounded(background)
         if (c.microphone) panel.microphonePill(c.overlay == Overlay.RED_PILL)
+        if (c.cloudPending) panel.label(context.getString(R.string.android_cloud_pending), color = foreground)
         if (c.microphone || c.overlay == Overlay.PREPARING) {
             panel.overlayButton(R.string.stop, Action.STOP,
                 if (c.overlay == Overlay.RED_PILL) Color.WHITE else green,
@@ -138,6 +143,7 @@ internal class CallOverlay(private val service: CallGuardAccessibilityService) {
         // As the last child of the wrap-content panel, the scroll view gets only the remaining height.
         val details = context.panel(0)
         panel.addView(ScrollView(context).apply { addView(details) }, LinearLayout.LayoutParams(-1, -2))
+        details.cloudOpinion(c, foreground, background)
         if (c.overlay == Overlay.PREPARING) details.label(context.getString(R.string.preparing), color = foreground)
         if (c.hearing.active.isNotEmpty()) {
             details.label(context.getString(R.string.android_hearing, context.languageList(c.hearing.active)),
@@ -222,6 +228,7 @@ internal class CallOverlay(private val service: CallGuardAccessibilityService) {
             if (Build.VERSION.SDK_INT >= 28) accessibilityPaneTitle = context.getString(R.string.scam_likely)
         }
         if (c.microphone) outer.microphonePill(onRed = true)
+        if (c.cloudPending) outer.label(context.getString(R.string.android_cloud_pending), color = Color.WHITE)
         val scroll = ScrollView(context).apply { isFillViewport = true }
         outer.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         val panel = context.panel(8)
@@ -232,6 +239,7 @@ internal class CallOverlay(private val service: CallGuardAccessibilityService) {
         c.practiceMs?.let { panel.label(context.getString(R.string.android_practice_warning_time,
             it / 1000.0), color = Color.WHITE) }
         if (c.inCall) panel.overlayButton(R.string.android_show_call, Action.SHOW_CALL, Color.WHITE, red)
+        panel.cloudOpinion(c, Color.WHITE, red)
 
         val reasons = c.reasons
         if (reasons.isNotEmpty()) {
@@ -258,6 +266,13 @@ internal class CallOverlay(private val service: CallGuardAccessibilityService) {
         panel.overlayButton(if (c.practice) R.string.close else R.string.hung_up, Action.HUNG_UP, Color.WHITE, red)
         if (c.microphone) outer.overlayButton(R.string.stop, Action.STOP, Color.WHITE, red)
         return outer
+    }
+
+    private fun LinearLayout.cloudOpinion(c: Content, foreground: Int, background: Int) {
+        c.cloudMessage?.let { label(context.getString(R.string.android_cloud_reason) + " " + it, color = foreground) }
+        if (c.cloudEnabled) action(context.getString(R.string.android_cloud_ask),
+            foreground = foreground, background = background) { service.overlayAction(Action.ASK_AI) }
+            .apply { isEnabled = !c.cloudPending }
     }
 
     private fun LinearLayout.overlayButton(label: Int, event: Action, background: Int, foreground: Int) {

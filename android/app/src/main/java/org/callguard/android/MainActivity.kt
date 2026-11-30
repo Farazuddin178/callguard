@@ -238,6 +238,27 @@ class MainActivity : Activity() {
             setOnCheckedChangeListener { _, checked -> NativeSettings.family(this@MainActivity, checked) }
         })
         settings.label(text(R.string.family_help))
+        settings.addView(Switch(context).apply {
+            this.text = context.getString(R.string.android_cloud_setting)
+            minHeight = context.dp(56)
+            isChecked = NativeSettings.cloud(this@MainActivity)
+            setOnClickListener {
+                if (!isChecked) {
+                    NativeSettings.cloud(this@MainActivity, false)
+                    service?.revokeCloud()
+                } else {
+                    isChecked = false
+                    AlertDialog.Builder(this@MainActivity)
+                        .setTitle(text(R.string.android_cloud_setting))
+                        .setMessage(text(R.string.android_cloud_consent))
+                        .setNegativeButton(text(R.string.android_cloud_cancel), null)
+                        .setPositiveButton(text(R.string.android_cloud_enable)) { _, _ ->
+                            NativeSettings.cloud(this@MainActivity, true)
+                            isChecked = true
+                        }.show()
+                }
+            }
+        })
         settings.space()
         settings.action(text(R.string.android_model_delete)) {
             if (busy()) return@action

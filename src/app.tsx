@@ -13,6 +13,7 @@ import { MockSpeechSource } from './speech/mock'
 import { isAndroidBrowser } from './speech/silent-mic'
 import { speakWarning } from './speech/speech-warning'
 import { WhisperSpeechSource } from './speech/whisper'
+import { CLOUD_CONFIDENCE } from './cloud/privacy'
 
 const HowToGuide = lazy(() => import('./components/how-to-guide'))
 const createSemanticScorer = () => new WebSemanticScorer(undefined, true)
@@ -30,6 +31,12 @@ export function App() {
   const mock = import.meta.env.MODE === 'test' && new URLSearchParams(location.search).get('speech') === 'mock'
   const active = state.phase !== 'idle'
   const red = !checkPage && !clipPage && !guidePage && active && state.risk.level === 'scam-likely'
+  const answer = state.cloudAnswer
+  const cloudRed = answer?.verdict === 'scam' && answer.confidence >= CLOUD_CONFIDENCE
+  const cloudMessage = answer && (cloudRed || (!red && (answer.verdict !== 'genuine' || state.risk.level === 'careful')))
+    ? (cloudRed ? copy.cloudScam : answer.verdict === 'genuine' ? copy.cloudGenuine : copy.cloudUnsure)
+      .replace('{reason}', () => answer[`reason_${settings.language}`].trim().replace(/[.!?।]+$/, ''))
+    : undefined
   const screen = checkPage ? 'check' : clipPage ? 'clip' : guidePage ? 'guide' : red ? 'alert' : active ? 'live' : 'home'
   const lastScreen = useRef(screen)
   const android = isAndroidBrowser(navigator.userAgent)
@@ -74,8 +81,12 @@ export function App() {
   useEffect(() => {
     if (!red || testMode) return
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) navigator.vibrate?.(180)
-    return speakWarning(copy.warning, settings.language)
-  }, [red, testMode, copy.warning, settings.language])
+    if (!cloudRed) return speakWarning(copy.warning, settings.language)
+  }, [red, testMode, cloudRed, copy.warning, settings.language])
+
+  useEffect(() => {
+    if (cloudMessage && !testMode) return speakWarning(cloudMessage, settings.language)
+  }, [cloudMessage, settings.language, testMode])
 
   function update(patch: Partial<Settings>) {
     const next = { ...settings, ...patch }
@@ -85,15 +96,18 @@ export function App() {
 
   function guard() {
     setTestMode(mock)
-    session.start(mock ? new MockSpeechSource(copy.demoLines, true)
-      : new WhisperSpeechSource(settings.language, undefined, { detectMuted: android }), mock ? undefined : createSemanticScorer)
+    const mockLines = new URLSearchParams(location.search).get('cloud-test') === '1'
+      ? ['Your KYC has expired.', 'Your account will be blocked today.'] : copy.demoLines
+    session.start(mock ? new MockSpeechSource(mockLines, true)
+      : new WhisperSpeechSource(settings.language, undefined, { detectMuted: android }), mock ? undefined : createSemanticScorer,
+    settings.cloudAI ? settings.language : undefined)
   }
 
-  const screenProps = { copy, settings, state, stop: session.stop }
+  const screenProps = { copy, settings, state, stop: session.stop, ask: settings.cloudAI ? session.ask : undefined, cloudMessage }
   const navigation = screen === 'home' || screen === 'clip' || screen === 'guide'
   return (
     <div className={red ? 'app-shell alert-shell' : navigation ? 'app-shell landing' : 'app-shell'}>
-      {screen !== 'home' && <TopBar copy={copy} microphone={state.microphoneActive} navigation={navigation} guidePage={guidePage} test={!navigation && !checkPage && active && testMode} />}
+      {screen !== 'home' && <TopBar copy={copy} microphone={state.microphoneActive} cloudPending={state.cloudPending} navigation={navigation} guidePage={guidePage} test={!navigation && !checkPage && active && testMode} />}
       {screen === 'check' ? <SpeechCheck {...screenProps} update={update} transcript={session.getTranscript()}
         start={() => session.start(new WhisperSpeechSource(settings.language, settings.modelSize), createSemanticScorer)} />
         : screen === 'clip' ? <CheckClip copy={copy} settings={settings} />
