@@ -26,7 +26,7 @@ export default defineConfig({
     name: 'callguard-android-explanations',
     enforce: 'pre',
     transform(code, id) {
-      if (!/\/src\/i18n\/(en|hi|te)\.json$/.test(id)) return
+      if (!/\/src\/i18n\/(en|hi)\.json$/.test(id)) return
       // Native UI copy comes from XML. Keep only the rule explanations in the JS isolate.
       const { ruleExplanations } = JSON.parse(code)
       return JSON.stringify({ ruleExplanations })

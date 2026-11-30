@@ -2,13 +2,12 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import en from '../../src/i18n/en.json' with { type: 'json' }
 import hi from '../../src/i18n/hi.json' with { type: 'json' }
-import te from '../../src/i18n/te.json' with { type: 'json' }
 import ownerMessages from '../fixtures/stage7-messages.json' with { type: 'json' }
 import { predictScamProbability } from '../../src/detect/model'
 import { scoreTranscript } from '../../src/detect/score'
 import { expectReadableText } from './visible-type'
 
-for (const [language, { ui }] of Object.entries({ en, hi, te })) {
+for (const [language, { ui }] of Object.entries({ en, hi })) {
   test(`the ${language} landing explains the app and shows usable examples`, async ({ page }, info) => {
     const mobile = info.project.name === 'mobile-chromium'
     await page.setViewportSize(mobile ? { width: 412, height: 915 } : { width: 1280, height: 720 })
@@ -213,11 +212,11 @@ test('reduced motion leaves the hero and story illustrations static', async ({ p
   }
 })
 
-test('the Telugu mobile story reuses one readable handset for each step', async ({ page }, info) => {
+test('the Hindi mobile story reuses one readable handset for each step', async ({ page }, info) => {
   test.skip(info.project.name !== 'mobile-chromium', 'Uses the touch viewport')
   await page.goto('/')
-  await page.getByRole('combobox', { name: en.ui.language }).selectOption('te')
-  const { ui } = te
+  await page.getByRole('combobox', { name: en.ui.language }).selectOption('hi')
+  const { ui } = hi
   const story = page.getByRole('region', { name: ui.landing.works })
   const next = story.getByRole('button', { name: ui.guide.next })
   for (const [index, step] of ui.landing.steps.entries()) {

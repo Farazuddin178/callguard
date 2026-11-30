@@ -102,7 +102,7 @@ class MainActivity : Activity() {
         page.label(text(R.string.android_call_setup))
 
         val speech = page.card(R.string.language)
-        val languages = listOf(R.string.android_language_en, R.string.android_language_hi, R.string.android_language_te)
+        val languages = listOf(R.string.android_language_en, R.string.android_language_hi)
         val selected = text(languages[language.ordinal])
         speech.action(selected) {
             if (busy()) return@action
@@ -136,7 +136,6 @@ class MainActivity : Activity() {
         speech.label(text(R.string.android_vosk_fallback), heading = true)
         speech.label(text(R.string.android_model_network))
         speech.label(context.getString(R.string.android_model_languages, context.languageList(requested)))
-        if (language == CallLanguage.TE) speech.label(text(R.string.android_telugu_beta), heading = true)
         speech.space()
         when {
             working -> speech.label(text(workMessage))

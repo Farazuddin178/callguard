@@ -2,7 +2,7 @@ import { BookOpen, Gear as SettingsIcon, Headphones, List } from '@phosphor-icon
 import { lazy, Suspense, useEffect, useRef, useState, type RefObject } from 'react'
 import { getCopy, type Copy } from '../i18n'
 import { normalizeFamilyNumber, type Settings } from '../settings'
-import { whisperModelFor } from '../speech/whisper-model'
+import { whisperModelSize } from '../speech/whisper-model'
 import { AndroidCallOptions } from './android-call-options'
 import { LandingDetails, LandingFooter } from './landing-details'
 import { LandingHero } from './landing-hero'
@@ -81,12 +81,7 @@ function HomeTopBar({ copy, settings, update, page, openSettings }: Pick<HomePro
 
 export function Home({ copy, settings, update, start, mockSpeech, practiceRoute, notice, hasError, muted, android }: HomeProps) {
   const [panel, setPanel] = useState<'guard' | 'settings' | 'privacy' | null>(null)
-  const model = whisperModelFor(settings.language)
-  let downloadNotice: string | undefined
-  if (!mockSpeech && model.size === 'small') {
-    downloadNotice = model.modelId ? copy.clip.teluguDownload : copy.clip.largerDownload
-  }
-  const betaNotice = !mockSpeech && settings.language === 'te' ? copy.clip.teluguBeta : undefined
+  const downloadNotice = !mockSpeech && whisperModelSize(settings.language) === 'small' ? copy.clip.largerDownload : undefined
 
   const page = useRef<HTMLElement>(null)
 
@@ -120,7 +115,7 @@ export function Home({ copy, settings, update, start, mockSpeech, practiceRoute,
           </section>
           <section className="languages-section" aria-labelledby="language-showcase">
             <h2 id="language-showcase" data-read>{copy.landing.languages}</h2>
-            <dl>{(['te', 'hi', 'en'] as const).map(lang =>
+            <dl>{(['hi', 'en'] as const).map(lang =>
               <div key={lang} lang={lang}><dt>{copy.languageNames[lang]}</dt><dd>{getCopy(lang).hangUp}</dd></div>)}</dl>
           </section>
           <LandingDetails copy={copy} openPrivacy={() => setPanel('privacy')} />
@@ -143,7 +138,7 @@ export function Home({ copy, settings, update, start, mockSpeech, practiceRoute,
           </h2>
           {panel === 'guard' ? <>
             {android && <AndroidCallOptions copy={copy} onTry={() => setPanel(null)} />}
-            <GuardPrompt copy={copy} downloadNotice={downloadNotice} betaNotice={betaNotice} start={() => {
+            <GuardPrompt copy={copy} downloadNotice={downloadNotice} start={() => {
               setPanel(null)
               start()
             }} />

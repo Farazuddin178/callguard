@@ -1,8 +1,8 @@
 import { captureUrl, prepareSpeechRuntime, wasmPaths, workerUrl } from './speech-assets'
-import type { ModelProgress, SpeechCallbacks, SpeechError, SpeechLanguage, SpeechMetrics, SpeechSource } from './types'
+import type { ModelProgress, ModelSize, SpeechCallbacks, SpeechError, SpeechLanguage, SpeechMetrics, SpeechSource } from './types'
 import { audioOverlap, mergePendingAudio } from './whisper-audio'
 import { prefersWebGpu } from './whisper-backend'
-import { whisperModelFor } from './whisper-model'
+import { whisperModelSize } from './whisper-model'
 import type { CaptureMessage, ModelWeight, WhisperRequest, WhisperResponse } from './whisper-protocol'
 
 export class WhisperSpeechSource implements SpeechSource {
@@ -20,7 +20,7 @@ export class WhisperSpeechSource implements SpeechSource {
   private overlap?: Float32Array<ArrayBuffer>
   private retrySamples?: Float32Array<ArrayBuffer>
 
-  constructor(private readonly language: SpeechLanguage, private readonly model = whisperModelFor(language),
+  constructor(private readonly language: SpeechLanguage, private readonly size: ModelSize = whisperModelSize(language),
     private readonly options: { detectMuted?: boolean } = {}) {}
 
   start(callbacks: SpeechCallbacks) {
@@ -77,8 +77,7 @@ export class WhisperSpeechSource implements SpeechSource {
 
   private async prepare(signal: AbortSignal, callbacks: SpeechCallbacks) {
     try {
-      const { size, modelId } = this.model
-      const { runtime, weights } = await prepareSpeechRuntime(size, signal, progress => callbacks.onProgress(progress), modelId)
+      const { runtime, weights } = await prepareSpeechRuntime(this.size, signal, progress => callbacks.onProgress(progress))
       signal.throwIfAborted()
       this.loadWorker(prefersWebGpu(), runtime, weights)
     } catch {
@@ -146,7 +145,7 @@ export class WhisperSpeechSource implements SpeechSource {
       }
     }
     worker.postMessage({
-      type: 'load', ...this.model, language: this.language, preferGpu, weights, wasmPaths,
+      type: 'load', size: this.size, language: this.language, preferGpu, weights, wasmPaths,
     } satisfies WhisperRequest)
   }
 
@@ -175,7 +174,7 @@ export class WhisperSpeechSource implements SpeechSource {
       const capture = new AudioWorkletNode(context, 'call-audio', {
         channelCount: 1,
         channelCountMode: 'explicit',
-        processorOptions: { longBatches: this.model.size === 'small', ...this.options },
+        processorOptions: { longBatches: this.size === 'small', ...this.options },
       })
       this.input = input
       this.capture = capture

@@ -4,10 +4,9 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SpeechStreamsTest {
-    @Test fun setupPutsEnglishAlongsideTheSelectedIndicLanguage() {
+    @Test fun setupPutsEnglishAlongsideHindi() {
         assertEquals(listOf(CallLanguage.EN), CallLanguage.EN.requestedModels())
         assertEquals(listOf(CallLanguage.HI, CallLanguage.EN), CallLanguage.HI.requestedModels())
-        assertEquals(listOf(CallLanguage.TE, CallLanguage.EN), CallLanguage.TE.requestedModels())
     }
 
     @Test fun pillDistinguishesMissingHindiFromEnglishPausedByFallback() {
@@ -37,8 +36,8 @@ class SpeechStreamsTest {
     }
 
     @Test fun identicalHypothesesDoNotCreateAnArtificialRepeat() {
-        val speech = SpeechStreams(CallLanguage.TE.requestedModels())
-        speech.receive(CallLanguage.TE, "otp", false, 100)
+        val speech = SpeechStreams(CallLanguage.HI.requestedModels())
+        speech.receive(CallLanguage.HI, "otp", false, 100)
         speech.receive(CallLanguage.EN, "otp", false, 200)
         assertEquals(listOf(SpeechInput("otp", 100)), speech.snapshot().candidates())
     }
@@ -57,12 +56,12 @@ class SpeechStreamsTest {
     }
 
     @Test fun pillShowsOnlyTheLastFourWordsPerActiveLanguage() {
-        val streams = SpeechStreams(CallLanguage.TE.requestedModels())
-        streams.receive(CallLanguage.TE, "ఒకటి రెండు మూడు నాలుగు ఐదు", false, 100)
+        val streams = SpeechStreams(CallLanguage.HI.requestedModels())
+        streams.receive(CallLanguage.HI, "एक दो तीन चार पाँच", false, 100)
         streams.receive(CallLanguage.EN, "old   one\u00a0two three four", false, 110)
         val snapshot = streams.snapshot()
         assertEquals(listOf(
-            PillWords(CallLanguage.TE, "రెండు మూడు నాలుగు ఐదు"),
+            PillWords(CallLanguage.HI, "दो तीन चार पाँच"),
             PillWords(CallLanguage.EN, "one two three four"),
         ), pillWords(true, snapshot.streams))
         assertTrue(pillWords(false, snapshot.streams).isEmpty())

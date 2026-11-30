@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { env, pipeline } from '@huggingface/transformers'
 import { detectClipLanguage } from '../src/speech/whisper-language.ts'
+import { speechLanguages } from '../src/speech/types.ts'
 import { hasExcludedScript, transcribeWhisperChunk } from '../src/speech/whisper-script.ts'
 import { scoreClip } from '../src/detect/clip-score.ts'
 import { clipChunks, MAX_CLIP_SECONDS } from '../src/speech/clip-audio.ts'
@@ -22,9 +23,9 @@ const { values, positionals } = parseArgs({
   allowPositionals: true,
 })
 if ((values.model && !['base', 'small'].includes(values.model)) || (values.model && values['model-path'])
-  || (values.language && !['en', 'hi', 'te'].includes(values.language))
+  || (values.language && !speechLanguages.includes(values.language))
   || positionals.length > 1 || (positionals.length && (values.output || values.language))) {
-  process.stderr.write('Usage: eval:audio [--model base|small | --model-path dir] [--unconstrained] [--language en|hi|te] [--output synthetic-report.md | private-folder]\n')
+  process.stderr.write('Usage: eval:audio [--model base|small | --model-path dir] [--unconstrained] [--language en|hi] [--output synthetic-report.md | private-folder]\n')
   process.exit(1)
 }
 
@@ -42,7 +43,7 @@ async function listClips() {
   const files = await readdir(privateFolder, { withFileTypes: true })
   return files.filter(entry => entry.isFile() && media.test(entry.name)).map(({ name }) => {
     const tokens = name.replace(media, '').toLowerCase().split(/[\s_.-]+/)
-    const lang = tokens.find(token => ['en', 'hi', 'te'].includes(token)) ?? 'auto'
+    const lang = tokens.find(token => speechLanguages.includes(token)) ?? 'auto'
     const label = tokens.find(token => ['scam', 'genuine'].includes(token))
     return { file: join(privateFolder, name), lang, label }
   }).sort((a, b) => a.file.localeCompare(b.file))
@@ -166,7 +167,7 @@ const report = [
   '',
   '| Language | Evaluated | Correct | Scams caught | Excluded script present | Mean inference seconds |',
   '| --- | ---: | ---: | ---: | ---: | ---: |',
-  ...['en', 'hi', 'te', 'auto'].filter(lang => rows.some(row => row.lang === lang)).map(lang => tableRow(aggregate(lang))),
+  ...[...speechLanguages, 'auto'].filter(lang => rows.some(row => row.lang === lang)).map(lang => tableRow(aggregate(lang))),
   tableRow(aggregate()),
   '',
   ...(privateFolder ? [] : [

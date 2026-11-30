@@ -16,7 +16,7 @@ class EvalClipTest {
 
     @Test
     fun acceptsSafeIdsAndSupportedLanguagesWithDefaults() {
-        for (tag in listOf("hi", "en", "te")) {
+        for (tag in listOf("hi", "en")) {
             val request = requireNotNull(EvalClipRequest.parse("clip-01.webm", tag))
             assertEquals("clip-01.webm", request.fileId)
             assertEquals(tag, request.language.tag)
@@ -96,7 +96,7 @@ class EvalClipTest {
         assertTrue(metrics.resultLine(RecognitionEngine.VOSK_SINGLE, 600, false).endsWith("outcome=CAREFUL"))
         assertTrue(metrics.resultLine(RecognitionEngine.VOSK_SINGLE, 600, true).endsWith("outcome=ERROR"))
 
-        val directRed = EvalClipMetrics("clip.webm", CallLanguage.TE)
+        val directRed = EvalClipMetrics("clip.webm", CallLanguage.HI)
         directRed.playbackStarted(100, 600)
         directRed.scored(200, Risk(80, RiskLevel.SCAM_LIKELY, emptyList()))
         directRed.scored(300, Risk(40, RiskLevel.CAREFUL, emptyList()))

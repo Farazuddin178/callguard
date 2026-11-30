@@ -9,7 +9,6 @@ const quietFillers = new Set([
   'i love you', 'bye bye', 'goodbye', 'thank you', 'thanks for watching', 'you', 'okay',
   'i m sure that s a great question', 'yes we are', 'nascar',
   'बाय बाय', 'अलविदा', 'धन्यवाद', 'शुक्रिया', 'देखने के लिए धन्यवाद', 'मैं तुमसे प्यार करता हूँ', 'मैं तुमसे प्यार करती हूँ',
-  'బై బై', 'ధన్యవాదాలు', 'చూసినందుకు ధన్యవాదాలు', 'చూసినందుకు కృతజ్ఞతలు', 'నేను నిన్ను ప్రేమిస్తున్నాను',
 ])
 
 function isRepetitionLoop(tokens: string[], damagedText: boolean) {

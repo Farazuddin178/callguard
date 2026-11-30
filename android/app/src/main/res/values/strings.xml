@@ -28,7 +28,6 @@
     <string name="android_model_delete_failed" formatted="false">"Some speech model files could not be deleted. Try again."</string>
     <string name="android_model_network" formatted="false">"Vosk models download from Vosk. Recognition stays on this phone."</string>
     <string name="android_model_required" formatted="false">"Download the speech model before guarding a call."</string>
-    <string name="android_telugu_beta" formatted="false">"Telugu is in beta. The speech model often misses or mishears words."</string>
     <string name="android_permissions" formatted="false">"Allow microphone and phone state"</string>
     <string name="android_permissions_help" formatted="false">"The microphone hears the speaker. Optional phone permission helps detect call waiting and when a call ends."</string>
     <string name="android_permissions_ready" formatted="false">"Microphone and phone state allowed"</string>
@@ -59,18 +58,16 @@
     <string name="android_open_failed" formatted="false">"This phone could not open that action."</string>
     <string name="android_language_en" formatted="false">"English"</string>
     <string name="android_language_hi" formatted="false">"हिन्दी"</string>
-    <string name="android_language_te" formatted="false">"తెలుగు"</string>
     <string name="android_model_deleting" formatted="false">"Deleting downloaded speech models…"</string>
     <string name="android_recognition_en" formatted="false">"English"</string>
     <string name="android_recognition_hi" formatted="false">"Hindi"</string>
-    <string name="android_recognition_te" formatted="false">"Telugu"</string>
     <string name="android_model_languages">"This setup uses %1$s."</string>
     <string name="android_model_download_both">"Download both speech models (%1$d MB)"</string>
     <string name="android_hearing">"Hearing: %1$s"</string>
     <string name="android_models_missing">"Speech models missing: %1$s"</string>
     <string name="android_no_recognition" formatted="false">"Download a speech model to guard calls."</string>
     <string name="android_recognizer_limited" formatted="false">"English recognition paused for this session to keep up with the call."</string>
-    <string name="android_english_only" formatted="false">"For Hindi or Telugu calls, choose that language in setup."</string>
+    <string name="android_english_only" formatted="false">"For Hindi calls, choose Hindi in setup."</string>
     <string name="android_setup_after_call" formatted="false">"Set up languages after the call"</string>
     <string name="android_setup_queued" formatted="false">"You can open language setup when the call ends."</string>
     <string name="android_open_language_setup" formatted="false">"Open language setup"</string>

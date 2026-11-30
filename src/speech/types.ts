@@ -1,4 +1,5 @@
-export type SpeechLanguage = 'en' | 'hi' | 'te'
+export const speechLanguages = ['en', 'hi'] as const
+export type SpeechLanguage = (typeof speechLanguages)[number]
 export type ModelSize = 'tiny' | 'base' | 'small'
 export type SpeechError = 'model' | 'permission' | 'microphone' | 'transcription' | 'muted'
 

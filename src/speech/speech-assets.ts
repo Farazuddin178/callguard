@@ -2,7 +2,7 @@ import wasmUrl from '../../node_modules/@huggingface/transformers/dist/ort-wasm-
 import wasmModuleUrl from '../../node_modules/@huggingface/transformers/dist/ort-wasm-simd-threaded.jsep.mjs?url'
 import captureUrl from './capture.worklet?worker&url'
 import workerUrl from './whisper.worker?worker&url'
-import { whisperModelId, whisperWeightBase, type ModelWeight, type WasmPaths } from './whisper-protocol'
+import { WHISPER_MODEL_HOST, whisperModelId, type ModelWeight, type WasmPaths } from './whisper-protocol'
 import type { ModelProgress, ModelSize } from './types'
 
 export { captureUrl, workerUrl }
@@ -24,14 +24,14 @@ const weightSizes: Record<ModelSize, [encoderMB: number, decoderMB: number]> = {
   small: [92.3, 157],
 }
 
-export async function missingModelWeights(size: ModelSize, modelId = whisperModelId(size)): Promise<ModelWeight[]> {
-  const [encoderMB, decoderMB] = modelId === whisperModelId(size) ? weightSizes[size] : [25.87, 79.18]
+async function missingModelWeights(size: ModelSize): Promise<ModelWeight[]> {
+  const [encoderMB, decoderMB] = weightSizes[size]
   const weights = [
     { file: 'onnx/encoder_model_quantized.onnx', bytes: encoderMB * 1_000_000 },
     { file: 'onnx/decoder_model_merged_quantized.onnx', bytes: decoderMB * 1_000_000 },
   ]
   try {
-    const base = whisperWeightBase(modelId)
+    const base = `${WHISPER_MODEL_HOST}${whisperModelId(size)}/resolve/main/`
     const found = await Promise.all(weights.map(({ file }) => caches.match(base + file, { cacheName: 'transformers-cache' })))
     return weights.filter((_, index) => !found[index])
   } catch {
@@ -114,8 +114,8 @@ export function requestSampleAsset(asset: 'manifest.json' | `${string}.mp3`, sig
   return requestStaticAsset(`/samples/${asset}`, signal)
 }
 
-export async function prepareSpeechRuntime(size: ModelSize, signal: AbortSignal, onProgress: (value: ModelProgress) => void, modelId?: string) {
-  const weights = await missingModelWeights(size, modelId)
+export async function prepareSpeechRuntime(size: ModelSize, signal: AbortSignal, onProgress: (value: ModelProgress) => void) {
+  const weights = await missingModelWeights(size)
   const modelBytes = weights.reduce((sum, { bytes }) => sum + bytes, 0)
   signal.throwIfAborted()
   const runtime = await downloadSpeechRuntime(signal, ({ loaded, total }) => {

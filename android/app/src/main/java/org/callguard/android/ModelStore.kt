@@ -20,8 +20,6 @@ internal enum class CallLanguage(
         "20663dcac4d5cb783a579c54d98339344a688e4ec6e1b4a4b059fd1235454cc7", "practice-en.mp3"),
     HI("hi", "vosk-model-small-hi-0.22", 42, 44_458_845,
         "7c50a10866889f0ac21d912c20537a055a597ed09fc1d3e5bcd798f9f0017e48", "hi-parcel.mp3"),
-    TE("te", "vosk-model-small-te-0.42", 58, 60_544_249,
-        "3e77b05becc7599a596ccebd8b22cb95eb4eca0cfca524827cdfbfd66af09497", "te-otp.mp3"),
 }
 
 internal data class ModelArchive(val name: String, val bytes: Long, val sha256: String) {

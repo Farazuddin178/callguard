@@ -2,7 +2,7 @@
 param(
     [Parameter(Mandatory)]
     [string]$Folder,
-    [ValidateSet('hi', 'en', 'te')]
+    [ValidateSet('hi', 'en')]
     [string]$Lang,
     [ValidateRange(1, 3600)]
     [int]$MaxSeconds = 180,
@@ -20,7 +20,7 @@ $fields = @(
     'file', 'lang', 'engine', 'clip_ms', 'played_ms', 'first_careful_ms', 'first_red_ms', 'max_risk',
     'level', 'rule_ids', 'partials', 'segments', 'clipped_chunks', 'outcome'
 )
-$resultPattern = '^eval_result file=(?<file>[A-Za-z0-9._-]+) lang=(?<lang>hi|en|te) engine=(?<engine>ANDROID_ON_DEVICE|VOSK_DUAL|VOSK_SINGLE|NONE) ' +
+$resultPattern = '^eval_result file=(?<file>[A-Za-z0-9._-]+) lang=(?<lang>hi|en) engine=(?<engine>ANDROID_ON_DEVICE|VOSK_DUAL|VOSK_SINGLE|NONE) ' +
     'clip_ms=(?<clip_ms>[0-9]+) played_ms=(?<played_ms>[0-9]+) first_careful_ms=(?<first_careful_ms>-1|[0-9]+) ' +
     'first_red_ms=(?<first_red_ms>-1|[0-9]+) max_risk=(?<max_risk>[0-9]+) level=(?<level>SAFE|CAREFUL|SCAM_LIKELY) ' +
     'rule_ids=(?<rule_ids>[a-z0-9,-]*) partials=(?<partials>[0-9]+) segments=(?<segments>[0-9]+) ' +
@@ -98,11 +98,11 @@ $jobs = foreach ($clip in $clips) {
             Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
         if ($sidecar) {
             $language = (Get-Content -LiteralPath (Get-LocalPathOutsideRepo $sidecar) -Raw).Trim()
-        } elseif ($clip.Name -cmatch '^(hi|en|te)_') {
+        } elseif ($clip.Name -cmatch '^(hi|en)_') {
             $language = $Matches[1]
         }
     }
-    if ($language -notin @('hi', 'en', 'te')) { throw "Choose hi, en or te for $($clip.Name)." }
+    if ($language -notin @('hi', 'en')) { throw "Choose hi or en for $($clip.Name)." }
     @{ Clip = $clip; Language = $language.ToLowerInvariant() }
 }
 

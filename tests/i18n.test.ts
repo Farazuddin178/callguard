@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import en from '../src/i18n/en.json'
 import hi from '../src/i18n/hi.json'
-import te from '../src/i18n/te.json'
 import { scoreTranscript } from '../src/detect/score'
 import { practiceLines, scorePractice } from '../src/components/demo-script'
 
@@ -17,12 +16,11 @@ function encodingErrors(value: unknown, path = ''): string[] {
   return Object.entries(value).flatMap(([key, entry]) => encodingErrors(entry, path ? `${path}.${key}` : key))
 }
 
-it('ships the same translation keys in all three languages', () => {
+it('ships the same translation keys in both languages', () => {
   expect(keys(hi)).toEqual(keys(en))
-  expect(keys(te)).toEqual(keys(en))
 })
 
-it.each([['en', en], ['hi', hi], ['te', te]] as const)('keeps %s translations free of encoding artifacts', (_lang, locale) => {
+it.each([['en', en], ['hi', hi]] as const)('keeps %s translations free of encoding artifacts', (_lang, locale) => {
   expect(encodingErrors(locale)).toEqual([])
 })
 
@@ -33,7 +31,7 @@ it('shows the same English privacy notice in the app and repository', () => {
     privacySettings, privacyFamily].join('\n\n'))
 })
 
-it.each([en, hi, te])('escalates each sample script to a digital-arrest alert', ({ ui }) => {
+it.each([en, hi])('escalates each sample script to a digital-arrest alert', ({ ui }) => {
   const risk = scoreTranscript(ui.demoLines.join(' '))
   expect(risk.level).toBe('scam-likely')
   expect(risk.rules.map(rule => rule.id)).toContain('digital-arrest')
@@ -41,7 +39,7 @@ it.each([en, hi, te])('escalates each sample script to a digital-arrest alert', 
   expect(scorePractice(ui.demoLines.join(' ')).level).toBe('scam-likely')
 })
 
-it.each([en, hi, te])('chooses a safe bank script and scores it safely at every beat', ({ ui }) => {
+it.each([en, hi])('chooses a safe bank script and scores it safely at every beat', ({ ui }) => {
   const lines = practiceLines(ui, 'bank')
   expect(lines.length).toBeGreaterThan(1)
   for (const [index] of lines.entries()) {
@@ -49,7 +47,7 @@ it.each([en, hi, te])('chooses a safe bank script and scores it safely at every 
   }
 })
 
-it.each([en, hi, te])('keeps guide captions and visible translations within the copy rules', (locale) => {
+it.each([en, hi])('keeps guide captions and visible translations within the copy rules', (locale) => {
   expect(locale.ui.guide.steps).toHaveLength(8)
   for (const caption of [
     ...locale.ui.guide.steps,

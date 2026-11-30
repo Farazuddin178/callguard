@@ -2,6 +2,7 @@ import { readFile, mkdir, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { build } from 'vite'
+import { speechLanguages } from '../src/speech/types.ts'
 import config from '../vite.android.config.ts'
 import { androidStrings } from './android-strings.ts'
 
@@ -29,7 +30,7 @@ export async function buildAndroidAssets(check = false) {
 
   await output('assets/detect.js', bundle.code)
   let expected
-  for (const language of ['en', 'hi', 'te']) {
+  for (const language of speechLanguages) {
     const copy = JSON.parse(await readFile(join(root, 'src/i18n', language + '.json'), 'utf8'))
     const keys = Object.keys(copy.ui.nativeAndroid).sort().join(',')
     expected ??= keys

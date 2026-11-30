@@ -25,7 +25,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    androidResources.noCompress += "mp3"
+    androidResources {
+        noCompress += "mp3"
+        localeFilters += listOf("en", "hi")
+    }
     buildFeatures.buildConfig = true
 
     val releaseKeystore = providers.environmentVariable("CALLGUARD_KEYSTORE").orNull
@@ -73,9 +76,7 @@ androidComponents.onVariants { variant ->
         "prepare${variant.name.replaceFirstChar { it.uppercaseChar() }}PracticeAssets",
     ) {
         val repository = rootProject.layout.projectDirectory
-        listOf("hi-parcel.mp3", "te-otp.mp3").forEach {
-            inputsToCopy.from(repository.file("../public/samples/$it"))
-        }
+        inputsToCopy.from(repository.file("../public/samples/hi-parcel.mp3"))
         inputsToCopy.from(repository.file("../THIRD_PARTY_NOTICES.md"))
     }
     variant.sources.assets?.addGeneratedSourceDirectory(practice, PreparePracticeAssets::outputDirectory)

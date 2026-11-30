@@ -5,8 +5,6 @@ it.each([
   ['en', '✨ Tell me your ＯＴＰ.', 'ＯＴＰ'],
   ['hi-latn', '✨ Apna UPI PIN mujhe bataiye.', 'UPI PIN'],
   ['hi-deva', '✨ मुझे अपना सीवीवी बता दीजिए।', 'सीवीवी'],
-  ['te-latn', '✨ Mee ATM PIN naaku chadavandi.', 'ATM PIN'],
-  ['te-telu', '✨ మీ ఓటీపీ నాకు చెప్పండి.', 'ఓటీపీ'],
 ])('returns original character ranges for %s', (_form, text, cue) => {
   const hit = detectRules(text, true).find(item => item.id === 'sensitive-information-request')
   const start = text.indexOf(cue)

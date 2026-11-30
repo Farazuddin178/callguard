@@ -6,7 +6,7 @@ import { SCAM_LIKELY_THRESHOLD, scoreTranscript } from '../src/detect/score'
 
 type Call = {
   id: string
-  lang: 'en' | 'hi' | 'te'
+  lang: 'en' | 'hi'
   text: string
   label: 'scam' | 'safe'
   categories: string[]
@@ -23,7 +23,7 @@ function isCall(value: unknown, allowedCategories: readonly string[]): value is 
   const row = value as Record<string, unknown>
   return Object.keys(row).length === 6
     && typeof row.id === 'string' && /^[a-z0-9-]+$/u.test(row.id)
-    && (row.lang === 'en' || row.lang === 'hi' || row.lang === 'te')
+    && (row.lang === 'en' || row.lang === 'hi')
     && typeof row.text === 'string' && row.text.trim().length > 0
     && (row.label === 'scam' || row.label === 'safe')
     && Array.isArray(row.categories) && row.categories.length > 0
@@ -47,7 +47,6 @@ function loadCalls(file: 'test' | 'train' | 'paraphrase' | 'stage10-probe' | 'st
 
 function script({ lang, text }: Call): PatternLanguage {
   if (lang === 'hi') return /\p{Script=Devanagari}/u.test(text) ? 'hi-deva' : 'hi-latn'
-  if (lang === 'te') return /\p{Script=Telugu}/u.test(text) ? 'te-telu' : 'te-latn'
   return 'en'
 }
 
@@ -55,8 +54,6 @@ const labels: Record<PatternLanguage, string> = {
   en: 'English',
   'hi-latn': 'Hindi (romanised)',
   'hi-deva': 'Hindi (Devanagari)',
-  'te-latn': 'Telugu (romanised)',
-  'te-telu': 'Telugu (Telugu script)',
 }
 
 const evaluation = loadCalls('test')
@@ -163,12 +160,12 @@ function report(title: string, calls: readonly Call[], reportCategories: readonl
 }
 
 const expectedPerLabel: Record<PatternLanguage, number> = {
-  en: 25, 'hi-latn': 25, 'hi-deva': 15, 'te-latn': 12, 'te-telu': 13,
+  en: 25, 'hi-latn': 25, 'hi-deva': 15,
 }
 
 describe('scam detection evaluation', () => {
-  it('keeps 180 evaluation calls distinct from the training calls', () => {
-    expect(evaluation).toHaveLength(180)
+  it('keeps 130 evaluation calls distinct from the training calls', () => {
+    expect(evaluation).toHaveLength(130)
     expect(training.length).toBeGreaterThanOrEqual(150)
     const heldOutSets = [...evaluation, ...paraphrases, ...stage10Probe, ...stage10Followup, ...stage10Second, ...messageProbe]
     const all = [...heldOutSets, ...training]
@@ -187,13 +184,13 @@ describe('scam detection evaluation', () => {
     }
   })
 
-  it('keeps the independent message probe balanced across its ten categories', () => {
-    expect(messageProbe).toHaveLength(90)
+  it('keeps genuine and scam messages in every independent probe category', () => {
+    expect(messageProbe).toHaveLength(66)
     expect(messageProbe.every(row => row.categories.length === 1)).toBe(true)
     for (const category of messageCategories) {
       const rows = messageProbe.filter(row => row.categories.includes(category))
-      expect(rows.filter(row => row.label === 'scam'), category).toHaveLength(5)
-      expect(rows.filter(row => row.label === 'safe'), category).toHaveLength(4)
+      expect(rows.filter(row => row.label === 'scam').length, category).toBeGreaterThanOrEqual(3)
+      expect(rows.filter(row => row.label === 'safe'), category).toHaveLength(3)
     }
     expect(new Set(messageProbe.map(script))).toEqual(new Set(patternLanguages))
   })
@@ -261,7 +258,7 @@ describe('scam detection evaluation', () => {
     ['refund', ['mistaken-payment-return']],
     ['ivr', ['telecom-block-ivr']],
     ['cbi', ['official-impersonation', 'video-call-control']],
-  ] as const)('catches follow-up %s scams in all five forms', (tactic, expected) => {
+  ] as const)('catches follow-up %s scams in all three forms', (tactic, expected) => {
     const rows = stage10Followup.filter(({ id, label }) => label === 'scam' && id.endsWith(`-${tactic}-scam`))
     expect(new Set(rows.map(script))).toEqual(new Set(patternLanguages))
     for (const { id, text } of rows) {
@@ -280,7 +277,7 @@ describe('scam detection evaluation', () => {
     ['telecom', ['telecom-misuse-cutoff']],
     ['cbi', ['official-impersonation', 'video-call-control']],
     ['power', ['service-shutoff']],
-  ] as const)('checks the second-probe %s scenarios in all five forms', (tactic, expected) => {
+  ] as const)('checks the second-probe %s scenarios in all three forms', (tactic, expected) => {
     for (const label of ['scam', 'safe'] as const) {
       const rows = stage10Second.filter(({ id }) => id.endsWith(`-${tactic}-${label}`))
       expect(new Set(rows.map(script))).toEqual(new Set(patternLanguages))

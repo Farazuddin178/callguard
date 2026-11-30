@@ -28,7 +28,6 @@
     <string name="android_model_delete_failed" formatted="false">"मॉडल की कुछ फ़ाइलें हट नहीं पाईं। फिर कोशिश करें।"</string>
     <string name="android_model_network" formatted="false">"Vosk के मॉडल Vosk से डाउनलोड होते हैं। आवाज़ की पहचान इसी फ़ोन पर होती है।"</string>
     <string name="android_model_required" formatted="false">"कॉल जाँचने से पहले आवाज़ का मॉडल डाउनलोड करें।"</string>
-    <string name="android_telugu_beta" formatted="false">"तेलुगु अभी बीटा में है। आवाज़ का मॉडल अक्सर शब्द छोड़ देता है या गलत सुनता है।"</string>
     <string name="android_permissions" formatted="false">"माइक और फ़ोन की स्थिति की अनुमति दें"</string>
     <string name="android_permissions_help" formatted="false">"माइक स्पीकर की आवाज़ सुनता है। फ़ोन की अनुमति देना वैकल्पिक है। इससे पता चलता है कि दूसरी कॉल आ रही है या मौजूदा कॉल खत्म हो गई है।"</string>
     <string name="android_permissions_ready" formatted="false">"माइक और फ़ोन की स्थिति की अनुमति मिल गई"</string>
@@ -59,18 +58,16 @@
     <string name="android_open_failed" formatted="false">"फ़ोन यह काम नहीं कर सका।"</string>
     <string name="android_language_en" formatted="false">"English"</string>
     <string name="android_language_hi" formatted="false">"हिन्दी"</string>
-    <string name="android_language_te" formatted="false">"తెలుగు"</string>
     <string name="android_model_deleting" formatted="false">"डाउनलोड किए गए आवाज़ के मॉडल हटाए जा रहे हैं…"</string>
     <string name="android_recognition_en" formatted="false">"अंग्रेज़ी"</string>
     <string name="android_recognition_hi" formatted="false">"हिन्दी"</string>
-    <string name="android_recognition_te" formatted="false">"तेलुगु"</string>
     <string name="android_model_languages">"इस सेटअप में %1$s का इस्तेमाल होता है।"</string>
     <string name="android_model_download_both">"आवाज़ के दोनों मॉडल डाउनलोड करें (%1$d MB)"</string>
     <string name="android_hearing">"ये भाषाएँ सुन रहा है: %1$s"</string>
     <string name="android_models_missing">"इन भाषाओं के आवाज़ मॉडल डाउनलोड नहीं हैं: %1$s"</string>
     <string name="android_no_recognition" formatted="false">"कॉल जाँचने के लिए आवाज़ का मॉडल डाउनलोड करें।"</string>
     <string name="android_recognizer_limited" formatted="false">"कॉल की गति बनाए रखने के लिए इस बार अंग्रेज़ी सुनना रोक दिया गया है।"</string>
-    <string name="android_english_only" formatted="false">"हिन्दी या तेलुगु कॉल के लिए सेटअप में वह भाषा चुनें।"</string>
+    <string name="android_english_only" formatted="false">"हिन्दी कॉल के लिए सेटअप में हिन्दी चुनें।"</string>
     <string name="android_setup_after_call" formatted="false">"कॉल के बाद भाषा सेट करें"</string>
     <string name="android_setup_queued" formatted="false">"कॉल खत्म होने पर आप भाषा सेटअप खोल सकते हैं।"</string>
     <string name="android_open_language_setup" formatted="false">"भाषा सेटअप खोलें"</string>

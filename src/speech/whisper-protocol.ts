@@ -7,15 +7,6 @@ export const VOICE_RMS_THRESHOLD = 0.008
 export const WHISPER_MODEL_HOST = 'https://huggingface.co/'
 export const whisperModelId = (size: ModelSize) => `onnx-community/whisper-${size}`
 
-export function configuredTeluguModel(value: string | undefined) {
-  const id = value?.trim()
-  if (id && /^(?:\/models\/[a-z0-9_-]+|[a-z0-9][a-z0-9_-]*\/[a-z0-9][a-z0-9._-]*)$/i.test(id)) return id
-  return undefined
-}
-
-export const isSameOriginWhisper = (id: string) => id.startsWith('/models/')
-export const whisperWeightBase = (id: string) => isSameOriginWhisper(id) ? `${id}/` : `${WHISPER_MODEL_HOST}${id}/resolve/main/`
-
 export type ModelWeight = { file: string; bytes: number }
 export type WasmPaths = { wasm: string; mjs: string }
 
@@ -30,7 +21,6 @@ export type WhisperRequest =
   | {
       type: 'load'
       size: ModelSize
-      modelId?: string
       language: WhisperLanguage
       preferGpu: boolean
       weights: ModelWeight[]

@@ -5,14 +5,13 @@ import { expect, it } from 'vitest'
 import { androidStrings } from '../scripts/android-strings'
 import { predictScamProbability } from '../src/detect/model'
 import { scoreTranscript } from '../src/detect/score'
-import { getRuleExplanation } from '../src/i18n'
+import { getRuleExplanation, type ExplanationLanguage } from '../src/i18n'
 import en from '../src/i18n/en.json'
 import hi from '../src/i18n/hi.json'
-import te from '../src/i18n/te.json'
 import { androidScoringFixtures } from './fixtures/android-detect'
 
 const messageFixtures = readFileSync(new URL('../data/message-probe.jsonl', import.meta.url), 'utf8')
-  .trimEnd().split(/\r?\n/u).map((line): { id: string; text: string; lang: 'en' | 'hi' | 'te' } => JSON.parse(line))
+  .trimEnd().split(/\r?\n/u).map((line): { id: string; text: string; lang: ExplanationLanguage } => JSON.parse(line))
 
 it('returns the web score and localized explanations through the Android evaluation interface', () => {
   const bundle = readFileSync(new URL('../android/app/src/main/assets/detect.js', import.meta.url), 'utf8')
@@ -45,7 +44,7 @@ it('ships a scorer that parses as ES2017 for the Android 8 WebView', () => {
   expect(messages).toEqual([])
 })
 
-it.each([['', en], ['-hi', hi], ['-te', te]] as const)('ships generated Android resources for values%s', (suffix, copy) => {
+it.each([['', en], ['-hi', hi]] as const)('ships generated Android resources for values%s', (suffix, copy) => {
   const xml = readFileSync(new URL(`../android/app/src/main/res/values${suffix}/strings.xml`, import.meta.url), 'utf8')
   expect(xml).not.toMatch(/\?{3,}|\uFFFD/u)
   expect(xml.replaceAll('\r\n', '\n')).toBe(androidStrings(copy))

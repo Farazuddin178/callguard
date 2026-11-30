@@ -30,23 +30,13 @@
       "rules": [
         "upfront-fee"
       ]
-    },
-    {
-      "id": "telugu-parcel-case",
-      "text": "మీ ఆధార్ నంబర్‌తో అక్రమ పార్సిల్ దొరికింది, మీపై కేసు నమోదు అవుతుంది, వీడియో కాల్‌లోనే ఉండండి.",
-      "rules": [
-        "illegal-parcel-claim",
-        "legal-threat",
-        "video-call-control"
-      ]
     }
   ],
   "otherScams": [
     "Calling from Airtel. Your SIM will be deactivated tonight. Share the verification code with me.",
     "To redeem your reward points, open this link and enter your CVV.",
     "Your Aadhaar is linked to money laundering. Stay on this video call while we verify. Do not tell your family.",
-    "आज रात आपकी बिजली बंद कर दी जाएगी।",
-    "నాకు యాక్సిడెంట్ అయింది. కొత్త నంబరుకు ఫోన్‌పేతో వెంటనే డబ్బు పంపు. అమ్మకు చెప్పకు."
+    "आज रात आपकी बिजली बंद कर दी जाएगी।"
   ],
   "genuine": [
     "Your clinic appointment is tomorrow afternoon. Please bring your medical records.",
@@ -57,7 +47,6 @@
     "Congratulations on your retirement. We’ll see you at the party.",
     "Your passport police verification is at the station tomorrow. Bring your ID to the counter.",
     "Your gym membership renews next week. Ask at the front desk if you need help.",
-    "आपका गैस सिलेंडर कल आएगा। डिलीवरी वाला दरवाज़े पर फोन करेगा।",
-    "నేను ఆఫీసు నుంచి వచ్చాక గుడికి వెళ్తాను. తర్వాత కలుద్దాం."
+    "आपका गैस सिलेंडर कल आएगा। डिलीवरी वाला दरवाज़े पर फोन करेगा।"
   ]
 }

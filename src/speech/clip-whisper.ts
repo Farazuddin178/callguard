@@ -49,11 +49,10 @@ function exchange<T extends 'ready' | 'result'>(worker: Worker, request: Whisper
 
 export async function transcribeClip(samples: Float32Array, language: WhisperLanguage, size: ModelSize,
   signal: AbortSignal, callbacks: { progress: (value: ModelProgress) => void; ready: () => void; words: (text: string) => void },
-  modelId?: string,
 ) {
   let worker: Worker | undefined
   try {
-    const { runtime, weights } = await prepareSpeechRuntime(size, signal, callbacks.progress, modelId)
+    const { runtime, weights } = await prepareSpeechRuntime(size, signal, callbacks.progress)
     const report = ({ loaded, total }: ModelProgress) => callbacks.progress({
       loaded: runtime.loaded + loaded, total: runtime.total + total,
     })
@@ -64,7 +63,7 @@ export async function transcribeClip(samples: Float32Array, language: WhisperLan
       const next = new Worker(workerUrl, { type: 'module' })
       worker = next
       const { metrics } = await exchange(next, {
-        type: 'load', size, modelId, language: sessionLanguage, preferGpu, weights, wasmPaths,
+        type: 'load', size, language: sessionLanguage, preferGpu, weights, wasmPaths,
       }, 'ready', signal, report)
       return { worker: next, backend: metrics.backend }
     }

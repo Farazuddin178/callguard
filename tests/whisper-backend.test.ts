@@ -1,14 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 import { hasUnexpectedScript, prefersWebGpu, realTimeFactor, shouldRetryOnWasm, wasmThreadCount } from '../src/speech/whisper-backend'
 import type { SpeechMetrics } from '../src/speech/types'
-import { whisperModelFor } from '../src/speech/whisper-model'
+import { whisperModelSize } from '../src/speech/whisper-model'
 
-it('shares Base, Small, and the optional Telugu fine-tune across speech surfaces', () => {
-  const fineTune = '/models/callguard-telugu-q8'
-  expect(whisperModelFor('auto', fineTune)).toEqual({ size: 'base', modelId: undefined })
-  expect(whisperModelFor('en', fineTune)).toEqual({ size: 'base', modelId: undefined })
-  expect(whisperModelFor('hi', fineTune)).toEqual({ size: 'small', modelId: undefined })
-  expect(whisperModelFor('te', fineTune)).toEqual({ size: 'small', modelId: fineTune })
+it('uses Base for English and auto-detection and Small for Hindi', () => {
+  expect(whisperModelSize('auto')).toBe('base')
+  expect(whisperModelSize('en')).toBe('base')
+  expect(whisperModelSize('hi')).toBe('small')
 })
 
 describe('Whisper backend selection', () => {
@@ -36,11 +34,9 @@ describe('Whisper result validation', () => {
   it('accepts Latin, digits, punctuation and only the selected Indic script', () => {
     expect(hasUnexpectedScript('“Cafe\u0301, OTP 1930?”', 'en')).toBe(false)
     expect(hasUnexpectedScript('नमस्ते। OTP १९३०', 'hi')).toBe(false)
-    expect(hasUnexpectedScript('తెలుగు, OTP ౧౯౩౦!', 'te')).toBe(false)
     expect(hasUnexpectedScript('', 'en')).toBe(false)
     expect(hasUnexpectedScript('Hello नमस्ते', 'en')).toBe(true)
-    expect(hasUnexpectedScript('नमस्ते తెలుగు', 'hi')).toBe(true)
-    expect(hasUnexpectedScript('తెలుగు नमस्ते', 'te')).toBe(true)
+    expect(hasUnexpectedScript('नमस्ते العربية', 'hi')).toBe(true)
     for (const text of ['Washreu العربية', 'Bom safer 本', 'Smiтh', 'word �']) {
       expect(hasUnexpectedScript(text, 'en')).toBe(true)
     }
