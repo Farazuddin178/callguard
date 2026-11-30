@@ -85,6 +85,16 @@
     <string name="android_engine_vosk_single" formatted="false">"Vosk on-device speech · one language"</string>
     <string name="android_speech_check" formatted="false">"Speech Check"</string>
     <string name="android_platform_privacy" formatted="false">"When Android on-device speech is available, CallGuard shares audio with the speech service on this phone for offline recognition. The service may need internet to download language models."</string>
+    <string name="android_cloud_setting" formatted="false">"Cloud AI second opinion (OpenAI)"</string>
+    <string name="android_cloud_consent" formatted="false">"While you guard a call, CallGuard can send redacted words from the last 60 seconds to OpenAI through CallGuard’s proxy. It never sends audio. CallGuard stores and logs neither the text nor the answer. OpenAI may retain them for abuse monitoring. This feature needs internet. Turn it off anytime in Settings."</string>
+    <string name="android_cloud_enable" formatted="false">"Agree and turn on"</string>
+    <string name="android_cloud_cancel" formatted="false">"Keep off"</string>
+    <string name="android_cloud_ask" formatted="false">"Ask AI: is this a scam?"</string>
+    <string name="android_cloud_pending" formatted="false">"Asking cloud AI…"</string>
+    <string name="android_cloud_reason" formatted="false">"Cloud AI:"</string>
+    <string name="android_cloud_scam" formatted="false">"This looks like a scam because {reason}, so hang up now."</string>
+    <string name="android_cloud_unsure" formatted="false">"AI is unsure because {reason}, so verify using the official number."</string>
+    <string name="android_cloud_genuine" formatted="false">"AI thinks this may be genuine because {reason}, and you should still verify using the official number."</string>
     <string name="android_platform_status">"Android on-device · %1$s: %2$s"</string>
     <string name="android_model_checking" formatted="false">"checking"</string>
     <string name="android_platform_installed" formatted="false">"installed"</string>

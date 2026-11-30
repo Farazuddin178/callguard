@@ -25,6 +25,48 @@ async function openSettings(page: Page) {
   if (await menu.isVisible()) await menu.click()
   await page.getByRole('button', { name: en.ui.settings, exact: true }).click()
 }
+
+test('cloud opinion stays off until consent and can be requested manually or after two Careful segments', async ({ page }) => {
+  const requests: unknown[] = []
+  await page.clock.install()
+  await page.route('**/api/ask-ai', async route => {
+    requests.push(route.request().postDataJSON())
+    await route.fulfill({ json: {
+      verdict: 'scam', confidence: 0.95, categories: ['identity'],
+      reason_en: 'the caller is pressuring you', reason_hi: 'कॉलर दबाव डाल रहा है',
+      advice_en: 'Hang up.', advice_hi: 'फ़ोन काट दें।',
+    } })
+  })
+  await page.goto('/?speech=mock&cloud-test=1')
+  await startGuard(page)
+  await expect(page.getByRole('button', { name: en.ui.cloudAsk })).toHaveCount(0)
+  await page.clock.runFor(3800)
+  expect(requests).toHaveLength(0)
+  await page.getByRole('button', { name: en.ui.stop, exact: true }).click()
+
+  await openSettings(page)
+  await page.getByRole('switch', { name: en.ui.cloudSetting }).click()
+  await expect(page.getByText(en.ui.cloudConsent)).toBeVisible()
+  await page.getByRole('button', { name: en.ui.cloudEnable }).click()
+  await expect(page.getByRole('switch', { name: en.ui.cloudSetting })).toBeChecked()
+  await page.getByRole('button', { name: en.ui.close }).click()
+  await startGuard(page)
+  await page.clock.runFor(1800)
+  await expect(page.getByText(en.ui.careful, { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: en.ui.cloudAsk }).click()
+  await expect(page.getByRole('heading', { name: en.ui.hangUp })).toBeVisible()
+  await expect(page.getByText(/Cloud AI:.*the caller is pressuring you/)).toBeVisible()
+  expect(requests).toHaveLength(1)
+  await page.getByRole('button', { name: en.ui.hungUp }).click()
+
+  await startGuard(page)
+  await expect(page.getByRole('button', { name: en.ui.cloudAsk })).toBeVisible()
+  await page.clock.runFor(3800)
+  await expect(page.getByRole('heading', { name: en.ui.hangUp })).toBeVisible()
+  await expect(page.getByText(/Cloud AI:.*the caller is pressuring you/)).toBeVisible()
+  expect(requests).toHaveLength(2)
+  expect(requests[1]).toMatchObject({ lang: 'en', text: expect.stringContaining('KYC') })
+})
 async function expectVisibleDial(page: Page) {
   const gauge = page.locator('.gauge')
   await expect(gauge).toBeVisible()
@@ -124,11 +166,13 @@ test('an opt-in family alert opens a fixed, prefilled WhatsApp message', async (
   await page.goto('/?speech=mock')
   await openSettings(page)
   const sheet = page.getByRole('dialog', { name: en.ui.settings })
+  const familySwitch = page.getByRole('switch', { name: en.ui.familySetting })
+  const familyControl = sheet.locator('label').filter({ has: familySwitch })
   await expectFullSizeControls(sheet)
-  await expect(sheet.getByText(en.ui.switchOff, { exact: true })).toBeVisible()
-  await expect(sheet.getByRole('switch', { name: en.ui.familySetting })).not.toBeChecked()
-  await sheet.getByRole('switch', { name: en.ui.familySetting }).check()
-  await expect(sheet.getByText(en.ui.switchOn, { exact: true })).toBeVisible()
+  await expect(familyControl.getByText(en.ui.switchOff, { exact: true })).toBeVisible()
+  await expect(familySwitch).not.toBeChecked()
+  await familySwitch.check()
+  await expect(familyControl.getByText(en.ui.switchOn, { exact: true })).toBeVisible()
   await expect(sheet.getByRole('textbox', { name: en.ui.familyNumber })).toBeVisible()
   await expectFullSizeControls(sheet)
   await sheet.getByRole('button', { name: en.ui.close }).click()

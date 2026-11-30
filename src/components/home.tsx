@@ -80,7 +80,7 @@ function HomeTopBar({ copy, settings, update, page, openSettings }: Pick<HomePro
 }
 
 export function Home({ copy, settings, update, start, mockSpeech, practiceRoute, notice, hasError, muted, android }: HomeProps) {
-  const [panel, setPanel] = useState<'guard' | 'settings' | 'privacy' | null>(null)
+  const [panel, setPanel] = useState<'guard' | 'settings' | 'privacy' | 'cloud' | null>(null)
   const downloadNotice = !mockSpeech && whisperModelSize(settings.language) === 'small' ? copy.clip.largerDownload : undefined
 
   const page = useRef<HTMLElement>(null)
@@ -134,7 +134,7 @@ export function Home({ copy, settings, update, start, mockSpeech, practiceRoute,
           aria-labelledby="panel-title"
         >
           <h2 id="panel-title" tabIndex={panel === 'privacy' ? -1 : undefined}>
-            {panel === 'guard' ? copy.practice.realCall : panel === 'settings' ? copy.settings : copy.privacy}
+            {panel === 'guard' ? copy.practice.realCall : panel === 'settings' ? copy.settings : panel === 'cloud' ? copy.cloudSetting : copy.privacy}
           </h2>
           {panel === 'guard' ? <>
             {android && <AndroidCallOptions copy={copy} onTry={() => setPanel(null)} />}
@@ -144,6 +144,17 @@ export function Home({ copy, settings, update, start, mockSpeech, practiceRoute,
             }} />
           </> : panel === 'settings' ? (
             <div className="panel-content">
+              <label className="toggle">
+                <input type="checkbox" role="switch" checked={!!settings.cloudAI}
+                  onChange={event => {
+                    if (event.target.checked) setPanel('cloud')
+                    else update({ cloudAI: false })
+                  }} />
+                <span>{copy.cloudSetting}</span>
+                <span className="toggle-state" aria-hidden="true"><span className="toggle-track" />
+                  {settings.cloudAI ? copy.switchOn : copy.switchOff}
+                </span>
+              </label>
               <label className="toggle">
                 <input type="checkbox" role="switch" checked={settings.familyAlert} aria-describedby="family-help"
                   onChange={event => update({ familyAlert: event.target.checked })} />
@@ -164,6 +175,12 @@ export function Home({ copy, settings, update, start, mockSpeech, practiceRoute,
                 <a href="#/speech-check"><Headphones aria-hidden="true" />{copy.speechCheck}</a>
               </Button>
             </div>
+          ) : panel === 'cloud' ? (
+            <div className="panel-content">
+              <p>{copy.cloudConsent}</p>
+              <Button autoFocus onClick={() => { update({ cloudAI: true }); setPanel('settings') }}>{copy.cloudEnable}</Button>
+              <Button variant="outline" onClick={() => setPanel('settings')}>{copy.cloudCancel}</Button>
+            </div>
           ) : (
             <div className="panel-content">
               <p>{copy.privacyListening}</p>
@@ -172,9 +189,10 @@ export function Home({ copy, settings, update, start, mockSpeech, practiceRoute,
               <p>{copy.privacyDownload}</p>
               <p>{copy.privacySettings}</p>
               <p>{copy.privacyFamily}</p>
+              <p>{copy.cloudConsent}</p>
             </div>
           )}
-          <form method="dialog"><Button className="w-full" type="submit" variant={panel === 'guard' ? 'outline' : undefined}>{copy.close}</Button></form>
+          {panel !== 'cloud' && <form method="dialog"><Button className="w-full" type="submit" variant={panel === 'guard' ? 'outline' : undefined}>{copy.close}</Button></form>}
         </dialog>}
       </main>
       <LandingFooter copy={copy} />

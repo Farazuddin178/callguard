@@ -27,6 +27,7 @@ internal data class SpeechSnapshot(
     val latestFinal: SpeechInput? = null,
     val alternateWindow: SpeechInput? = null,
     val recentFinals: List<SpeechInput> = emptyList(),
+    val cloudFinals: List<SpeechInput> = emptyList(),
 ) {
     fun previousFinals(at: Long, earliestAt: Long?) = recentFinals.filter {
         it.chunkAt < at && at - it.chunkAt <= SILENCE_MS && (earliestAt == null || it.chunkAt >= earliestAt)
@@ -46,7 +47,7 @@ internal data class SpeechSnapshot(
 }
 
 /** The capture worker and main thread share this state under the capture lock. */
-internal class SpeechStreams(languages: List<CallLanguage>) {
+internal class SpeechStreams(languages: List<CallLanguage>, private var cloudEnabled: Boolean = false) {
     private val primary = languages.firstOrNull()
     private val streams = languages.associateWith { SpeechWindow() }.toMutableMap()
     private val changedAt = mutableMapOf<CallLanguage, Long>()
@@ -57,10 +58,15 @@ internal class SpeechStreams(languages: List<CallLanguage>) {
     private var latestFinal: SpeechInput? = null
     private var alternateWindow: SpeechInput? = null
     private var recentFinals = emptyList<SpeechInput>()
+    private var cloudFinals = emptyList<SpeechInput>()
 
     fun receive(language: CallLanguage, text: String, final: Boolean, chunkAt: Long, partialTime: Long? = null): Boolean {
         val stream = streams[language] ?: return false
         val changed = stream.receive(text, final, chunkAt)
+        if (cloudEnabled && final && text.isNotBlank() && chunkAt > 0) {
+            val segment = SpeechInput(text.trim(), chunkAt)
+            cloudFinals = (cloudFinals.filter { maxOf(heardAt, chunkAt) - it.chunkAt <= SILENCE_MS } + segment).distinct()
+        }
         val snippet = text.trim().takeLast(2_400)
         val window = if (language == primary && snippet.isNotEmpty() && chunkAt > 0)
             SpeechInput(snippet, chunkAt, partialTime) else null
@@ -94,7 +100,12 @@ internal class SpeechStreams(languages: List<CallLanguage>) {
 
     fun snapshot() = SpeechSnapshot(revision, streams.map { (language, stream) ->
         StreamText(language, SpeechInput(stream.text(heardAt), changedAt[language] ?: 0, partialAt[language]))
-    }, heardAt, latestWindow, latestFinal, alternateWindow, recentFinals)
+    }, heardAt, latestWindow, latestFinal, alternateWindow, recentFinals, cloudFinals)
+
+    fun disableCloud() {
+        cloudEnabled = false
+        cloudFinals = emptyList()
+    }
 
     fun clear() {
         streams.values.forEach { it.clear() }
@@ -106,6 +117,7 @@ internal class SpeechStreams(languages: List<CallLanguage>) {
         latestFinal = null
         alternateWindow = null
         recentFinals = emptyList()
+        cloudFinals = emptyList()
     }
 }
 

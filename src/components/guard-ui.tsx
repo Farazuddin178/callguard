@@ -24,8 +24,9 @@ export function LanguagePicker({ copy, language, change, compact = false }: {
   )
 }
 
-export function TopBar({ copy, microphone, navigation, guidePage, test, tools, compactNavigation }: {
+export function TopBar({ copy, microphone, cloudPending, navigation, guidePage, test, tools, compactNavigation }: {
   copy: Copy; microphone: boolean; navigation?: boolean; guidePage?: boolean; test?: boolean; tools?: ReactNode; compactNavigation?: boolean
+  cloudPending?: boolean
 }) {
   return (
     <header className={compactNavigation ? 'topbar topbar-compact' : 'topbar'}>
@@ -41,6 +42,7 @@ export function TopBar({ copy, microphone, navigation, guidePage, test, tools, c
           <span className="mic-ring"><Mic size={21} aria-hidden="true" /></span>
           {copy.microphoneOn}
         </span>}
+        {cloudPending && <span className="mic-status" role="status">{copy.cloudPending}</span>}
       </div>
     </header>
   )

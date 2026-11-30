@@ -41,6 +41,7 @@ export default defineConfig({
         globPatterns: ['index.html', 'registerSW.js', 'assets/{index,clip-whisper,how-to-guide,scam-game}-*.js', 'assets/*.{css,woff2}', 'assets/hero-ribbon-*.webp'],
         globIgnores: ['assets/{whisper.worker,semantic.worker,capture.worklet}-*.js', 'scam-model/**'],
         navigateFallback: 'index.html',
+        navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [{
           urlPattern: ({ sameOrigin, url }) => sameOrigin &&
             /^\/assets\/(?:(?:whisper\.worker|semantic\.worker|capture\.worklet)-[\w-]+\.js|ort-wasm-simd-threaded\.jsep-[\w-]+\.(?:wasm|mjs))$/.test(url.pathname),

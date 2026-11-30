@@ -27,8 +27,9 @@ it.each([['en', en], ['hi', hi]] as const)('keeps %s translations free of encodi
 it('shows the same English privacy notice in the app and repository', () => {
   const { privacy, privacyListening, privacyLocal, privacyMemory, privacyDownload, privacySettings, privacyFamily } = en.ui
   const notice = readFileSync(new URL('../PRIVACY.md', import.meta.url), 'utf8').replace(/\r\n/g, '\n').trim()
-  expect(notice.split('\n## Android')[0]?.trim()).toBe([`# ${privacy}`, privacyListening, privacyLocal, privacyMemory, privacyDownload,
+  expect(notice.split('\n## Cloud AI')[0]?.trim()).toBe([`# ${privacy}`, privacyListening, privacyLocal, privacyMemory, privacyDownload,
     privacySettings, privacyFamily].join('\n\n'))
+  expect(notice).toContain(`## ${en.ui.cloudSetting}\n\n${en.ui.cloudConsent}`)
 })
 
 it.each([en, hi])('escalates each sample script to a digital-arrest alert', ({ ui }) => {

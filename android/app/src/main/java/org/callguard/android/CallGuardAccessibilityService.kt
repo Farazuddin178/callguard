@@ -64,6 +64,7 @@ class CallGuardAccessibilityService : AccessibilityService() {
     private var tts: TextToSpeech? = null
     private var ttsReady: Boolean? = null
     private var warningLanguage: CallLanguage? = null
+    private var warningText: String? = null
     private var alertLanguage: CallLanguage? = null
     private var voiceUnavailable = false
 
@@ -99,6 +100,13 @@ class CallGuardAccessibilityService : AccessibilityService() {
         var capture: VoiceCapture? = null
         var revision = 0L
         var scoreStartedAt: Long? = null
+        var cloudPolicy = if (kind == SessionKind.CALL && NativeSettings.cloud(this@CallGuardAccessibilityService))
+            CloudPolicy() else null
+        var cloudRequest: CloudRequest? = null
+        var cloudTimeout: Runnable? = null
+        var cloudMessage: String? = null
+        var cloudMessageRed = false
+        var scoredCloudFinal = 0L
     }
 
     private val heartbeat = Runnable { poll() }
@@ -370,7 +378,7 @@ class CallGuardAccessibilityService : AccessibilityService() {
                     startNextEngine(current)
                 }
             }
-        })
+        }, cloudEnabled = current.cloudPolicy != null)
         current.capture = microphone
         if (render()) microphone.start()
     }
@@ -427,6 +435,7 @@ class CallGuardAccessibilityService : AccessibilityService() {
                     }
                 }
                 warningLanguage = current.language
+                warningText = null
                 alertLanguage = current.language
                 if (render()) {
                     val alertedAt = SystemClock.elapsedRealtime()
@@ -436,8 +445,87 @@ class CallGuardAccessibilityService : AccessibilityService() {
                     speakWarning()
                 }
             } else render()
+            if (session === current && current.cloudPolicy != null) {
+                val lastFinal = speech.cloudFinals.maxOfOrNull { it.chunkAt }
+                if (lastFinal != null && lastFinal > current.scoredCloudFinal) {
+                    current.scoredCloudFinal = lastFinal
+                    current.cloudPolicy?.record(lastFinal, state.risk?.level ?: RiskLevel.SAFE)
+                    askCloud(current, manual = false, scoredThrough = lastFinal)
+                }
+            }
             score(current)
         }
+    }
+
+    private fun askCloud(current: CaptureSession, manual: Boolean, scoredThrough: Long = Long.MAX_VALUE) {
+        val policy = current.cloudPolicy ?: return
+        if (session !== current || !state.ready || !current.microphoneReady ||
+            current.cloudRequest != null || !NativeSettings.cloud(this)) return
+        val now = SystemClock.elapsedRealtime()
+        val finals = current.capture?.snapshot()?.cloudFinals.orEmpty()
+            .filter { it.chunkAt <= scoredThrough && now - it.chunkAt <= SILENCE_MS }.sortedBy { it.chunkAt }
+        val revision = finals.lastOrNull()?.chunkAt ?: return
+        val level = state.risk?.level ?: RiskLevel.SAFE
+        if (!policy.take(now, revision, level, manual)) return
+        val text = cloudExcerpt(finals.joinToString(" ") { it.text })
+        if (text.isBlank()) return
+
+        val request = CloudRequest()
+        current.cloudRequest = request
+        fun finish(answer: CloudAnswer?) {
+            if (session !== current || current.cloudRequest !== request) return
+            cancelCloudRequest(current)
+            val currentLevel = state.risk?.level ?: RiskLevel.SAFE
+            if (answer != null && NativeSettings.cloud(this)) {
+                if (answer.escalates || (currentLevel != RiskLevel.SCAM_LIKELY &&
+                        (answer.verdict != "genuine" || currentLevel == RiskLevel.CAREFUL))) {
+                    val messageId = when {
+                        answer.escalates -> R.string.android_cloud_scam
+                        answer.verdict == "genuine" -> R.string.android_cloud_genuine
+                        else -> R.string.android_cloud_unsure
+                    }
+                    current.cloudMessage = localized(current.language).getString(messageId)
+                        .replace("{reason}", answer.reason.trimEnd('.', '!', '?', '।'))
+                    current.cloudMessageRed = answer.escalates
+                    if (answer.escalates) {
+                        state.cloudWarning()
+                        alertLanguage = current.language
+                    }
+                    warningLanguage = current.language
+                    warningText = current.cloudMessage
+                    if (render()) speakWarning()
+                    return
+                }
+            }
+            render()
+        }
+        val timeout = Runnable { finish(null) }
+        current.cloudTimeout = timeout
+        if (!render()) return
+        handler.postDelayed(timeout, CLOUD_TIMEOUT_MS.toLong())
+        request.start(text, current.language) { answer -> handler.post { finish(answer) } }
+    }
+
+    private fun cancelCloudRequest(current: CaptureSession) {
+        current.cloudTimeout?.let(handler::removeCallbacks)
+        current.cloudTimeout = null
+        current.cloudRequest?.close()
+        current.cloudRequest = null
+    }
+
+    internal fun revokeCloud() {
+        val current = session ?: return
+        cancelCloudRequest(current)
+        current.cloudPolicy = null
+        current.capture?.disableCloud()
+        if (current.cloudMessage != null) {
+            warningLanguage = null
+            warningText = null
+            tts?.stop()
+        }
+        current.cloudMessage = null
+        state.clearCloudWarning()
+        render()
     }
 
     private fun playSample(current: CaptureSession) {
@@ -514,6 +602,8 @@ class CallGuardAccessibilityService : AccessibilityService() {
         val language = warningLanguage ?: return
         val ready = ttsReady ?: return
         warningLanguage = null
+        val message = warningText
+        warningText = null
         val engine = tts
         val voice = if (ready && engine != null) runCatching {
             val locale = Locale.forLanguageTag("${language.tag}-IN")
@@ -528,7 +618,7 @@ class CallGuardAccessibilityService : AccessibilityService() {
                 .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                 .build())
             engine.setVoice(voice) == TextToSpeech.SUCCESS &&
-                engine.speak(localized(language).getString(R.string.warning), TextToSpeech.QUEUE_FLUSH,
+                engine.speak(message ?: localized(language).getString(R.string.warning), TextToSpeech.QUEUE_FLUSH,
                     null, "callguard-warning") == TextToSpeech.SUCCESS
         }.getOrDefault(false)
         voiceUnavailable = !spoken
@@ -585,6 +675,12 @@ class CallGuardAccessibilityService : AccessibilityService() {
     private fun releaseCapture(failure: PracticeFailure? = null) {
         val current = session ?: return
         session = null
+        cancelCloudRequest(current)
+        if (warningText != null) {
+            warningLanguage = null
+            warningText = null
+        }
+        current.cloudMessage = null
         val playedMs = when {
             current.playbackCompleted -> current.clipDurationMs
             current.playbackStartedAt == null -> 0
@@ -604,6 +700,7 @@ class CallGuardAccessibilityService : AccessibilityService() {
     private fun clearAlert() {
         state.stop()
         warningLanguage = null
+        warningText = null
         voiceUnavailable = false
         practiceAlert = false
         practiceWarningMs = null
@@ -652,6 +749,9 @@ class CallGuardAccessibilityService : AccessibilityService() {
             state.inCall, practiceAlert, voiceUnavailable, NativeSettings.family(this),
             hearing, setupAfterCall, current?.activeEngine ?: practiceEngine,
             pillWords(state.ready, snapshot?.streams.orEmpty()), practiceWarningMs,
+            current?.cloudPolicy != null && state.ready && current.microphoneReady,
+            current?.cloudRequest != null,
+            current?.cloudMessage?.takeIf { state.risk?.level != RiskLevel.SCAM_LIKELY || current.cloudMessageRed },
         )
         if (!result) {
             val wasGuarding = session != null
@@ -666,6 +766,7 @@ class CallGuardAccessibilityService : AccessibilityService() {
     internal fun overlayAction(action: CallOverlay.Action) {
         when (action) {
             CallOverlay.Action.GUARD -> tapCall()
+            CallOverlay.Action.ASK_AI -> session?.let { askCloud(it, manual = true) }
             CallOverlay.Action.SETUP -> if (state.inCall || phoneBusy()) {
                 setupAfterCall = true
                 render()

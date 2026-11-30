@@ -32,6 +32,13 @@ it('keeps call data away from direct network, storage and logging APIs', () => {
       // Allow same-origin, credential-free GETs for static model and runtime assets.
       safeInput = safeInput.replace("fetch(url, { signal, credentials: 'omit', mode: 'same-origin', redirect: 'error' })", 'speechAssetDownload')
     }
+    if (name === join('cloud', 'client.ts')) {
+      expect(input).toContain("send('/api/ask-ai', {")
+      expect(input).toContain('const excerpt = cloudExcerpt(text)')
+      expect(input).toContain("credentials: 'omit'")
+      expect(input).toContain("cache: 'no-store'")
+      safeInput = safeInput.replace('send = fetch', 'send = cloudTransport')
+    }
     const source = ts.createSourceFile(path, safeInput, ts.ScriptTarget.Latest, true)
     // Transformers.js handles model weight downloads inside the speech worker.
     const forbidden = new Set([...network, ...persistence, ...browserSpeech])
@@ -54,11 +61,11 @@ it.each(['speech/whisper.worker.ts', 'detect/semantic.worker.ts'])('drops librar
   expect(worker).toMatch(/Object\.assign\(self\.console, \{[\s\S]*?error: discardDiagnostic,/)
 })
 
-it('persists only the four explicitly allowed preferences', () => {
+it('persists only the five explicitly allowed preferences', () => {
   const settings = readFileSync(join(sourceDirectory, 'settings.ts'), 'utf8')
   expect(settings.match(/\blocalStorage\b/g)).toHaveLength(2)
   expect(settings).toMatch(
-    /localStorage\.setItem\(key, JSON\.stringify\(\{ language, modelSize, familyAlert, familyNumber \}\)\)/,
+    /localStorage\.setItem\(key, JSON\.stringify\(\{ language, modelSize, familyAlert, familyNumber, cloudAI \}\)\)/,
   )
 })
 

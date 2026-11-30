@@ -11,9 +11,11 @@ type ScreenProps = {
   settings: Settings
   state: ReturnType<GuardSession['getSnapshot']>
   stop: () => void
+  ask?: () => void
+  cloudMessage?: string
 }
 
-export function Listening({ copy, settings, state, stop }: ScreenProps) {
+export function Listening({ copy, settings, state, stop, ask, cloudMessage }: ScreenProps) {
   return (
     <main className="screen listening-screen">
       <h1 id="screen-title" tabIndex={-1}>{state.phase === 'preparing' ? copy.preparing : copy.listening}</h1>
@@ -24,8 +26,10 @@ export function Listening({ copy, settings, state, stop }: ScreenProps) {
         : <>
             <RiskGauge copy={copy} risk={state.risk} />
             <Reasons copy={copy} risk={state.risk} language={settings.language} />
+            {cloudMessage && <p role="status">{copy.cloudReason} {cloudMessage}</p>}
           </>}
       <div className="bottom-action">
+        {ask && state.phase === 'listening' && <Button className="w-full" variant="outline" disabled={state.cloudPending} onClick={ask}>{copy.cloudAsk}</Button>}
         <Button className="w-full" onClick={stop}><Square aria-hidden="true" size={21} />{copy.stop}</Button>
       </div>
     </main>
@@ -58,7 +62,7 @@ export function AlertActions({ copy, stop, demo, familyLink, hangUpLabel, hint }
   </div>
 }
 
-export function RedAlert({ copy, settings, state, stop }: ScreenProps) {
+export function RedAlert({ copy, settings, state, stop, ask, cloudMessage }: ScreenProps) {
   const number = settings.familyNumber.replace(/\D/g, '')
   const familyLink = `https://wa.me/${number}?text=${encodeURIComponent(copy.familyMessage)}`
   return (
@@ -66,6 +70,8 @@ export function RedAlert({ copy, settings, state, stop }: ScreenProps) {
       <AlertIntro copy={copy} />
       <AlertActions copy={copy} stop={stop} familyLink={settings.familyAlert ? familyLink : undefined} />
       <Reasons copy={copy} risk={state.risk} language={settings.language} />
+      {cloudMessage && <p role="status">{copy.cloudReason} {cloudMessage}</p>}
+      {ask && <Button className="w-full" variant="outline" disabled={state.cloudPending} onClick={ask}>{copy.cloudAsk}</Button>}
       <RiskDial score={state.risk.score} />
     </main>
   )
