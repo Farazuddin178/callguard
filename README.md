@@ -66,7 +66,7 @@ flowchart TB
 
 See the capture, recognition and scoring components for both paths. [Architecture](docs/architecture.md)
 
-CallGuard has no processing server. English uses four-second listening windows. Hindi sends a batch after about eight seconds of voiced audio or after two seconds of silence following speech. The browser skips windows without sustained voice. If Whisper is busy, the next batch combines the waiting audio with up to half a second of overlap from the previous batch. The queue keeps the newest 24 seconds if the device falls that far behind.
+CallGuard transcribes and scores on your device by default. English uses four-second listening windows. Hindi sends a batch to its local recognizer after about eight seconds of voiced audio or after two seconds of silence following speech. The browser skips windows without sustained voice. If Whisper is busy, the next batch combines the waiting audio with up to half a second of overlap from the previous batch. The queue keeps the newest 24 seconds if the device falls that far behind.
 
 The rules and the on-device sentence encoder score the rolling text window independently. CallGuard uses the higher score and strengthens it when the two agree on a tactic. Scores below 30 show **Safe**, 30–69 show **Be careful**, and 70 or more show **Scam likely**. The screen keeps the highest score. It shows the rules that fired, or the AI model’s top categories when no rules fired. The TF-IDF classifier supplies fallback scoring while the AI model is unavailable. [Scoring](src/detect/score.ts) · [Training and calibration](training/README.md)
 
@@ -77,13 +77,32 @@ Phones use the device processor (WebAssembly) for live calls and clip checks. Th
 | AGENTS.md rule | What it means for you | Test coverage |
 | --- | --- | --- |
 | 1. User-started only | The microphone starts after an explicit tap to guard or start a speech check and browser permission. It stops on **Stop** or **I hung up**, after 60 seconds of silence, or when you leave or switch away from the page. | [Browser start, stop and sample tests](tests/e2e/guard.spec.ts) · [60-second timeout](tests/session.test.ts) |
-| 2. Nothing leaves the device by default | CallGuard processes audio and text on the device. It sends neither and has no backend for calls or analytics. | [Network API test](tests/privacy.test.ts) · [Outbound host policy](tests/hosting.test.ts) |
-| 3. Nothing is stored | Audio and words stay in memory and are cleared when the session ends. **Clear check** discards the clip check. Browser storage keeps the four preferences described in the privacy notice. | [Session cleanup](tests/session.test.ts) · [Clip buffer wiping](tests/clip-audio.test.ts) · [Storage and logging checks](tests/privacy.test.ts) |
+| 2. Nothing leaves the device by default | Audio stays on the device. The optional OpenAI second opinion sends redacted text only with consent. CallGuard uses no analytics. | [Cloud tests](tests/cloud.test.ts) · [Outbound host policy](tests/hosting.test.ts) |
+| 3. Nothing is stored | Audio, transcripts and cloud answers live in session memory. **Clear check** discards the clip check. Browser storage keeps the preferences described in the privacy notice. | [Session cleanup](tests/session.test.ts) · [Clip buffer wiping](tests/clip-audio.test.ts) · [Storage and logging checks](tests/privacy.test.ts) |
 | 4. Always visible | The screen shows a microphone indicator while the microphone is active, including during the red alert. | [Indicator before, during and after guarding](tests/e2e/guard.spec.ts) |
 | 5. Family alerts are opt-in and user-sent | Off by default. If enabled, **Tell my family** opens WhatsApp with a fixed one-line message. You press Send. The link contains no transcript or reasons. | [Default setting and fixed WhatsApp link](tests/e2e/guard.spec.ts) |
-| 6. Cloud dependencies are labelled | The download screen shows model preparation. The browser downloads the app and speech runtime from Vercel and model files from Hugging Face. These downloads contain no call data. Transcription runs on the device, and spoken warnings use matching local voices. | [On-demand runtime and offline reuse](tests/e2e/guard.spec.ts) · [Local-voice and browser speech API checks](tests/privacy.test.ts) |
+| 6. Cloud dependencies are labelled | The model download screen shows preparation. Settings names OpenAI and explains what the optional cloud feature sends. Transcription runs on the device, and spoken warnings use installed voices. | [On-demand runtime, consent and offline reuse](tests/e2e/guard.spec.ts) |
 
-The app shell can open offline after its first visit and service worker activation. Whisper needs the installed speech files for the chosen language. The AI scam model is downloaded from the app’s own origin on first use and can then run from the browser cache. On Android, download it in setup when a verified model release is available. Both platforms process text locally. [Privacy notice](PRIVACY.md) · [Six project requirements](AGENTS.md#non-negotiable-privacy-rules)
+The app shell can open offline after its first visit and service worker activation. Whisper needs the installed speech files for the chosen language. The AI scam model is downloaded from the app’s own origin on first use and can then run from the browser cache. On Android, download it in setup when a verified model release is available. [Privacy notice](PRIVACY.md) · [Six project requirements](AGENTS.md#non-negotiable-privacy-rules)
+
+### Optional cloud AI second opinion (OpenAI)
+
+In Settings, turn on **Cloud AI second opinion (OpenAI)** and agree to the consent notice. While you guard a call, tap **Ask AI: is this a scam?** or let the app ask automatically after two finalized segments with a **Careful** decision. Both triggers share a 30-second cooldown, a five-request limit per call, and a requirement for new finalized text. Only up to 2,000 redacted characters from the last 60 seconds go through the proxy. The app shows when it is asking and shows and speaks the answer in your selected language when an installed voice is available.
+
+A scam verdict with confidence of at least 0.85 raises a red warning. Genuine and unsure verdicts keep the current risk level. The app keeps guarding locally if it is offline or the cloud request fails or times out after eight seconds. Turn the setting off anytime. CallGuard keeps no transcript or answer logs. OpenAI API abuse-monitoring retention may apply. [Privacy notice](PRIVACY.md#cloud-ai-second-opinion-openai)
+
+The Vercel Node function uses Fluid Compute and defaults to `gpt-5.4-mini`, which supports structured outputs. The Vercel Firewall SDK needs a configured firewall rule. The built-in fallback allows six requests per minute per IP with at least two seconds between requests in each warm instance. Counters expire in memory. The same-origin and app headers screen browser traffic. The Android app uses the production HTTPS endpoint. [OpenAI model reference](https://developers.openai.com/api/docs/models/gpt-5.4-mini) · [Vercel Firewall SDK](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting-sdk)
+
+#### Owner setup
+
+1. Create an OpenAI API key in a dedicated project with a monthly budget limit.
+2. Run `vercel env add OPENAI_API_KEY production` and `vercel env add OPENAI_API_KEY preview`.
+3. Optionally set `OPENAI_MODEL`.
+4. Redeploy.
+
+#### Reviewer evaluation
+
+Run `node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/eval-cloud.mjs --key-env OPENAI_API_KEY --set <jsonl>` with synthetic data. Rows can be labeled single texts or calls with `windows` containing `{ ms, text }` finalized segments. Call replay uses the live rules and TF-IDF fallback with the automatic trigger. The script calls OpenAI directly and prints aggregate recall, genuine red counts and rate, cloud call and error counts, median latency, and estimated total tokens. [Evaluator](scripts/eval-cloud.mjs)
 
 ## What it detects
 
@@ -171,7 +190,7 @@ npm run build
 
 ## Stack and hosting
 
-Vite, React and strict TypeScript power the interface, with Tailwind CSS and shadcn/ui components. Vite PWA and Workbox cache the shell and fetch the threaded WASM runtime on demand. Transformers.js runs Whisper on the device. Web Speech Synthesis uses installed local voices. A Python/scikit-learn trainer exports JSON for browser inference. GitHub Actions runs Vitest, Playwright and the Python reproducibility check. The Git-connected Vercel project serves the static `dist` build. [Hosting configuration](vercel.json)
+Vite, React and strict TypeScript power the interface, with Tailwind CSS and shadcn/ui components. Vite PWA and Workbox cache the shell and fetch the threaded WASM runtime on demand. Transformers.js runs Whisper on the device. Web Speech Synthesis uses installed local voices. A Python/scikit-learn trainer exports JSON for browser inference. GitHub Actions runs Vitest, Playwright and the Python reproducibility check. Vercel serves the static `dist` build and the optional second opinion function. [Hosting configuration](vercel.json)
 
 Visual components from ThreeUI Community (MIT). The bundled clips use computer voices from eSpeak NG, Meta MMS-TTS and Sulabh Katiyar’s Indic Tiny TTS trained on AI4Bharat Rasa. [Third-party notices](THIRD_PARTY_NOTICES.md)
 

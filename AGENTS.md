@@ -9,11 +9,11 @@ Built for the GeeksforGeeks × OpenAI "Build with Codex" challenge. Every stage 
 ## Non-negotiable privacy rules
 These are product requirements, not suggestions. Never break them, and flag any change that would.
 1. **User-started only.** Listening starts only from an explicit tap on "Guard this call" and stops when the user taps Stop or after 60 seconds of silence. No background or automatic listening.
-2. **Nothing leaves the device by default.** No backend server. No analytics. No audio or transcript is sent anywhere.
+2. **Nothing leaves the device by default.** No analytics. Cloud AI second opinion is the opt-in exception. After explicit consent, the client redacts up to 60 seconds of finalized call text and sends it through CallGuard’s stateless Vercel proxy to OpenAI. The proxy stores and logs no call text or verdicts. Audio always stays on the device. OpenAI API retention is disclosed in the consent and privacy notice.
 3. **Nothing is stored.** Audio and transcript live only in memory during the session and are cleared when it ends. Never write them to localStorage, IndexedDB, files or logs.
 4. **Always visible.** A clear on-screen indicator shows whenever the microphone is active.
 5. **Family alert is opt-in and user-sent.** Off by default. When on, it opens a prefilled WhatsApp share link (wa.me) with a one-line alert; the user presses Send. Never send transcripts.
-6. If a feature needs a cloud service (for example, a browser speech API that uses a server), it must be clearly labelled in the UI and README, and an on-device option must stay the default where possible.
+6. If a feature needs a cloud service, label it in the UI and README. CallGuard’s on-device detection stays the default. Cloud AI second opinion follows the explicit consent and redaction requirements in rule 2.
 
 ## Architecture
 - **Android:** Kotlin in `android/` (min SDK 26, target SDK 36). Android browsers cannot hear a cellular call on the same phone. The native accessibility service shows the guard controls without inspecting screen content. An explicit tap starts 16 kHz speakerphone capture with `VOICE_RECOGNITION`. On API 33+, the app feeds that audio to Android on-device speech when the selected model is installed and the provider reads the PCM pipe. Vosk dual and single streams are local fallbacks. Indian English Vosk can run alongside Hindi when installed and able to keep up. The selected language controls copy and offline warning voice. The live preview clears when capture stops. Release builds emit no CallGuard diagnostics.
@@ -26,7 +26,7 @@ These are product requirements, not suggestions. Never break them, and flag any 
   - AI scam model (beta), runs on this device. The multilingual encoder runs locally with Transformers.js and ONNX. Web fetches the static model on first use and caches it. Android verifies the pinned file hashes and runs the same inference code offline in a local WebView. While the model is loading, unavailable, or failed, the live guard uses rolling rules and TF-IDF.
   - `src/detect/score.ts` combines rules and calibrated model scores for single-text checks. Safe is below 30, Careful is 30–69, and Scam likely is 70+. `src/detect/live-call.ts` is shared by the web and Android live guards. Direct strong cues can alert immediately. An approved encoder scores recent finalized segments together within 64 tokens. Its learned call-level model uses up to 60 seconds of evidence, including protective and reported speech. The warning identifies contributing segments, rules and tactics.
 - **Warning:** Web Speech Synthesis speaks the warning in the call's language, plus a full-screen red alert with "Hang up" guidance and the 1930 cybercrime helpline.
-- **Hosting:** static site on Vercel (or Cloudflare Pages). No server code.
+- **Hosting:** static site on Vercel with one Node function, `api/ask-ai.ts`, for the opt-in second opinion.
 
 ## Rule categories to cover (minimum)
 1. Asks for OTP, UPI PIN, CVV, card number or passwords

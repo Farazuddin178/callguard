@@ -12,3 +12,12 @@ This plan tracks the eight challenge stages. PR #1 and PR #2 were open when this
 | Document | Documented privacy, user flow, speech-check setup, evaluation, reproducible training and limitations. [README](../README.md), [training guide](../training/README.md), [evidence pack](evidence/README.md). | Add verified device results, release links and any screenshot filenames after verification. | A new reader can run the app and trainer, understand the data boundary and interpret the metrics. Evidence identifies the Codex features used and the model for each recorded stage. |
 | Ship | Configured the static Vercel project and confirmed the guard preview status on PR #2. [Vercel config](../vercel.json), [guard preview deployment](https://vercel.com/farazs-projects-9cd6b502/callguard/BVse5sMY1rimav7EuZ9ee4i9PJ2G). | Verify the classifier preview from the reviewed change, merge approved changes and verify the production URL. | The static HTTPS deployment opens and installs as a PWA, the shell reopens offline, and a supported phone can run a cached speech model and reach the localized warning. |
 | Automate | Configured push and PR checks and PR evaluation comments. Added a pinned Python 3.13 job to retrain and check both exports. [CI workflow](../.github/workflows/ci.yml), [PR report workflow](../.github/workflows/eval-comment.yml), [baseline guard PR CI](https://github.com/Farazuddin178/callguard/actions/runs/45998809759). | Verify the new classifier job and side-by-side PR comment on GitHub. | Push and PR checks run lint, typecheck, unit tests, evaluation and build. Retraining fails on substantive export drift. The PR comment includes the overall and per-language/script comparison. |
+
+## Stage 14 commit plan
+
+Keep the OpenAI second opinion on one feature branch and in one PR. Plan four small commits in this order.
+
+1. `feat: add redacted OpenAI second opinion proxy` with shared redaction, prompt, schema, limits and unit tests.
+2. `feat: add consent and cloud opinion to web guarding` with localized controls and browser coverage.
+3. `feat: add cloud opinion to Android guarding` with Kotlin transport, consent and JVM tests.
+4. `docs: record cloud setup and stage 14 checks` with the reviewer evaluator, privacy notice and evidence.
