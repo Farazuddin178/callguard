@@ -8,7 +8,7 @@ For a call, CallGuard keeps audio and words in temporary memory and clears them 
 
 Your browser downloads the app from Vercel. First use of speech features may download speech files from the app and model files from Hugging Face. These downloads contain no call data. Once the app and speech files are cached, you can use them offline. Spoken warnings use an installed voice on your device when available.
 
-Your browser saves your language, speech check model, family alert setting and any family number you enter. You can remove these by clearing CallGuard’s site data.
+Your browser saves your language (English or Hindi), speech check model, family alert setting and any family number you enter. You can remove these by clearing CallGuard’s site data.
 
 Family alerts start off. If you turn them on, Tell my family opens WhatsApp with a short prepared message and the number you entered, if any. You decide whether to press Send. WhatsApp receives no call audio, transcript or detection reasons.
 

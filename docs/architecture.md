@@ -1,6 +1,6 @@
 # CallGuard architecture
 
-CallGuard listens to a speakerphone after an explicit **Guard this call** tap. Use the Android app to guard on the same phone, or open the web PWA on a second device next to the speakerphone.
+CallGuard listens to a speakerphone after an explicit **Guard this call** tap. It supports Hindi and English, including romanised Hindi and Hinglish in the detector. Use the Android app to guard on the same phone, or open the web PWA on a second device next to the speakerphone.
 
 ```mermaid
 flowchart TB
@@ -27,5 +27,5 @@ flowchart TB
 ```
 
 - **Web.** The PWA batches microphone samples in an AudioWorklet, transfers them to the Whisper worker, and scores a rolling text window in the browser. [AudioWorklet](../src/speech/capture.worklet.ts) · [Whisper worker](../src/speech/whisper.worker.ts) · [Guard session](../src/session/guard-session.ts)
-- **Android.** The accessibility service displays the guard control without reading screen content. On API 33 and later, the app tries the on-device speech provider when the selected model is installed and the provider reads the PCM pipe. Installed Vosk models can supply a fallback or an English stream alongside Hindi or Telugu. The bundled scorer uses the same rules and classifier as the web PWA. [Android setup and device checks](../android/README.md) · [Shared scorer entry point](../src/detect/android.ts)
+- **Android.** The accessibility service displays the guard control without reading screen content. On API 33 and later, the app tries the on-device speech provider when the selected model is installed and the provider reads the PCM pipe. Installed Vosk models can supply a fallback or an English stream alongside Hindi. The bundled scorer uses the same rules and classifier as the web PWA. [Android setup and device checks](../android/README.md) · [Shared scorer entry point](../src/detect/android.ts)
 - **Privacy.** Audio and text stay in memory and clear when guarding ends. Setup can download app and model files. The optional family alert opens WhatsApp with a fixed message when the user chooses to share. [Privacy notice](../PRIVACY.md)

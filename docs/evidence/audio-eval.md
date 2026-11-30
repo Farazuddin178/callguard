@@ -1,5 +1,7 @@
 # Voice clip evaluation
 
+These are historical measurements from before [Stage 12b](README.md#stage-12b-telugu-dropped). Current samples are English and Hindi.
+
 Each score uses q8 inference on CPU, 16 kHz mono audio in the same 12-second chunks as the browser, and the shared CallGuard scorer. A **Careful** result counts as a miss for either expected label. A caught scam means a **Scam likely** verdict, at a score of 70 or higher.
 
 The original set contains four clips per language. English uses eSpeak NG, and Hindi and Telugu use Meta MMS-TTS. The replacement run keeps the eight Hindi and Telugu scripts and synthesizes them with Indic Tiny TTS, alternating male and female voices. The unchanged English four were measured in the original-set runs. Voice and licence details are in the [sample manifest](../../public/samples/manifest.json) and [third-party notices](../../THIRD_PARTY_NOTICES.md).
@@ -32,7 +34,7 @@ The shipped Hindi set keeps the MMS-TTS SIM sample and uses Indic Tiny TTS for t
 | Telugu · Small · Indic Tiny TTS | 2/4 | 0/2 |
 | Total | 10/12 | 4/6 |
 
-This table selects the shipped clip results from the measured runs below. Selecting Hindi or Telugu uses Small for both clip checks and live guarding and shows the approximate 250 MB model download. English and automatic language detection use Base. The Telugu check displays a beta notice. The optional Telugu fine-tune caught the OTP request in both voice sets and missed the prize fee in both. The fee cue was incomplete in the decoded text. [Model export and hosting instructions](../telugu-whisper.md).
+This table selects the shipped clip results from the measured runs below. Selecting Hindi or Telugu uses Small for both clip checks and live guarding and shows the approximate 250 MB model download. English and automatic language detection use Base. The Telugu check displays a beta notice. The optional Telugu fine-tune caught the OTP request in both voice sets and missed the prize fee in both. The fee cue was incomplete in the decoded text.
 
 ### Stage 6 generation comparison
 
