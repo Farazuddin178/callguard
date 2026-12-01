@@ -142,6 +142,37 @@ A second blind probe caught **5/8** scams before the next fixes. The current sec
 
 Stage 12 extends the shared detector to formal SMS, WhatsApp and email text pasted into the message checker. It recognizes supplied links and callback numbers alongside restriction threats, short deadlines or payment and verification demands. It also checks for APK links, paid microtask and investment offers, advance fees, payment approvals to receive money, and payment redirection. The current independent probe has 66 messages. All six held-out sets meet the 90% recall and 10% false-positive limits at the red threshold of 70. [Message probe](data/message-probe.jsonl) · [Current gate results](docs/evidence/README.md#stage-12b-telugu-dropped)
 
+### Stage 17
+
+| Red alerts | Main | Stage 17 | Target |
+| --- | ---: | ---: | ---: |
+| Real dev scams | 50/59 | 50/59 | ≥50/59 |
+| Real dev genuine | 21/36 | 21/36 | ≤21/36 |
+| Holdout C scam / genuine | 44/54 / 11/54 | 44/54 / 11/54 | ≥44/54 / ≤11/54 |
+| Holdout D scam / genuine | 44/54 / 3/54 | 44/54 / 3/54 | ≥44/54 / ≤3/54 |
+| Holdout E scam / genuine | 46/54 / 1/54 | 47/54 / 1/54 | ≥46/54 / ≤1/54 |
+| Six fixed TF-IDF sets scam / genuine | 167/167 / 0/164 | 167/167 / 0/164 | ≥167/167 / ≤0/164 |
+| E5 message probe scam / genuine | 36/36 / 3/30 | 36/36 / 3/30 | ≥36/36 / ≤3/30 |
+| E5 noisy ASR scam / genuine | 34/45 / 0/45 | 34/45 / 0/45 | ≥34/45 / ≤0/45 |
+
+E5 noisy ASR reached Careful or above on 42/45 scams in both runs.
+
+| Sealed real transcripts (set 3) | Scam red | Genuine red |
+| --- | ---: | ---: |
+| main (Stage 16) | 20/21 | 12/13 |
+| Stage 17 | 20/21 | 12/13 |
+
+The reviewer scored YouTube auto-captions from 34 unseen public Hindi call recordings once per policy after deduplicating against all development sets.
+
+On sealed call text, Stage 17 matches main. Real-call false alarms remain high, and the sealed set leans toward pushy sales and loan-recovery calls. The expected gain is in on-device speech capture because Android now scores stable partials that never finalize. A OnePlus replay is pending.
+
+The rejected grounding gate reached 43/59 scam and 18/36 genuine reds on real dev. Its scam-red counts on C, D and E were 36/54, 34/54 and 38/54. [Stage 17 evidence](docs/evidence/README.md#stage-17-real-call-accuracy-part-2)
+
+| Component | SHA-256 |
+| --- | --- |
+| Source | `56ca6c340d09d0cba0432eb1d216828d3695d618d5cd4c2d2935a67ceb3aef8e` |
+| Live policy | `7b145a596aba1d5542f3c33ae57ab17753848b420f7dbdae0882a94b1febb88d` |
+
 ### Voice clip evaluation
 
 These historical CPU measurements cover the eight current synthetic clips with the default model for each language. [Audio evaluation](docs/evidence/audio-eval.md#bundled-voices-and-app-defaults)
