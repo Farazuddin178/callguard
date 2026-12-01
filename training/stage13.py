@@ -295,6 +295,8 @@ def main():
     fit.add_argument('--batch-size', type=int, choices=(4, 8, 16, 32), default=16)
     fit.add_argument('--max-minutes', type=int, choices=range(3, 61), default=60, metavar='3-60')
     fit.add_argument('--smoke', action='store_true', help='Run export and backpropagation on 48 rows without a release bundle')
+    fit.add_argument('--call-base', type=Path, help='Fine-tune an approved bundle on Stage 13 and 16 call contexts')
+    fit.add_argument('--call-splits', type=Path, default=ROOT / '.stage13-work/stage16-fit')
     select = commands.add_parser('select', help='Export a candidate for a phone run or pick using phone latency')
     mode = select.add_mutually_exclusive_group(required=True)
     mode.add_argument('--candidate', choices=CONFIG['candidates'])
@@ -303,15 +305,41 @@ def main():
     check = commands.add_parser('check', help='Check dataset boundaries and the optional shipping bundle')
     check.add_argument('--bundle', type=Path)
     check.add_argument('--audit', action='store_true', help='Screen near duplicates and write data counts')
+    call_heads = commands.add_parser('fit-call-heads', help='Refit live heads with the encoder fixed')
+    call_heads.add_argument('--base', type=Path, default=PUBLIC)
+    call_heads.add_argument('--segments', type=int, choices=(2, 3), nargs='+', default=(2, 3))
+    call_heads.add_argument('--max-minutes', type=int, choices=range(3, 61), default=25, metavar='3-60')
+    call_heads.add_argument('--binary-profile', choices=('fitted', 'prior'), default='fitted')
+    call_policy = commands.add_parser('fit-call-policy', help='Fit on training prefixes and choose cuts on validation calls')
+    call_policy.add_argument('--base', type=Path, default=PUBLIC)
+    call_policy.add_argument('--output', type=Path, required=True)
+    call_policy.add_argument('--genuine-limit', type=float, default=.07)
     args = parser.parse_args()
     if args.command == 'fit':
-        fit_candidates(args.work_dir, args)
+        if args.call_base:
+            from stage16_tail import fit_call_tail
+
+            if args.max_minutes < 15:
+                parser.error('Call fine-tuning needs at least 15 minutes including calibration')
+            fit_call_tail(args.work_dir, args.call_splits, args.call_base, args)
+        else:
+            fit_candidates(args.work_dir, args)
     elif args.command == 'select':
         if args.candidate and (args.output.resolve() == PUBLIC.resolve()
                                or PUBLIC.resolve() in args.output.resolve().parents):
             parser.error('Benchmark exports need --output outside public/scam-model. Only a gated selection may stage the default.')
         key = args.candidate or compare_candidates(args.work_dir, args.phone_metrics)
         select_candidate(args.work_dir, key, args.phone_metrics, args.output)
+    elif args.command == 'fit-call-heads':
+        from stage16 import fit_heads
+
+        fit_heads(args.work_dir, args.base, args.segments, args.max_minutes, args.binary_profile)
+    elif args.command == 'fit-call-policy':
+        from stage16 import stage_policy
+
+        if not 0 < args.genuine_limit < 1:
+            parser.error('--genuine-limit must be between 0 and 1')
+        stage_policy(args.work_dir, args.base, args.output, args.genuine_limit)
     else:
         if args.audit:
             checked_data(args.work_dir)

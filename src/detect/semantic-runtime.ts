@@ -1,7 +1,7 @@
 import { AutoModel, AutoTokenizer, env, mean_pooling, Tensor } from '@huggingface/transformers'
 import type { SemanticPrediction } from './score'
-import { predictSemanticHeads, type SemanticHeads } from './semantic-heads'
-import { recentSemanticText, semanticCallText } from './semantic-input'
+import { predictSemanticCall, predictSemanticHeads, validContextHeads, type SemanticHeads } from './semantic-heads'
+import { recentSemanticText } from './semantic-input'
 import { validCallAggregator } from './call-aggregator'
 
 export type SemanticBackend = 'webgpu' | 'wasm'
@@ -125,8 +125,7 @@ export async function loadSemanticModel(options: RuntimeOptions) {
   const getAsset = (path: string) => verifiedFile(base, assets.get(path)!, cache, signal)
   const heads = await (await getAsset('heads.json')).json() as SemanticHeads
   if (heads.schemaVersion !== 1 || heads.configHash !== manifest.configHash) throw new Error('Scam model configuration mismatch')
-  if (heads.context && (!(heads.context.segments === 2 || heads.context.segments === 3)
-    || heads.context.scam?.weights.length !== heads.scam.weights.length || !heads.policy?.aggregator
+  if (heads.context && (!validContextHeads(heads) || !heads.policy?.aggregator
     || !validCallAggregator(heads.policy.aggregator))) throw new Error('Invalid call model configuration')
 
   env.allowLocalModels = true
@@ -169,21 +168,23 @@ export async function loadSemanticModel(options: RuntimeOptions) {
   }
   await cache?.put(manifestUrl, response).catch(() => {})
 
-  async function predict(text: string, preferRecent = false, contextual = false): Promise<SemanticPrediction> {
+  async function encode(text: string, preferRecent: boolean) {
     try {
-      return predictSemanticHeads(await encoder.encode(text, preferRecent), heads, contextual)
+      return await encoder.encode(text, preferRecent)
     } catch (error) {
       if (backend === 'wasm') throw error
-      await encoder.dispose()
+      const previous = encoder
+      encoder = await open('wasm')
       backend = 'wasm'
-      encoder = await open(backend)
-      return predictSemanticHeads(await encoder.encode(text, preferRecent), heads, contextual)
+      await previous.dispose()
+      return encoder.encode(text, preferRecent)
     }
   }
   return {
     get backend() { return backend },
-    predict: (text: string, preferRecent = false) => predict(text, preferRecent),
-    predictCall: (segments: readonly string[]) => predict(semanticCallText(segments, heads.context?.segments ?? 1), true, true),
+    predict: async (text: string, preferRecent = false): Promise<SemanticPrediction> =>
+      predictSemanticHeads(await encode(text, preferRecent), heads),
+    predictCall: (segments: readonly string[]) => predictSemanticCall(segments, heads, text => encode(text, true)),
     async dispose() { await encoder.dispose() },
   }
 }

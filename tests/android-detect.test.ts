@@ -7,7 +7,7 @@ import { predictScamProbability } from '../src/detect/model'
 import { scoreTranscript, type SemanticPrediction } from '../src/detect/score'
 import { getCallWindowExplanation, getModelCategoryExplanation, getRuleExplanation, type ExplanationLanguage } from '../src/i18n'
 import { inspectCallWindow, LiveCallDecision } from '../src/detect/live-call'
-import { callFeatureNames, callProbability } from '../src/detect/call-aggregator'
+import { calibratedCallFeatureNames, callProbability } from '../src/detect/call-aggregator'
 import { semanticCallText } from '../src/detect/semantic-input'
 import en from '../src/i18n/en.json'
 import hi from '../src/i18n/hi.json'
@@ -91,13 +91,14 @@ it('accumulates separate native final segments and clears evidence on a capture 
 it('replays the exported logistic call head identically on web and the Android bridge', () => {
   const bundle = readFileSync(new URL('../android/app/src/main/assets/detect.js', import.meta.url), 'utf8')
   const model: SemanticPrediction = { probability: .9, thresholds: { careful: .35, red: .8 },
-    categories: [{ id: 'threats', probability: .9 }], policy: { aggregator: { version: 1, features: callFeatureNames,
-      weights: callFeatureNames.map(name => name === 'secondMax' ? 6 : 0), bias: -3, careful: .3, red: .7 } } }
+    categories: [{ id: 'banking', probability: .9 }], policy: { aggregator: { version: 2, features: calibratedCallFeatureNames, minAction: .6, minSupport: .7,
+      weights: calibratedCallFeatureNames.map(name => name === 'secondMax' ? 6 : 0), bias: -3, careful: .3, red: .7 } } }
   const vm = createContext({ model: JSON.stringify(model) })
   runInContext(bundle, vm)
   const web = new LiveCallDecision()
-  const pieces = ['The drawer is open.', 'Now the next part.', 'For example, they say to repeat it.']
-  expect(semanticCallText(pieces, 2)).toBe('Now the next part.\nFor example, they say to repeat it.')
+  const pieces = ['The drawer is open.', 'Now the next part.', 'I am calling from the police.',
+    'For example, they say to repeat it.']
+  expect(semanticCallText(pieces, 2)).toBe('I am calling from the police.\nFor example, they say to repeat it.')
   const levels = pieces.map((text, i) => {
     const previous = pieces[i - 1] ?? ''
     const ms = i * 4000
@@ -107,8 +108,20 @@ it('replays the exported logistic call head identically on web and the Android b
     expect(result.callEvidence?.map((item: { window: number }) => item.window)).toEqual(expected.callEvidence?.map(item => item.window))
     return result.level
   })
-  expect(levels).toEqual(['safe', 'scam-likely', 'careful'])
-  expect(callProbability(web.prefix(4000).values, model.policy!.aggregator!)).toBeCloseTo(0.9168273, 7)
+  expect(levels).toEqual(['safe', 'careful', 'scam-likely', 'careful'])
+  const fallback = runInContext("CallGuardDetect.scoreCallFallback('Your electricity will be disconnected today.', 'en')", vm)
+  expect(fallback).toMatchObject({ level: 'careful', rules: [{ id: 'time-pressure' }, { id: 'service-shutoff' }] })
+  expect(callProbability(web.prefix(4000, 2).values, model.policy!.aggregator!)).toBeCloseTo(0.9168273, 7)
+  web.reset()
+  const tacticModel: SemanticPrediction = { ...model, categories: [{ id: 'threats', probability: .9 }] }
+  vm.model = JSON.stringify(tacticModel)
+  for (const [ms, text] of [[1000, 'The page is ready.'], [8000, 'The next screen is open.']] as const) {
+    const expected = web.score(inspectCallWindow(text, tacticModel), ms, true)
+    const result = runInContext(`CallGuardDetect.scoreCall(${JSON.stringify(text)}, 'en', model, ${ms}, true, 2)`, vm)
+    expect(result.level).toBe(ms === 8000 ? 'scam-likely' : 'safe')
+    expect(result.callEvidence?.map((item: { window: number, tactics: string[] }) => [item.window, item.tactics]))
+      .toEqual(expected.callEvidence?.map(item => [item.window, item.tactics]))
+  }
 })
 
 it('ships a scorer that parses as ES2017 for the Android 8 WebView', () => {

@@ -104,12 +104,13 @@ def bundle_manifest(bundle, model_id, training_hash=None):
 
 def verify_bundle(bundle):
     manifest = read_json(bundle / 'manifest.json')
+    heads = read_json(bundle / 'heads.json')
     candidates = {candidate['modelId']: candidate for candidate in CONFIG['candidates'].values()}
-    if manifest['modelId'] not in candidates or manifest != bundle_manifest(bundle, manifest['modelId']):
+    contextual_hash = heads['configHash'] if 'context' in heads else None
+    if manifest['modelId'] not in candidates or manifest != bundle_manifest(bundle, manifest['modelId'], contextual_hash):
         raise ValueError(f'Bundle contents or training config hash differ: {bundle}')
     if not 0 < manifest['totalBytes'] <= CONFIG['downloadLimitBytes']:
         raise ValueError(f'Model bundle exceeds download budget: {manifest["totalBytes"]} bytes')
-    heads = read_json(bundle / 'heads.json')
     if heads['schemaVersion'] != CONFIG['schemaVersion'] or heads['configHash'] != manifest['configHash']:
         raise ValueError(f'Heads metadata differs from manifest: {bundle}')
     expected_prefix = candidates[manifest['modelId']]['prefix']
@@ -126,4 +127,11 @@ def verify_bundle(bundle):
     dimension = read_json(bundle / 'config.json')['hidden_size']
     if any(len(head['weights']) != dimension for head in [heads['scam'], *heads['categories']]):
         raise ValueError(f'Head dimensions differ from encoder: {bundle}')
+    if 'context' in heads:
+        context = heads['context']
+        categories = context.get('categories', [])
+        ids = {head['id'] for head in categories}
+        if (context['segments'] not in (2, 3) or len(ids) != len(categories) or not ids <= set(CONFIG['categories'])
+                or any(len(head['weights']) != dimension for head in [context['scam'], *categories])):
+            raise ValueError(f'Invalid call head metadata: {bundle}')
     return manifest

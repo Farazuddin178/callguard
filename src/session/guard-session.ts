@@ -1,5 +1,5 @@
 import { predictScamProbability } from '../detect/model'
-import { inspectCallWindow, LiveCallDecision } from '../detect/live-call'
+import { inspectCallWindow, LiveCallDecision, scoreLiveFallback } from '../detect/live-call'
 import { scoreTranscript, type RiskResult } from '../detect/score'
 import type { SemanticTiming } from '../detect/semantic-protocol'
 import type { SemanticScorer } from '../detect/web-semantic-scorer'
@@ -168,7 +168,7 @@ export class GuardSession {
 
   private recordFallback() {
     const transcript = this.getTranscript()
-    this.recordRisk(scoreTranscript(transcript, predictScamProbability(transcript)))
+    this.recordRisk(scoreLiveFallback(transcript, predictScamProbability(transcript)))
   }
 
   private recordRisk(latest: RiskResult, semanticTiming?: SemanticTiming) {
