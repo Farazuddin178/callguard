@@ -1,7 +1,6 @@
 import { readFile } from 'node:fs/promises'
+import { register } from 'node:module'
 import { parseArgs } from 'node:util'
-import { askOpenAI, CLOUD_PROMPT, DEFAULT_CLOUD_MODEL } from './cloud-openai.ts'
-import { cloudSchema } from '../src/cloud/response.ts'
 import { cloudExcerpt, CLOUD_CONFIDENCE, CLOUD_TIMEOUT } from '../src/cloud/privacy.ts'
 import { CloudPolicy } from '../src/cloud/policy.ts'
 import { predictScamProbability } from '../src/detect/model.ts'
@@ -12,6 +11,11 @@ async function evaluate() {
   if (!values['key-env'] || !values.set) throw new Error()
   const key = process.env[values['key-env']]?.trim()
   if (!key) throw new Error()
+  register('./eval-cloud-loader.mjs', import.meta.url)
+  const [{ askOpenAI, CLOUD_PROMPT, DEFAULT_CLOUD_MODEL }, { cloudSchema }] = await Promise.all([
+    import('./cloud-openai.ts'),
+    import('../src/cloud/response.ts'),
+  ])
   const model = process.env.OPENAI_MODEL?.trim() || DEFAULT_CLOUD_MODEL
   const rows = (await readFile(values.set, 'utf8')).split(/\r?\n/).filter(line => line.trim()).map(line => JSON.parse(line))
   const counts = { scam: 0, scamRed: 0, genuine: 0, genuineRed: 0, cloudCalls: 0, cloudErrors: 0, estimatedTokens: 0 }
