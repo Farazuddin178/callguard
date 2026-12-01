@@ -24,6 +24,7 @@ export const semanticCategories = [
 export type SemanticCategory = (typeof semanticCategories)[number]
 export type SemanticPrediction = {
   probability: number
+  genuineProbability?: number
   categories: { id: SemanticCategory; probability: number }[]
   thresholds: { careful: number; red: number }
   policy?: SemanticPolicy
@@ -34,6 +35,7 @@ export type SemanticPolicy = {
   accumulation?: { count: number; recent: number; minScore: number }
   live?: LiveCallPolicy
   aggregator?: CallAggregator
+  genuineVeto?: { confidence: number }
 }
 
 export type LiveCallPolicy = {

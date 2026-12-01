@@ -140,7 +140,7 @@ internal class ScoreEngine(private val context: Context) : AutoCloseable {
 
     private fun scoreFallback(candidates: List<SpeechInput>, language: CallLanguage, callback: (TimedRisk?) -> Unit) {
         val tag = jsString(language.tag)
-        val scores = candidates.joinToString(",") { "CallGuardDetect.score(${jsString(it.text)}, $tag)" }
+        val scores = candidates.joinToString(",") { "CallGuardDetect.scoreCallFallback(${jsString(it.text)}, $tag)" }
         evaluateScores(scores, candidates, callback)
     }
 

@@ -1,6 +1,6 @@
 import { predictScamProbability } from './model'
 import { scoreTranscript, semanticCategories, type RiskResult, type SemanticPrediction } from './score'
-import { inspectCallWindow, LiveCallDecision } from './live-call'
+import { inspectCallWindow, LiveCallDecision, scoreLiveFallback } from './live-call'
 import { getCallWindowExplanation, getModelCategoryExplanation, getRuleExplanation, type ExplanationLanguage } from '../i18n'
 
 function readPrediction(json: string): SemanticPrediction | undefined {
@@ -21,6 +21,10 @@ export function score(text: string, lang: ExplanationLanguage, semanticJson?: st
   const model = semanticJson === null ? 0
     : (semanticJson ? readPrediction(semanticJson) : undefined) ?? predictScamProbability(text)
   return explain(scoreTranscript(text, model), lang)
+}
+
+export function scoreCallFallback(text: string, lang: ExplanationLanguage) {
+  return explain(scoreLiveFallback(text, predictScamProbability(text)), lang)
 }
 
 const live = new LiveCallDecision()

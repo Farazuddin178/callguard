@@ -29,6 +29,25 @@ def weight_only_graph(model):
     initializers = {value.name for value in model.graph.initializer}
     dense = {}
     replacements = {}
+    # Previously exported bundles already use float activations. Recover their
+    # int8 initializer names without rebuilding or requantizing the graph.
+    if not any(node.op_type == 'MatMulInteger' for node in model.graph.node):
+        for node in model.graph.node:
+            if (node.op_type != 'MatMul' or not node.name.startswith('/encoder/layer.')
+                    or not node.input[1].endswith('_ort_dequantized')):
+                continue
+            dequantize = producers[node.input[1]]
+            centered = producers[dequantize.input[0]]
+            weight = producers[centered.input[0]].input[0]
+            zero = producers[centered.input[1]].input[0]
+            scale = dequantize.input[1]
+            if dequantize.op_type != 'Mul' or centered.op_type != 'Sub' or not {weight, zero, scale} <= initializers:
+                raise ValueError(f'Unrecognised weight-only projection: {node.name}')
+            key = node.name.removeprefix('/').removesuffix('/MatMul').replace('/', '.')
+            dense[key] = LinearWeights(weight, scale, zero)
+        if len(dense) != 72:
+            raise ValueError(f'Expected 72 pinned BERT projections, found {len(dense)}')
+        return model, dense
     for node in model.graph.node:
         if node.op_type != 'MatMulInteger':
             continue
@@ -112,13 +131,16 @@ class TrainableTail(nn.Module):
         self.scam = nn.Linear(config['hidden_size'], 1)
         self.category = nn.Linear(config['hidden_size'], len(CONFIG['categories']))
 
-    def forward(self, hidden, mask):
+    def embedding(self, hidden, mask):
         for block in self.blocks:
             hidden = block(hidden, mask)
         weights = mask.unsqueeze(-1)
         mean = (hidden * weights).sum(1) / weights.sum(1)
         mix = self.pool_logit.sigmoid()
-        embedding = F.normalize(mix * mean + (1 - mix) * hidden[:, 0], dim=1)
+        return F.normalize(mix * mean + (1 - mix) * hidden[:, 0], dim=1)
+
+    def forward(self, hidden, mask):
+        embedding = self.embedding(hidden, mask)
         return self.scam(embedding).squeeze(-1), self.category(embedding)
 
     def update_graph_weights(self, model, dense, exporting=False):
@@ -159,7 +181,8 @@ class TrainableTail(nn.Module):
 
 
 def frozen_prefix(model, first, hidden_size, destination):
-    name = f'/encoder/layer.{first - 1}/output/LayerNorm/Add_1_output_0'
+    name = (f'/encoder/layer.{first - 1}/output/LayerNorm/Add_1_output_0' if first else
+            '/embeddings/LayerNorm/Add_1_output_0')
     model.graph.value_info.append(helper.make_tensor_value_info(name, onnx.TensorProto.FLOAT,
                                                                ['batch', 'tokens', hidden_size]))
     prefix = onnx.utils.Extractor(model).extract_model([value.name for value in model.graph.input], [name])
@@ -174,7 +197,7 @@ def length_batches(lengths, batch_size, seed=None):
     return batches
 
 
-def cache_hidden(encoder, rows, directory, name, batch_size, deadline):
+def cache_hidden(encoder, rows, directory, name, batch_size, deadline, report=False):
     """Store one packed float16 hidden sequence per example. Padding is added per batch."""
     tokens = [encoder.row_tokens(row) for row in rows]
     lengths = np.array([len(ids) for ids, _ in tokens])
@@ -183,12 +206,15 @@ def cache_hidden(encoder, rows, directory, name, batch_size, deadline):
     location = directory / (name + '.npy')
     cache = np.lib.format.open_memmap(location, mode='w+', dtype=np.float16,
                                       shape=(offsets[-1], output.shape[-1]))
-    for batch in length_batches(lengths, batch_size):
+    batches = length_batches(lengths, batch_size)
+    for number, batch in enumerate(batches, 1):
         if perf_counter() >= deadline:
             raise TimeoutError('Time budget expired while caching frozen activations')
         hidden, = encoder.session.run([output.name], encoder.inputs_for([tokens[i] for i in batch]))
         for index, state in zip(batch, hidden, strict=True):
             cache[offsets[index]:offsets[index + 1]] = state[:lengths[index]]
+        if report and (number % 128 == 0 or number == len(batches)):
+            print(f'{name}: {min(number * batch_size, len(rows))}/{len(rows)} frozen states', flush=True)
     cache.flush()
     return cache, lengths, offsets
 
@@ -203,9 +229,10 @@ def read_batch(data, indexes):
     return torch.from_numpy(hidden), torch.from_numpy(mask)
 
 
-def fit_tail(tail, cached_train, train, cached_dev, dev, batch_size, deadline):
+def fit_tail(tail, cached_train, train, cached_dev, dev, batch_size, deadline, message_heads=None,
+             encoder_rate=None):
     optimizer = torch.optim.AdamW([
-        {'params': tail.blocks.parameters(), 'lr': CONFIG['encoderLearningRate']},
+        {'params': tail.blocks.parameters(), 'lr': encoder_rate or CONFIG['encoderLearningRate']},
         {'params': [tail.pool_logit, *tail.scam.parameters(), *tail.category.parameters()],
          'lr': CONFIG['headLearningRate']},
     ])
@@ -222,30 +249,58 @@ def fit_tail(tail, cached_train, train, cached_dev, dev, batch_size, deadline):
     positives = categories.sum(0)
     category_weight = ((len(train) - positives) / positives.clamp(min=1)).clamp(max=20)
 
-    def loss(cache, indexes, targets, tags):
-        binary, multi = tail(*read_batch(cache, indexes))
-        return F.binary_cross_entropy_with_logits(binary, targets[indexes], pos_weight=binary_weight) + (
-            .5 * F.binary_cross_entropy_with_logits(multi, tags[indexes], pos_weight=category_weight))
+    def message_targets(rows):
+        if message_heads is None:
+            return None
+        width = len(CONFIG['categories']) + 1
+        return torch.tensor([row.get('teacher', [float('nan')] * width) for row in rows], dtype=torch.float32)
+
+    train_teacher, dev_teacher = message_targets(train), message_targets(dev)
+    if message_heads is not None:
+        heads = [message_heads['scam'], *message_heads['categories']]
+        teacher_weight = torch.tensor([head['weights'] for head in heads], dtype=torch.float32)
+        teacher_bias = torch.tensor([head['bias'] for head in heads], dtype=torch.float32)
+
+    def loss(cache, indexes, targets, tags, teacher):
+        embedding = tail.embedding(*read_batch(cache, indexes))
+        binary, multi = tail.scam(embedding).squeeze(-1), tail.category(embedding)
+        if teacher is None:
+            return F.binary_cross_entropy_with_logits(binary, targets[indexes], pos_weight=binary_weight) + (
+                .5 * F.binary_cross_entropy_with_logits(multi, tags[indexes], pos_weight=category_weight))
+        expected = teacher[indexes]
+        messages = torch.isfinite(expected[:, 0])
+        calls = ~messages
+        total = embedding.sum() * 0
+        if calls.any():
+            total = total + F.binary_cross_entropy_with_logits(binary[calls], targets[indexes][calls], pos_weight=binary_weight)
+            total = total + .5 * F.binary_cross_entropy_with_logits(multi[calls], tags[indexes][calls], pos_weight=category_weight)
+        if messages.any():
+            replay = F.linear(embedding[messages], teacher_weight, teacher_bias)
+            total = total + .15 * F.mse_loss(replay, expected[messages])
+        return total
 
     best_state = None
     best_loss = float('inf')
     history = []
     for epoch in range(CONFIG['epochs']):
         tail.train()
-        for indexes in length_batches(cached_train[1], batch_size, CONFIG['seed'] + epoch):
+        batches = length_batches(cached_train[1], batch_size, CONFIG['seed'] + epoch)
+        for number, indexes in enumerate(batches, 1):
             if perf_counter() >= deadline:
                 if best_state is None:
                     raise TimeoutError('Time budget expired before the first complete epoch')
                 tail.load_state_dict(best_state)
                 return history
             optimizer.zero_grad(set_to_none=True)
-            value = loss(cached_train, indexes, y, categories)
+            value = loss(cached_train, indexes, y, categories, train_teacher)
             value.backward()
             nn.utils.clip_grad_norm_(tail.parameters(), 1.0)
             optimizer.step()
+            if message_heads is not None and number % 128 == 0:
+                print(f'epoch {epoch + 1}: {number}/{len(batches)} batches', flush=True)
         tail.eval()
         with torch.no_grad():
-            total = sum(float(loss(cached_dev, indexes, dev_y, dev_categories)) * len(indexes)
+            total = sum(float(loss(cached_dev, indexes, dev_y, dev_categories, dev_teacher)) * len(indexes)
                         for indexes in length_batches(cached_dev[1], batch_size))
         dev_loss = total / len(dev)
         history.append({'epoch': epoch + 1, 'validationLoss': dev_loss})
