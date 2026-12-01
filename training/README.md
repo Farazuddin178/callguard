@@ -318,3 +318,16 @@ python training/stage16_veto.py freeze --main $main --veto $refit --work "$work/
 | Shared-encoder veto | 33/36 / 13/20 | 44/54 / 11/54 | 44/54 / 3/54 | 46/54 / 1/54 |
 
 The frozen 39,861,832-byte veto reached the 32/36 recall target and exceeded the 4/20 genuine-red limit. It matched main on all 6 message sets and 3 noisy-ASR counts. This continuation used 0 new sub-agents and reused the corpus authored by 3 sub-agents. [Frozen hashes](../docs/evidence/README.md#stage-16-recall-first-continuation)
+
+## Stage 17 ASR rule and fallback update
+
+`python training/train.py` refits the TF-IDF fallback on 376 examples after adding 21 synthetic harmful requests and 21 genuine near-misses. It exports 158,591 bytes and 18 parity fixtures. The standalone classifier reached 83.08% held-out accuracy and 0.9328 ROC AUC. Rules with the fallback retained 167/167 scam reds and 0/164 genuine reds across the six fixed text sets.
+
+The grounding gate was calibrated on the two synthetic call validation sets and rejected after replay. It returned 43/59 scam and 18/36 genuine reds on real dev and 36/54, 34/54 and 38/54 scam reds on C, D and E. With the Stage 16 veto restored, real dev returned 50/59 scam and 21/36 genuine reds. Holdouts C, D and E returned 44/54, 44/54 and 47/54 scam reds, with 11/54, 3/54 and 1/54 genuine reds. The E5 message probe (36/36 scam, 3/30 genuine red) and noisy ASR (34/45 scam red, 42/45 Careful or above, 0/45 genuine red) matched main. The model bundle also matched main. [Replay results and hash method](../docs/evidence/README.md#stage-17-real-call-accuracy-part-2)
+
+| Component | SHA-256 |
+| --- | --- |
+| Fallback training data | `81869e109740188b9ec2deaef5302e77f75fc47a03a2542b8666152b8b255d2b` |
+| Fallback weights | `03ed08f3235fe00d3f25ef7311fe959ca20fd650933a30229ade0795fc78ca94` |
+| Shared scoring and replay source | `56ca6c340d09d0cba0432eb1d216828d3695d618d5cd4c2d2935a67ceb3aef8e` |
+| Restored Stage 16 live policy source | `7b145a596aba1d5542f3c33ae57ab17753848b420f7dbdae0882a94b1febb88d` |

@@ -19,6 +19,72 @@ internal fun hearingStatus(
 internal data class SpeechInput(val text: String, val chunkAt: Long, val partialAt: Long? = null)
 internal data class StreamText(val language: CallLanguage, val input: SpeechInput)
 
+private const val PARTIAL_COMMIT_MS = 7_000L
+private const val PARTIAL_COMMIT_WORDS = 24
+
+/** Follow cumulative hypotheses while leaving their unstable tail in the preview. */
+private class StreamingUtterance {
+    private var previous = emptyList<String>()
+    private var committed = 0
+    private var waitingSince = 0L
+
+    fun receive(text: String, final: Boolean, at: Long): Pair<String, String> {
+        val words = text.trim().split(wordSpace).filter { it.isNotEmpty() }
+        if (words.isEmpty() || final) {
+            val remainder = words.drop(frontier(words, final)).joinToString(" ")
+            clear()
+            return remainder to ""
+        }
+        if (waitingSince == 0L) waitingSince = at
+        val start = frontier(words)
+        val compared = minOf(words.size, previous.size)
+        val common = (0 until compared).firstOrNull { !sameWord(words[it], previous[it]) } ?: compared
+        val end = minOf(common, words.size - 2)
+        val stable = if (end - start >= PARTIAL_COMMIT_WORDS ||
+            end > start && at - waitingSince >= PARTIAL_COMMIT_MS) {
+            words.subList(start, end).joinToString(" ").also { waitingSince = at }
+        } else ""
+        committed = if (stable.isEmpty()) start else end
+        previous = words
+        return stable to words.drop(committed).joinToString(" ")
+    }
+
+    fun clear() {
+        previous = emptyList()
+        committed = 0
+        waitingSince = 0
+    }
+
+    private fun frontier(words: List<String>, final: Boolean = false): Int {
+        if (committed == 0 || words.isEmpty()) return 0
+        val anchor = previous.take(committed).takeLast(3)
+        // A provider may make a small insertion or deletion before the committed boundary.
+        val end = (maxOf(anchor.size, committed - 8)..minOf(words.size, committed + 8))
+            .filter { end -> anchor.indices.all { sameWord(words[end - anchor.size + it], anchor[it]) } }
+            .minByOrNull { kotlin.math.abs(it - committed) }
+        if (end != null) return end
+        if (final && !sameWord(words.first(), previous.first())) {
+            // Some providers return the tail as a separate final instead of repeating the hypothesis.
+            val overlap = (minOf(anchor.size, words.size) downTo 1).firstOrNull { count ->
+                (0 until count).all { sameWord(words[it], anchor[anchor.size - count + it]) }
+            }
+            if (overlap != null) return overlap
+            if (words.size < committed) return 0
+        }
+        return minOf(committed, words.size)
+    }
+
+    private fun sameWord(first: String, second: String): Boolean {
+        val trimPunctuation: (Char) -> Boolean = { !it.isLetterOrDigit() && !it.isMark() }
+        return first.trim(trimPunctuation).equals(second.trim(trimPunctuation), ignoreCase = true)
+    }
+
+    private fun Char.isMark() = when (category) {
+        CharCategory.NON_SPACING_MARK, CharCategory.COMBINING_SPACING_MARK, CharCategory.ENCLOSING_MARK -> true
+        else -> false
+    }
+}
+
 internal data class SpeechSnapshot(
     val revision: Long,
     val streams: List<StreamText>,
@@ -29,6 +95,10 @@ internal data class SpeechSnapshot(
     val recentFinals: List<SpeechInput> = emptyList(),
     val cloudFinals: List<SpeechInput> = emptyList(),
 ) {
+    fun nextFinal(after: Long, earliestAt: Long?) = recentFinals.firstOrNull {
+        it.chunkAt > after && (earliestAt == null || it.chunkAt >= earliestAt)
+    }
+
     fun previousFinals(at: Long, earliestAt: Long?) = recentFinals.filter {
         it.chunkAt < at && at - it.chunkAt <= SILENCE_MS && (earliestAt == null || it.chunkAt >= earliestAt)
     }.takeLast(2)
@@ -50,6 +120,7 @@ internal data class SpeechSnapshot(
 internal class SpeechStreams(languages: List<CallLanguage>, private var cloudEnabled: Boolean = false) {
     private val primary = languages.firstOrNull()
     private val streams = languages.associateWith { SpeechWindow() }.toMutableMap()
+    private val utterances = languages.associateWith { StreamingUtterance() }.toMutableMap()
     private val changedAt = mutableMapOf<CallLanguage, Long>()
     private val partialAt = mutableMapOf<CallLanguage, Long>()
     private var revision = 0L
@@ -62,23 +133,33 @@ internal class SpeechStreams(languages: List<CallLanguage>, private var cloudEna
 
     fun receive(language: CallLanguage, text: String, final: Boolean, chunkAt: Long, partialTime: Long? = null): Boolean {
         val stream = streams[language] ?: return false
-        val changed = stream.receive(text, final, chunkAt)
+        val (committed, preview) = utterances.getValue(language).receive(text, final, chunkAt)
+        val changed = if (final) stream.receive(committed, true, chunkAt) else {
+            val advanced = committed.isNotEmpty() && stream.receive(committed, true, chunkAt)
+            stream.receive(preview, false, chunkAt) || advanced
+        }
         if (cloudEnabled && final && text.isNotBlank() && chunkAt > 0) {
             val segment = SpeechInput(text.trim(), chunkAt)
             cloudFinals = (cloudFinals.filter { maxOf(heardAt, chunkAt) - it.chunkAt <= SILENCE_MS } + segment).distinct()
         }
-        val snippet = text.trim().takeLast(2_400)
+        val snippet = (if (final) committed else preview).takeLast(2_400)
         val window = if (language == primary && snippet.isNotEmpty() && chunkAt > 0)
             SpeechInput(snippet, chunkAt, partialTime) else null
-        val finalized = final && window != null && window != latestFinal
+        val segment = if (language == primary && committed.isNotEmpty() && chunkAt > 0)
+            SpeechInput(committed.takeLast(2_400), chunkAt, partialTime).let { input ->
+                val last = latestFinal
+                if (last == null || input == last || chunkAt > last.chunkAt) input
+                else input.copy(chunkAt = last.chunkAt + 1)
+            } else null
+        val finalized = segment != null && segment != latestFinal
         if (!changed && !finalized) return false
         if (language != primary) alternateWindow = snippet.takeIf { it.isNotEmpty() && chunkAt > 0 }
             ?.let { SpeechInput(it, chunkAt, partialTime) }
-        if (finalized && window != null) {
-            latestFinal = window
-            recentFinals = (recentFinals + window).takeLast(3)
+        if (finalized) {
+            latestFinal = segment
+            recentFinals = (recentFinals + segment).takeLast(3)
         }
-        if (window != null) latestWindow = window
+        if (language == primary) latestWindow = window
         if (text.isNotBlank() && chunkAt > 0) changedAt[language] = chunkAt
         if (partialTime == null || text.isBlank()) partialAt.remove(language) else partialAt[language] = partialTime
         revision++
@@ -87,6 +168,7 @@ internal class SpeechStreams(languages: List<CallLanguage>, private var cloudEna
     }
 
     fun drop(language: CallLanguage) {
+        utterances.remove(language)
         streams.remove(language)?.clear()
         changedAt.remove(language)
         partialAt.remove(language)
@@ -109,6 +191,7 @@ internal class SpeechStreams(languages: List<CallLanguage>, private var cloudEna
 
     fun clear() {
         streams.values.forEach { it.clear() }
+        utterances.values.forEach { it.clear() }
         changedAt.clear()
         partialAt.clear()
         revision = 0

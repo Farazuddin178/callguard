@@ -1125,3 +1125,72 @@ The ship reviewer passed typecheck, lint, Android scorer freshness, the producti
 Typecheck, ESLint, bundle verification, Android scorer freshness, and the Android semantic build passed. One full in-process Vitest run passed 805/805 tests in 33 files. Android JVM passed 51/51 tests in 8 suites, with 2/2 packaged manifest pins matching. All 12 web and packaged Android scorer decisions matched in the WASM replay. Chromium hit `spawn EPERM`. Browser and phone replays numbered 0.
 
 The local evidence pack contained 93 sessions and 1 matching recall-first chat. The automated pattern scan flagged 1 chat for manual review.
+
+## Stage 17 real-call accuracy, part 2
+
+GPT-6 used Codex workspace and shell tools, `AGENTS.md`, the CallGuard rule and evidence skills, in-process Vitest, Gradle, and WASM replay. The run started at `e82d63d` on `main` and used 0 sub-agents and 0 screenshots. Reasoning effort was unavailable.
+
+Android now commits stable words from a growing hypothesis after 7 seconds or 24 stable words. The local scorer receives the new segment and the eventual final contributes its remaining words. A PCM reader that goes 10 seconds with sustained activity and no changing text enters the existing retry and Vosk fallback sequence. Cloud consent still applies only to real provider finals. The web Whisper source already emits short final chunks. [Speech streams](../../android/app/src/main/java/org/callguard/android/SpeechStreams.kt) · [Recognition policy](../../android/app/src/main/java/org/callguard/android/RecognitionPolicy.kt)
+
+Seven rules gained ASR variants in English, romanised Hindi and Devanagari Hindi. Local call scoring also checks requests split across two adjacent unpunctuated segments. The reviewer rejected the grounding gate after it reduced real dev scam reds from 50/59 to 43/59 and genuine reds from 21/36 to 18/36. On C, D and E it produced 36/54, 34/54 and 38/54 scam reds and 8/54, 1/54 and 1/54 genuine reds. The final policy restores the Stage 16 model-only genuine veto byte for byte. Extending the veto to alerts supported only by weak or contextual rules made no count difference in the dev, holdout or validation replay, so the original veto was retained. [Rules](../../src/detect/rules.ts) · [Live policy](../../src/detect/live-call.ts) · [Fallback training](../../training/README.md#stage-17-asr-rule-and-fallback-update)
+
+### Real development caption replay
+
+| Folder | Main scam red | Stage 17 scam red | Main genuine red | Stage 17 genuine red |
+| --- | ---: | ---: | ---: | ---: |
+| realworld-old | 5/5 | 5/5 | 1/1 | 1/1 |
+| realworld-new | 7/8 | 7/8 | 3/5 | 3/5 |
+| realworld-dev2 | 21/23 | 21/23 | 9/14 | 9/14 |
+| realworld-dev3 | 17/23 | 17/23 | 8/16 | 8/16 |
+| Total | 50/59 | 50/59 | 21/36 | 21/36 |
+| Reviewer target | | ≥50/59 | | ≤21/36 |
+
+| Rule newly present per call | Scam | Genuine |
+| --- | ---: | ---: |
+| `sensitive-information-request` | 4 | 0 |
+| `link-request` | 3 | 0 |
+| `legal-threat` | 1 | 0 |
+| `secrecy-demand` | 1 | 0 |
+| `upfront-fee` | 1 | 1 |
+
+### Synthetic gates
+
+| Set | Main scam red | Stage 17 scam red | Main genuine red | Stage 17 genuine red |
+| --- | ---: | ---: | ---: | ---: |
+| Holdout C | 44/54 | 44/54 | 11/54 | 11/54 |
+| Holdout D | 44/54 | 44/54 | 3/54 | 3/54 |
+| Holdout E | 46/54 | 47/54 | 1/54 | 1/54 |
+| Six rules and TF-IDF sets | 167/167 | 167/167 | 0/164 | 0/164 |
+| Message subset, TF-IDF | 36/36 | 36/36 | 0/30 | 0/30 |
+| Message subset, E5 | 36/36 | 36/36 | 3/30 | 3/30 |
+| Noisy ASR, E5 | 34/45 | 34/45 | 0/45 | 0/45 |
+
+Noisy ASR reached Careful or above on 42/45 scams for both E5 runs. The final revision met the reviewer targets for dev captions, C, D, E and fixed text. Supplementary validation replay returned 19/27 scam reds and 10/54 genuine reds on the Stage 16 split, compared with 19/27 and 9/54 on main. The Stage 13 split returned 42/42 scam reds and 4/42 genuine reds, compared with 41/42 and 4/42.
+
+| Sealed real transcripts (set 3) | Scam red | Genuine red |
+| --- | ---: | ---: |
+| main (Stage 16) | 20/21 | 12/13 |
+| Stage 17 | 20/21 | 12/13 |
+
+The reviewer scored YouTube auto-captions from 34 unseen public Hindi call recordings once per policy after deduplicating against all development sets.
+
+On sealed call text, Stage 17 matches main. Real-call false alarms remain high, and the sealed set leans toward pushy sales and loan-recovery calls. The expected gain is in on-device speech capture because Android now scores stable partials that never finalize. A OnePlus replay is pending.
+
+### Frozen SHA-256s
+
+| Component | SHA-256 |
+| --- | --- |
+| Shared scoring and replay source | `56ca6c340d09d0cba0432eb1d216828d3695d618d5cd4c2d2935a67ceb3aef8e` |
+| Restored Stage 16 live policy source | `7b145a596aba1d5542f3c33ae57ab17753848b420f7dbdae0882a94b1febb88d` |
+| Android capture and scoring source | `5d33656db0481cf0e49affb8702a83daa14e46fe2d5d828876f27fe5e27fb272` |
+| Approved E5 policy object | `936dd1292e44de7e5ae355541e7dfc480662be87dc42c259a05be00a0b7e0b1b` |
+| Approved E5 manifest | `2c342adfddd88bbd06a849cfcbb486ca47ed0dcdd7e15c9369840f40454ac5fc` |
+| Android detector asset | `ab66eb6e7e4642a94cec2b51cfda3b884dd2904250eefd6a5665226b7232d4d4` |
+
+Source hashes use UTF-8 with LF line endings. The shared source hash joins individual file hashes with a colon in this order under `src/detect`: `live-call.ts`, `call-aggregator.ts`, `rules.ts`, `vocabulary.ts`, `score.ts`, `model.ts`, `model-weights.json`, followed by `scripts/eval-captions.mjs`. The Android source hash uses the same method for `CallGuardAccessibilityService.kt`, `DeviceSpeechSession.kt`, `RecognitionPolicy.kt`, `ScoreEngine.kt`, and `SpeechStreams.kt`. The E5 policy object hash uses its compact JSON encoding. The E5 ONNX encoder, heads and manifest hashes matched the Stage 16 bundle.
+
+The runner reported 827/827 tests passing across 33 files in one full in-process Vitest run and 569/569 in the targeted run. PowerShell returned an error status while redirecting Node's experimental JSON-module warning from the full run. Android JVM passed 57/57 tests across 8 suites. Typecheck, lint, Android scorer generation and freshness, and 12 packaged Android/web WASM parity decisions passed. The fallback weights and all 18 parity fixtures matched the clean Stage 17 export.
+
+Changed files include the five Android capture and scoring sources listed above, `android/app/src/main/assets/detect.js` and the Android JVM suites `RecognitionPolicyTest.kt` and `SpeechStreamsTest.kt`. Shared changes are in `rules.ts`, `vocabulary.ts`, `model-weights.json`, `src/i18n/{en,hi}.json` and `data/train.jsonl`. Vitest changes are in `tests/{android-detect,rules}.test.ts` and `tests/fixtures/model-parity.json`. Documentation changes are in the project, training and evidence READMEs.
+
+The regenerated redacted evidence pack contains 95 session records and 1 Stage 17 chat. The credential-pattern scan found 0 matches.

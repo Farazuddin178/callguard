@@ -34,6 +34,7 @@ internal class DeviceSpeechSession(
     @Volatile private var run: Run? = null
 
     private class Run(val recognizer: SpeechRecognizer, val pipe: AudioPipe) {
+        val progress = RecognitionProgress()
         var readBytes = 0L
         var lastProgress = 0L
         var deliveredSegment = false
@@ -81,7 +82,7 @@ internal class DeviceSpeechSession(
         }
     }
 
-    fun checkProgress(now: Long) {
+    fun checkProgress(now: Long, activityAt: Long) {
         val current = run ?: return
         if (!active()) {
             close()
@@ -97,6 +98,9 @@ internal class DeviceSpeechSession(
         val maximumWait = if (current.readBytes == 0L) 3_000 else 1_500
         val progressAt = current.lastProgress.takeIf { it > 0 } ?: first
         if (now - progressAt >= maximumWait) fail(PlatformFallback.PIPE_STALLED)
+        else if (current.progress.stalled(now, activityAt, first)) {
+            end(current, PlatformFallback.TEXT_STALLED, retryable = true)
+        }
     }
 
     private fun observeReader(current: Run, now: Long): Boolean {
@@ -119,6 +123,7 @@ internal class DeviceSpeechSession(
         // Android may let a provider ignore EXTRA_AUDIO_SOURCE. Accept only after it reads the pipe.
         if (!observeReader(current, now) || current.readBytes == 0L) return false
         val text = bundle?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+        current.progress.heard(text, final)
         if (final && text.isNotBlank()) restarts.recognizedFinal()
         result(text, final, current.pipe.lastWriteAt.get(), now)
         return text.isNotBlank()

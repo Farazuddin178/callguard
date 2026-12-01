@@ -332,12 +332,18 @@ function requestCredential(scope: Scope, explicit = false): boolean {
   const { clause } = scope
   const requested = (action: Span, object: Span) => {
     if (!instruction(scope, action, object)) return false
+    if (spans(clause, 'credentialMessageNoun').some(noun => overlaps(noun, action))) return false
+    const evidence = enclosing(action, object)
+    if (spans(clause, 'credentialDisclaimer').some(denial =>
+      denial.end <= evidence.start && spans(clause, 'credentialDenialList').some(join =>
+        join.start >= denial.end && join.start <= action.start && gap(join, action) <= 2)
+      || denial.end <= action.start && gap(denial, action) <= 2)) return false
     if (near(clause, object, 'homeNetwork', 2)) return false
     if (explicit && has(clause, 'hypotheticalCredential')) return false
     // A doorstep handoff is a different recipient. A request to tell the caller
     // still counts, even when the caller uses a delivery story as a pretext.
     if (near(clause, action, 'toCaller', 3)) return true
-    const request = enclosing(action, object)
+    const request = evidence
     const otp = spans(clause, 'handoffOtp').some(otp => overlaps(object, otp))
     if (explicit && otp && [clause, scope.previous].some(context => has(context, 'inPerson') && has(context, 'deliveryActor'))) return false
     const doorstepHandoff = near(clause, object, 'deliveryProof', 2)
@@ -450,10 +456,10 @@ function demandSecrecy(scope: Scope): boolean {
   const { clause } = scope
   if (has(clause, 'surprise') || has(scope.next, 'surprise')) return false
   return cueMatches(clause, 'secrecy', (point) =>
-    !near(clause, point, 'credential', 4) && !reported(scope, point),
+    !near(clause, point, 'credential', 5) && !near(clause, point, 'paymentPin', 5) && !reported(scope, point),
   ) || pair(clause, 'conceal', 'family', 4, (action, family) => instruction(scope, action, family))
     || pair(clause, 'disclosure', 'family', 7, (action, family) =>
-    negated(clause, action, family) && !near(clause, action, 'credential', 5)
+    negated(clause, action, family) && !near(clause, action, 'credential', 5) && !near(clause, action, 'paymentPin', 5)
     && !reported(scope, enclosing(action, family)),
   )
 }
@@ -1059,14 +1065,36 @@ export function detectRules(transcript: string, includeSpans = false, classifyCa
 export function inspectLiveRules(transcript: string, previous = '') {
   const preceding = previous ? scanScopes(previous, true).pop()?.clause : undefined
   const scopes = scanScopes(transcript, true, preceding)
+  const detected = collectRules(transcript, scopes, false, true)
+  const first = scopes[0]?.clause
+  if (preceding?.wordCount && first?.wordCount && !/[.!?;।॥]\s*$/u.test(previous) && !openQuote(preceding)) {
+    const tail = normalize(previous).slice(preceding.offsets[Math.max(0, preceding.wordCount - 8)]!.start)
+    const head = normalize(transcript).slice(first.offsets[0]?.start, first.offsets[Math.min(7, first.wordCount - 1)]?.end)
+    const clause = scan(tail + ' ' + head, 0, true)
+    const scope: Scope = { clause, previous: preceding, afterComma: false, live: true }
+    for (const { id, category, weight, matches } of rules) {
+      if (!splitRequestRules.has(id) || detected.some(hit => hit.id === id)) continue
+      clause.evidence.length = 0
+      if (!matches(scope)) continue
+      if (clause.evidence.some(point => clause.offsets[point.start]!.start < tail.length)
+        && clause.evidence.some(point => clause.offsets[point.end - 1]!.end > tail.length)) {
+        detected.push({ id, category, weight })
+      }
+    }
+  }
   return {
-    rules: collectRules(transcript, scopes, false, true),
-    advice: scopes.some(({ clause }) => protective(clause)),
+    rules: detected,
+    advice: scopes.some(scope => protective(scope.clause) && !demandSecrecy(scope)),
     reported: openQuote(preceding) || scopes.some(({ clause }) =>
       has(clause, 'quoteFrame') || has(clause, 'correctionFrame') || has(clause, 'reported') || has(clause, 'menuExample')),
     negation: scopes.some(({ clause }) => has(clause, 'negation') || has(clause, 'terminalDenial')),
   }
 }
+
+const splitRequestRules = new Set<RuleId>([
+  'sensitive-information-request', 'legal-threat', 'secrecy-demand', 'remote-access-install',
+  'link-request', 'protected-account-transfer', 'upfront-fee',
+])
 
 function collectRules(transcript: string, scopes: Scope[], includeSpans: boolean, classifyCall: boolean): RuleHit[] {
   const hits: RuleHit[] = []

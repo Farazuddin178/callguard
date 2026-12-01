@@ -67,7 +67,7 @@ it('accumulates separate native final segments and clears evidence on a capture 
   }
   const vm = createContext({ semanticJson: JSON.stringify(model) })
   runInContext(bundle, vm)
-  runInContext('Array.prototype.flatMap = undefined', vm)
+  runInContext('Array.prototype.flatMap = Array.prototype.at = undefined', vm)
   const live = new LiveCallDecision()
   const score = (text: string, at: number, final: boolean, epoch: number) => {
     const expected = live.score(inspectCallWindow(text, model), at, final, model.policy?.live)
@@ -86,6 +86,8 @@ it('accumulates separate native final segments and clears evidence on a capture 
   expect(score('Second movement.', 9000, true, 1).level).toBe('scam-likely')
   live.reset()
   expect(score('Fresh segment.', 11000, true, 2).level).toBe('careful')
+  const split = runInContext("CallGuardDetect.scoreCall('tell me what it says', 'en', null, 12000, true, 2, 'your one time password')", vm)
+  expect(split.rules).toContainEqual(expect.objectContaining({ id: 'sensitive-information-request' }))
 })
 
 it('replays the exported logistic call head identically on web and the Android bridge', () => {

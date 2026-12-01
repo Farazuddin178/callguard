@@ -4,6 +4,58 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SpeechStreamsTest {
+    @Test fun stablePartialQueuesLocalEvidenceAndFinalContributesOnlyTheTail() {
+        val speech = SpeechStreams(listOf(CallLanguage.EN), cloudEnabled = true)
+        speech.receive(CallLanguage.EN, "please send money to the", false, 100, 120)
+        speech.receive(CallLanguage.EN, "please send money to the verification account", false, 7_100, 7_120)
+        val partial = SpeechInput("please send money to the", 7_100, 7_120)
+        assertEquals(partial, speech.snapshot().nextFinal(0, null))
+        assertTrue(speech.snapshot().cloudFinals.isEmpty())
+
+        speech.receive(CallLanguage.EN, "Please send money to the verification account.", true, 7_200)
+        val snapshot = speech.snapshot()
+        val tail = SpeechInput("verification account.", 7_200)
+        assertEquals(partial, snapshot.nextFinal(0, null))
+        assertEquals(tail, snapshot.nextFinal(partial.chunkAt, null))
+        assertEquals(listOf(partial), snapshot.previousFinals(tail.chunkAt, null))
+        assertEquals("please send money to the verification account.", snapshot.candidates().single().text)
+        assertEquals(listOf(SpeechInput("Please send money to the verification account.", 7_200)), snapshot.cloudFinals)
+        speech.clear()
+        assertTrue(speech.snapshot().recentFinals.isEmpty())
+        assertTrue(speech.snapshot().candidates().isEmpty())
+    }
+
+    @Test fun aLongHypothesisPromotesEarlyAndAnEmptyRestartClearsTheBoundary() {
+        val speech = SpeechStreams(listOf(CallLanguage.HI))
+        val stable = (1..24).joinToString(" ") { "word$it" }
+        speech.receive(CallLanguage.HI, "$stable old tail", false, 100)
+        speech.receive(CallLanguage.HI, "$stable new tail", false, 200)
+        assertEquals(stable, speech.snapshot().latestFinal?.text)
+        speech.receive(CallLanguage.HI, "", false, 0)
+        assertEquals(stable, speech.snapshot().candidates().single().text)
+        speech.receive(CallLanguage.HI, "next session", true, 300)
+        assertEquals("next session", speech.snapshot().latestFinal?.text)
+    }
+
+    @Test fun aCorrectedFinalDoesNotRepeatTheCommittedPrefix() {
+        val speech = SpeechStreams(listOf(CallLanguage.EN))
+        val words = "one two three four five six"
+        speech.receive(CallLanguage.EN, words, false, 100)
+        speech.receive(CallLanguage.EN, words, false, 7_100)
+        speech.receive(CallLanguage.EN, "one new two three four five six", true, 7_200)
+        assertEquals(listOf("one two three four", "five six"), speech.snapshot().recentFinals.map { it.text })
+    }
+
+    @Test fun aTailOnlyFinalAtTheSameAudioChunkIsScoredOnce() {
+        val speech = SpeechStreams(listOf(CallLanguage.EN))
+        val words = "one two three four five six"
+        speech.receive(CallLanguage.EN, words, false, 100)
+        speech.receive(CallLanguage.EN, words, false, 7_100)
+        speech.receive(CallLanguage.EN, "four five six", true, 7_100)
+        val snapshot = speech.snapshot()
+        assertEquals(listOf("one two three four", "five six"), snapshot.recentFinals.map { it.text })
+        assertEquals("five six", snapshot.nextFinal(7_100, null)?.text)
+    }
     @Test fun rollingFallbackCombinesRecentUtterancesAndExpiresOlderFinals() {
         val speech = SpeechStreams(listOf(CallLanguage.EN))
         speech.receive(CallLanguage.EN, "I am calling from the police", true, 1)

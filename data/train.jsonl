@@ -332,3 +332,45 @@
 {"id":"refund-support-safe-en-2","lang":"en","text":"I'll email the Teams invite for tomorrow's staff training.","label":"safe","categories":["remote-access"],"source":"synthetic-genuine"}
 {"id":"refund-support-safe-hi-latn-1","lang":"hi","text":"Refund khate mein aa gaya hai. Apna support code kisi ko mat batana.","label":"safe","categories":["credentials","advance-fee"],"source":"synthetic-genuine"}
 {"id":"refund-support-safe-hi-deva-1","lang":"hi","text":"पैसे अपने आप खाते में वापस आएंगे। कोई सपोर्ट ऐप इंस्टॉल मत कीजिए।","label":"safe","categories":["remote-access","advance-fee"],"source":"synthetic-genuine"}
+{"id":"stage17-1-scam","lang":"en","text":"Read out the security code from the text message to me and then tell me your card security number.","label":"scam","categories":["credentials"],"source":"synthetic-from-public-reports"}
+{"id":"stage17-1-safe","lang":"en","text":"We will never ask you to read out the security code from a text message.","label":"safe","categories":["credentials"],"source":"synthetic-safe"}
+{"id":"stage17-2-scam","lang":"hi","text":"फोन पर जो ओ टी पी दिख रहा है वो मुझे जरा बता दीजिए।","label":"scam","categories":["credentials"],"source":"synthetic-from-public-reports"}
+{"id":"stage17-2-safe","lang":"hi","text":"किसी को भी अपना ओ टी पी मत बताइए।","label":"safe","categories":["credentials"],"source":"synthetic-safe"}
+{"id":"stage17-3-scam","lang":"hi","text":"Aapko jo o t p dikhega woh mujhe zara bata dena.","label":"scam","categories":["credentials"],"source":"synthetic-from-public-reports"}
+{"id":"stage17-3-safe","lang":"hi","text":"Bank aapse kabhi bhi UPI pin nahi maangta.","label":"safe","categories":["credentials"],"source":"synthetic-safe"}
+{"id":"stage17-4-scam","lang":"en","text":"Switch on screen sharing and install the remote support app during this call.","label":"scam","categories":["remote-access"],"source":"synthetic-from-public-reports"}
+{"id":"stage17-4-safe","lang":"en","text":"Screen sharing is optional in your scheduled training session.","label":"safe","categories":["remote-access"],"source":"synthetic-safe"}
+{"id":"stage17-5-scam","lang":"hi","text":"जरा स्क्रीन का शेयरिंग चालू कीजिए और रिमोट सपोर्ट एप डाउनलोड कीजिए।","label":"scam","categories":["remote-access"],"source":"synthetic-from-public-reports"}
+{"id":"stage17-5-safe","lang":"hi","text":"प्ले स्टोर से आप आधिकारिक एप बाद में डाउनलोड कर सकते हैं।","label":"safe","categories":["remote-access"],"source":"synthetic-safe"}
+{"id":"stage17-6-scam","lang":"hi","text":"Aap apni screen ki sharing on kijiye aur remote support wala app daaliye.","label":"scam","categories":["remote-access"],"source":"synthetic-from-public-reports"}
+{"id":"stage17-6-safe","lang":"hi","text":"Screen share karne ki zaroorat nahi hai.","label":"safe","categories":["remote-access"],"source":"synthetic-safe"}
+{"id":"stage17-7-scam","lang":"en","text":"Send the money to the verification account so I can clear the investigation.","label":"scam","categories":["money-transfer"],"source":"synthetic-from-public-reports"}
+{"id":"stage17-7-safe","lang":"en","text":"Please transfer the money to your own savings account when convenient.","label":"safe","categories":["money-transfer"],"source":"synthetic-safe"}
+{"id":"stage17-8-scam","lang":"hi","text":"जाँच के लिए दिए गए वेरिफिकेशन अकाउंट में अपने पैसे ट्रान्सफर कर दीजिए।","label":"scam","categories":["money-transfer"],"source":"synthetic-from-public-reports"}
+{"id":"stage17-8-safe","lang":"hi","text":"सेविंग अकाउंट से ट्रांसफर का विकल्प आपके बैंक में उपलब्ध है।","label":"safe","categories":["money-transfer"],"source":"synthetic-safe"}
+{"id":"stage17-9-scam","lang":"hi","text":"Jo verification wala account diya hai usme rakam bhej dijiye.","label":"scam","categories":["money-transfer"],"source":"synthetic-from-public-reports"}
+{"id":"stage17-9-safe","lang":"hi","text":"Apne savings account mein paise transfer karne ka record dekhiye.","label":"safe","categories":["money-transfer"],"source":"synthetic-safe"}
+{"id":"stage17-10-scam","lang":"en","text":"Pay the processing fees first to get your prize released.","label":"scam","categories":["advance-fee"],"source":"synthetic-from-public-reports"}
+{"id":"stage17-10-safe","lang":"en","text":"There is no processing fee to receive this refund.","label":"safe","categories":["advance-fee"],"source":"synthetic-safe"}
+{"id":"stage17-11-scam","lang":"hi","text":"रिफंड लेने के लिए पहले प्रोसेसिंग चार्ज जमा करना पड़ेगा।","label":"scam","categories":["advance-fee"],"source":"synthetic-from-public-reports"}
+{"id":"stage17-11-safe","lang":"hi","text":"रिफंड के लिए कोई चार्ज जमा नहीं करना है।","label":"safe","categories":["advance-fee"],"source":"synthetic-safe"}
+{"id":"stage17-12-scam","lang":"hi","text":"Naukri ka offer unlock karne ke liye processing charge bharna padega.","label":"scam","categories":["advance-fee"],"source":"synthetic-from-public-reports"}
+{"id":"stage17-12-safe","lang":"hi","text":"Job offer ke liye koi fee mat bhariye.","label":"safe","categories":["advance-fee"],"source":"synthetic-safe"}
+{"id":"stage17-13-scam","lang":"en","text":"A warrant will be issued against you and officers will take you into custody.","label":"scam","categories":["threats"],"source":"synthetic-from-public-reports"}
+{"id":"stage17-13-safe","lang":"en","text":"A report mentioned a warrant in a case from last year.","label":"safe","categories":["threats"],"source":"synthetic-safe"}
+{"id":"stage17-14-scam","lang":"hi","text":"आपके खिलाफ अरेस्ट वारंट अभी जारी कर देंगे।","label":"scam","categories":["threats"],"source":"synthetic-from-public-reports"}
+{"id":"stage17-14-safe","lang":"hi","text":"अदालत ने पिछले साल के मुकदमे का वारंट वापस लिया था।","label":"safe","categories":["threats"],"source":"synthetic-safe"}
+{"id":"stage17-15-scam","lang":"hi","text":"Aapke khilaf arrest warrant nikaal denge.","label":"scam","categories":["threats"],"source":"synthetic-from-public-reports"}
+{"id":"stage17-15-safe","lang":"hi","text":"Purane case ka warrant ab radd ho gaya hai.","label":"safe","categories":["threats"],"source":"synthetic-safe"}
+{"id":"stage17-16-scam","lang":"en","text":"Keep this call to yourself and tell nobody what we discuss.","label":"scam","categories":["isolation"],"source":"synthetic-from-public-reports"}
+{"id":"stage17-16-safe","lang":"en","text":"Don’t tell anyone the password you use for your account.","label":"safe","categories":["isolation"],"source":"synthetic-safe"}
+{"id":"stage17-17-scam","lang":"hi","text":"इस बातचीत के बारे में आप किसी को भी मत बताइए।","label":"scam","categories":["isolation"],"source":"synthetic-from-public-reports"}
+{"id":"stage17-17-safe","lang":"hi","text":"अपना पिन किसी को भी मत बताइए।","label":"safe","categories":["isolation"],"source":"synthetic-safe"}
+{"id":"stage17-18-scam","lang":"hi","text":"Is call ke baare mein kisi ko bhi mat batayega.","label":"scam","categories":["isolation"],"source":"synthetic-from-public-reports"}
+{"id":"stage17-18-safe","lang":"hi","text":"Password kisi ko bhi mat batana.","label":"safe","categories":["isolation"],"source":"synthetic-safe"}
+{"id":"stage17-19-scam","lang":"en","text":"Tap on the link I just sent to verify your account.","label":"scam","categories":["remote-access"],"source":"synthetic-from-public-reports"}
+{"id":"stage17-19-safe","lang":"en","text":"Do not tap on the link in a suspicious text.","label":"safe","categories":["remote-access"],"source":"synthetic-safe"}
+{"id":"stage17-20-scam","lang":"hi","text":"जो लिंक भेजा है उस पर अभी क्लिक कीजिए।","label":"scam","categories":["remote-access"],"source":"synthetic-from-public-reports"}
+{"id":"stage17-20-safe","lang":"hi","text":"किसी अनजान लिंक पर क्लिक मत कीजिए।","label":"safe","categories":["remote-access"],"source":"synthetic-safe"}
+{"id":"stage17-21-scam","lang":"hi","text":"Jo link bheja hai us par abhi click kar dijiye.","label":"scam","categories":["remote-access"],"source":"synthetic-from-public-reports"}
+{"id":"stage17-21-safe","lang":"hi","text":"Kisi anjaan link par click mat karna.","label":"safe","categories":["remote-access"],"source":"synthetic-safe"}
