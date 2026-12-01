@@ -938,3 +938,190 @@ TypeScript, ESLint, 7 Python tests, 45 Android JVM tests and the debug APK build
 - **Pending.** Playwright discovered 2 browser cases. Chromium launch hit `spawn EPERM`, so 0 cases ran. Real-device validation, API smoke testing and PR review are pending. The session made 0 live OpenAI calls, ran 0 key-backed evaluations and captured 0 screenshots. Pending captures are `img/stage14-cloud-consent-en.png`, `img/stage14-cloud-consent-hi.png` and `img/stage14-cloud-alert.png`.
 - **Codex.** GPT-6 used workspace and terminal tools, `AGENTS.md`, primary OpenAI and Vercel documentation and the CallGuard evidence skill. Exact model variant and reasoning effort were unavailable. CI and `@codex review` are planned for the PR.
 - **Session pack.** The redacted temporary export contains 81 sessions. The manifest and index include 1 matching Stage 14 chat. An automated scan flagged 0 chats for common key formats, email addresses or private Google Drive and Docs links. Manual sharing review is pending.
+
+## Stage 15 real-world accuracy
+
+| Owner's OnePlus baseline, 150 seconds per recording | Scam red | Genuine red |
+| --- | ---: | ---: |
+| Old recordings | 5/7 | 1/3 |
+| New recordings | 7/8 | 2/6 |
+| Total | 12/15 | 3/9 |
+
+The 2 old scam misses peaked at 69 and 50. The 2 new genuine reds were model-only at 107 s and 66 s. The 1 new scam miss had 1 finalized ASR segment.
+
+| Caption replay, up to 150 seconds per recording | Main scam red | Stage 15 scam red | Main genuine red | Stage 15 genuine red |
+| --- | ---: | ---: | ---: | ---: |
+| Old captions | 5/5 | 5/5 | 1/1 | 0/1 |
+| New captions | 7/8 | 7/8 | 5/5 | 0/5 |
+| Total | 12/13 | 12/13 | 6/6 | 0/6 |
+
+The replay covered 19 of the 24 phone runs. It reproduced 3 of 3 phone false alarms on main and flagged 3 additional genuine calls. There were 0 Stage 15 OnePlus reruns. [Caption replay](../../scripts/eval-captions.mjs)
+
+### Initial seal and review
+
+1 fresh GPT-6 sub-agent authored [holdout D](../../data/stage15-calls-holdout-d.jsonl) in an empty conversation fork with 0 scoring or diagnostic inputs. The set contains 54 scam and 54 genuine calls, 18 per label in each of 3 scripts, and 725 finalized segments. The sub-agent ran 0 scoring passes.
+
+At `2026-12-01T11:54:46+05:30`, before scoring, the holdout SHA-256 was `87b32f3b695aa8cbad391eb5ffed6e2bf51b30a119a3d8a4eca802ceb9ef062d`. The ordered scorer, rule, aggregator, score, replay, loader and model manifest sources, hashed with their paths and LF-normalized contents, had SHA-256 `75d3beb5dd38034794d4bc3cd8cd8089f9f8457a5bc4639b634ece7b0722f41e`.
+
+| Multi-segment call set | Scam red | Genuine red |
+| --- | ---: | ---: |
+| Holdout C on main | 44/54 (81.5%) | 11/54 (20.4%) |
+| Holdout C with Stage 15 | 44/54 (81.5%) | 7/54 (13.0%) |
+| Holdout D with the first Stage 15 policy | 31/54 (57.4%) | 1/54 (1.9%) |
+| Holdout D on main, reviewer baseline | 44/54 (81.5%) | 4/54 (7.4%) |
+| Initial D release target | ≥49/54 (90%) | ≤5/54 (10%) |
+
+The first policy missed 14 scam reds that main caught and caught 1 scam main missed. The net change was 13 fewer scam reds and 3 fewer genuine reds. The reviewer rejected the first policy for shipping. After 2 scoring passes, holdout D became a development set.
+
+### Revised policy freeze
+
+At `2026-12-01T12:16:18+05:30`, before the independent E author began, the revised policy source SHA-256 was `7bf333c80414c21983f25e1f12a99a7de2eb1424388025f0fc8d7c64e0bb0712`. The main baseline source SHA-256 was `ba0717d95c299a66ed13fb7f517415a0ba999ebf15096a6c4769a6c45d1cd069`, from `origin/main` at `25450c5` with the shared replay and model loader copied in. The hash appends each relative path, a newline, LF-normalized file contents and a newline. The order is `src/detect/{live-call,call-aggregator,rules,vocabulary,indic-matching,score,semantic-input,semantic-heads}.ts`, `scripts/eval-captions.mjs`, `scripts/score-texts.mjs`, and `public/scam-model/manifest.json`.
+
+The revised policy accepts corroborated manipulation heads across finalized segments and caps the model-only window-count contribution at 6. A spoken request for a code from a device or message can corroborate a separate model window. Topic heads and service-shutoff urgency alone stay below red. The frozen E5 model and training data were used in both replays. [Live policy](../../src/detect/live-call.ts)
+
+| Development replay | Main scam red | Revised scam red | Main genuine red | Revised genuine red |
+| --- | ---: | ---: | ---: | ---: |
+| Old captions | 5/5 | 5/5 | 1/1 | 0/1 |
+| New captions | 7/8 | 7/8 | 5/5 | 0/5 |
+| All captions | 12/13 | 12/13 | 6/6 | 0/6 |
+| Holdout D, retired | 44/54 | 44/54 | 4/54 | 1/54 |
+| Holdout C regression check | 44/54 | 46/54 | 11/54 | 7/54 |
+
+The revised policy met all caption, D and C targets. Replays from existing predictions also recorded A at 19/20 scam and 3/20 genuine reds, B at 20/20 and 3/20, and validation at 42/42 and 3/42. Main recorded A at 19/20 and 8/20, B at 20/20 and 4/20, and validation at 41/42 and 4/42.
+
+### Sealed holdout E
+
+A second fresh GPT-6 sub-agent authored [holdout E](../../data/stage15-calls-holdout-e.jsonl) from the schema and coverage requirements in an empty conversation fork. It used 0 scoring results and ran 0 scorers. The set contains 54 scam and 54 genuine calls, 18 per label in each of 3 scripts, 668 finalized segments and 9 genuine call types.
+
+At `2026-12-01T12:25:33+05:30`, before scoring, holdout E SHA-256 was verified as `2b04d9ab2dbb691db29a88c0d7b175bac0777df9cd433553629eb37f13f551a9`. Both policy source hashes above still matched.
+
+| Sealed holdout E | Scam red | Genuine red |
+| --- | ---: | ---: |
+| Main | 46/54 (85.2%) | 2/54 (3.7%) |
+| Revised Stage 15 | 38/54 (70.4%) | 2/54 (3.7%) |
+| Release target | ≥49/54 (90%) | ≤5/54 (10%) |
+
+Each policy was scored once. The revision caught 8 fewer scams and matched the genuine red count. It missed the scam-recall target and remains unshipped. There were 0 policy changes after scoring and 0 Stage 15 OnePlus reruns. The temporary main worktree was removed.
+
+| Single-text gate | TF-IDF scam red | TF-IDF genuine red | E5 scam red | E5 genuine red |
+| --- | ---: | ---: | ---: | ---: |
+| Primary | 65/65 | 0/65 | 65/65 | 3/65 |
+| Paraphrase | 33/33 | 0/33 | 33/33 | 1/33 |
+| Stage 10 probe | 12/12 | 0/12 | 12/12 | 0/12 |
+| Stage 10 follow-up | 9/9 | 0/12 | 9/9 | 0/12 |
+| Stage 10 second probe | 12/12 | 0/12 | 12/12 | 0/12 |
+| Stage 12 message probe | 36/36 | 0/30 | 36/36 | 3/30 |
+
+All 6 single-text gates matched main. Noisy-ASR matched main at 42/45 scam Careful or above, 34/45 scam red and 0/45 genuine red. There were 0 training additions and 0 model asset changes.
+
+TypeScript, ESLint, Android scorer generation and freshness, and the Android semantic build passed. The first policy passed 799/799 Vitest tests. The revised policy passed 811/811 in 33 files in 1 complete in-process run and 51/51 Android JVM tests in 8 suites. The archived Playwright launch hit `spawn EPERM` with 0 cases run. Stage 15 added 0 screenshots.
+
+GPT-6 used the Codex workspace and terminal tools, `AGENTS.md`, the CallGuard rule and evidence skills, and 2 independent sub-agents across the initial and revised policies. The exact model variant and reasoning effort were unavailable. The refreshed local redacted evidence pack contained 90 sessions and 1 matching revision chat. An automated pattern scan flagged 1 chat for manual review.
+
+## Stage 16 live call model
+
+| New synthetic ASR corpus | Genuine | Scam | Finalized windows |
+| --- | ---: | ---: | ---: |
+| Training | 234 | 117 | 1,976 |
+| Validation | 54 | 27 | 481 |
+| Total | 288 | 144 | 2,457 |
+
+Three independent Codex sub-agents authored the English, Devanagari Hindi and romanised Hindi batches. The leakage audit checked 13 repository evaluation sets at a 0.82 near-duplicate threshold. It excluded 8 legacy training calls and 0 new calls, with 0 train-versus-validation matches. The fit used 775 audited training and 165 validation calls before augmentation, with 1,126 training views and 384 validation views. Real recordings supplied 0 training or calibration rows. [Trainer](../../training/README.md#stage-16-live-call-head-refit)
+
+| Synthetic call validation | Scam red | Genuine red |
+| --- | ---: | ---: |
+| Refit with 2 segments | 55/69 | 5/96 |
+| Refit with 3 segments | 61/69 | 6/96 |
+| Best prior-binary blend | 60/69 | 5/96 |
+
+The 3-segment refit was retained. Its real-caption replay was 18/36 scam and 4/20 genuine reds. The blend reached 16/36 and 3/20. The resumed 2-thread fitting pipeline took 389.7 s, including 351.2 s for the encoder inference and head fits. The cached prior-binary comparison took 88.2 s. There were 0 transformer layers updated in the 20-minute fit budget.
+
+| Real caption development set | Main scam red | Stage 16 scam red | Main genuine red | Stage 16 genuine red |
+| --- | ---: | ---: | ---: | ---: |
+| Original recordings, old set | 5/5 | 4/5 | 1/1 | 1/1 |
+| Original recordings, new set | 7/8 | 2/8 | 5/5 | 1/5 |
+| Additional recordings | 22/23 | 12/23 | 10/14 | 2/14 |
+| Total | 34/36 | 18/36 | 16/20 | 4/20 |
+
+| Synthetic development set | Main scam red | Stage 16 scam red | Main genuine red | Stage 16 genuine red |
+| --- | ---: | ---: | ---: | ---: |
+| C | 44/54 | 42/54 | 11/54 | 9/54 |
+| D | 44/54 | 40/54 | 4/54 | 2/54 |
+| E | 46/54 | 47/54 | 2/54 | 1/54 |
+
+Both real-caption targets were missed. C and D fell below main on scam recall, and E exceeded main on both measures. The 6 fixed message sets matched main. Noisy-ASR matched main at 42/45 scams at Careful or above, 34/45 scam reds and 0/45 genuine reds.
+
+The heads-only candidate was frozen at `2026-12-01T15:11:53+05:30` at 39,899,556 model bytes. The recall-first continuation selected the veto for the fresh sealed real-call run.
+
+| Frozen component | SHA-256 |
+| --- | --- |
+| ONNX encoder | `873ce9832525976b802abdedb6838a9982706ed443df95cc287a9dabce520072` |
+| Model heads | `fb418e9e6bb70005794e996f0c9d228e5c0ea65ed64eb439bf8715f799409536` |
+| Calibrated policy | `a4f7fb2b559817521772e517a953d0621e215bcfa91c31a2cb49dff630d65a8c` |
+| Model manifest | `79b7ca67c6f9c007da10728d33c84d3cc5e1e447ad905519cb89eb5d6708ef79` |
+| Policy and replay source | `0743f10911504240e76fcef1b07ced6d8ec12dcb1e32cad4721a364fb9c9eeec` |
+
+The policy hash uses sorted compact JSON. The source hash appends each relative path, LF, LF-normalized file contents and LF in this order. The files are `src/detect/{live-call,call-aggregator,rules,vocabulary,score,semantic-input,semantic-heads,semantic-runtime}.ts`, `scripts/eval-captions.mjs` and `scripts/score-texts.mjs`. Stage 16 has 0 device replays and 0 screenshots.
+
+Typecheck, ESLint, Android scorer regeneration and freshness, and the Android semantic build passed. The full in-process Vitest run passed 801/801 tests in 33 files. Android JVM passed 51/51 tests in 8 suites, with 2/2 packaged manifest pins matching the frozen bundle. Twelve live decisions matched between the web scorer and the packaged Android bridge using the fitted WASM model predictions. Chromium hit `spawn EPERM` with 0 browser cases run.
+
+The local evidence pack contained 93 sessions and 1 matching Stage 16 chat. An automated pattern scan flagged 1 chat for manual review.
+
+### Stage 16 recall-first continuation
+
+| Candidate | Real scam red | Real genuine red | C scam / genuine red | D scam / genuine red | E scam / genuine red |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Main | 34/36 | 16/20 | 44/54 / 11/54 | 44/54 / 4/54 | 46/54 / 2/54 |
+| Heads-only refit | 18/36 | 4/20 | 42/54 / 9/54 | 40/54 / 2/54 | 47/54 / 1/54 |
+| Four tuned layers | 22/36 | 3/20 | 44/54 / 9/54 | 45/54 / 3/54 | 47/54 / 1/54 |
+| Six tuned layers | 23/36 | 5/20 | 47/54 / 12/54 | 46/54 / 3/54 | 47/54 / 1/54 |
+| Shared-encoder veto | 33/36 | 13/20 | 44/54 / 11/54 | 44/54 / 3/54 | 46/54 / 1/54 |
+
+| Caption set | Main scam / genuine red | Heads-only scam / genuine red | Four-layer scam / genuine red | Six-layer scam / genuine red | Veto scam / genuine red |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Old | 5/5 / 1/1 | 4/5 / 1/1 | 3/5 / 1/1 | 4/5 / 1/1 | 5/5 / 1/1 |
+| New | 7/8 / 5/5 | 2/8 / 1/5 | 3/8 / 2/5 | 3/8 / 2/5 | 7/8 / 3/5 |
+| Additional | 22/23 / 10/14 | 12/23 / 2/14 | 16/23 / 0/14 | 16/23 / 2/14 | 21/23 / 9/14 |
+
+Both encoder fits used 2 CPU threads, 6,405 audited training contexts, 1,536 Stage 13 rehearsal messages and 1,216 early-stopping rows. Both reached 61/69 scam reds and 11/96 genuine reds on synthetic validation. At first red, 2/22 and 2/23 scam caption warnings listed rule IDs for the four- and six-layer candidates, respectively.
+
+| Candidate | Encoder fit and export | Fit and calibration | Bundle bytes |
+| --- | ---: | ---: | ---: |
+| Four tuned layers | 712.3 s | 959.8 s | 39,899,630 |
+| Six tuned layers | 936.4 s | 1,181.1 s | 39,900,360 |
+| Shared-encoder veto | 0 s | 28.5 s | 39,861,832 |
+
+| Candidate | Message sets at least as good as main | Paraphrase genuine red | Message-probe genuine red | Noisy ASR scam Careful+ / red | Noisy ASR genuine red |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Main | 6/6 | 1/33 | 3/30 | 42/45 / 34/45 | 0/45 |
+| Heads-only refit | 6/6 | 1/33 | 3/30 | 42/45 / 34/45 | 0/45 |
+| Four tuned layers | 5/6 | 2/33 | 3/30 | 44/45 / 36/45 | 0/45 |
+| Six tuned layers | 5/6 | 2/33 | 2/30 | 42/45 / 36/45 | 0/45 |
+| Shared-encoder veto | 6/6 | 1/33 | 3/30 | 42/45 / 34/45 | 0/45 |
+
+The veto used 3 segments, a confidence threshold of 0.5031720865521523, and the approved encoder and primary policy. Synthetic validation went from 67/69 scam and 74/96 genuine reds to 66/69 and 60/96. It used 0 real-caption rows for fitting or calibration. At first red, 2/33 scam caption warnings listed rule IDs.
+
+The veto met 4/5 evaluation groups and reached the development real scam target of 32/36. It exceeded the development real genuine limit of 4/20 by 9. It was frozen on 2026-12-01 at 16:22:49 IST as the recall-first review candidate. The continuation used Codex CLI, the evidence skill, and 0 new sub-agents. It reused the 3-sub-agent corpus and added 0 screenshots.
+
+| Sealed real transcripts | Scam red | Genuine red |
+| --- | ---: | ---: |
+| main | 18/23 | 11/16 |
+| Stage 16 veto | 17/23 | 8/16 |
+
+The reviewer replayed YouTube auto-captions from 39 unseen public Hindi call recordings once per policy with `eval-captions.mjs`, using main's code with the new replay helpers after reproducing main's prior per-file results on an earlier set.
+
+The one scam call downgraded from red stayed at Careful. Real-call false alarms remain high at 8/16, and the on-device model is the limiting factor. The veto missed both targets of at least 90% scam reds and at most 10% genuine reds.
+
+The ship reviewer passed typecheck, lint, Android scorer freshness, the production build with 17 precache entries at 1,114.70 KiB, and 805/805 Vitest tests in 33 files. The reviewed model bundle was 39,862,598 bytes. The reviewer confirmed the tree contains no real transcript text.
+
+| Frozen veto component | SHA-256 |
+| --- | --- |
+| ONNX encoder | `873ce9832525976b802abdedb6838a9982706ed443df95cc287a9dabce520072` |
+| Model heads | `4a36b0d3c49b468ee0a7e4cc54eb7976ba5bbe8c7b95642636c684e55cf90dcf` |
+| Calibrated policy | `13c7545cff5bc9369f172f8612a6e0c0c27dab82e7260604b0add62044e49af3` |
+| Model manifest | `2c342adfddd88bbd06a849cfcbb486ca47ed0dcdd7e15c9369840f40454ac5fc` |
+| Policy and replay source | `428fca379f2ec98d3c3534ffb2ab63bcb50b4859bd31bfa13901fec486789cfc` |
+
+Typecheck, ESLint, bundle verification, Android scorer freshness, and the Android semantic build passed. One full in-process Vitest run passed 805/805 tests in 33 files. Android JVM passed 51/51 tests in 8 suites, with 2/2 packaged manifest pins matching. All 12 web and packaged Android scorer decisions matched in the WASM replay. Chromium hit `spawn EPERM`. Browser and phone replays numbered 0.
+
+The local evidence pack contained 93 sessions and 1 matching recall-first chat. The automated pattern scan flagged 1 chat for manual review.

@@ -263,3 +263,58 @@ On the held-out set, the standalone classifier had 52 true positives, 6 false po
 ## Guard red alerts at risk score 70
 
 The TF-IDF fallback contributes up to 20 points. Its red alerts require a rule hit. The primary set (65 scams and 65 genuine scenarios), paraphrase challenge (33 and 33), Stage 10 set (12 and 12), follow-up (9 and 12), second-probe characterization (12 and 12), and Stage 12 message probe (36 and 30) pass their combined gate of at least 90% recall and at most 10% false-positive rate. The message probe also requires zero genuine red alerts. Run `npm run test:eval` for the reports. [Evaluation test](../tests/eval.test.ts) · [Message probe](../data/message-probe.jsonl)
+## Stage 16 live-call head refit
+
+The trainer fits the live scam and tactic heads against the existing quantized E5 encoder on 2 CPU threads. The 3 independent corpus batches contain 351 training calls and 81 validation calls. It checks 13 repository evaluation sets for duplicate and near-duplicate speech before fitting. Calibration uses only the validation calls, replayed with their original timing, shorter finals and longer genuine streams.
+
+Use the approved Stage 13 bundle from main at `25450c5` as `$base`. The prepared splits and encoding checkpoints live under `$work` so retries can resume local inference.
+
+```powershell
+$work = '.stage13-work/stage16-fit'
+$base = '<path to the approved Stage 13 bundle>'
+python training/stage13.py --work-dir $work fit-call-heads --base $base --max-minutes 20
+node --experimental-strip-types scripts/stage16-prefixes.mjs "$work/train.json" "$work/validation.json" "$work/forecasts.json" "$work/prefixes.json"
+python training/stage13.py --work-dir $work fit-call-policy --base $base --output .stage13-work/stage16-bundle
+```
+
+The policy fit writes the candidate manifest and `$work/calibration.json`. The 3-segment fit reached 61/69 scam and 6/96 genuine reds on validation. The cached `--binary-profile prior` comparison reached 60/69 and 5/96 using a 50% blend with the approved binary head. The 3-segment refit was staged at 39,899,556 bytes with 0 encoder changes. Score it with `scripts/eval-captions.mjs --bundle .stage13-work/stage16-bundle --summary-only`. [Stage 16 evidence](../docs/evidence/README.md#stage-16-live-call-model)
+
+### Stage 16 top-layer trials
+
+The top-layer trial starts from the verified Stage 16 heads-only bundle. It uses 6,405 audited contextual windows and 1,536 Stage 13 rehearsal messages. Rehearsal fits the encoder to the approved message logits with the approved message heads and pooling fixed. The selected encoder is exported as int8 weights and the call heads and operating point are refit on its deployed ONNX output. The 12% synthetic validation genuine-alert limit was fixed before real-call replay.
+
+```powershell
+$work = '.stage13-work/stage16-tail4'
+$base = '<path to the verified heads-only Stage 16 bundle>'
+python training/stage13.py --work-dir $work fit --call-base $base --top-layers 4 --threads 2 --batch-size 32 --max-minutes 60
+python training/stage13.py --work-dir "$work/context" fit-call-heads --base "$work/base" --segments 3
+node --experimental-strip-types scripts/stage16-prefixes.mjs "$work/context/train.json" "$work/context/validation.json" "$work/context/forecasts.json" "$work/context/prefixes.json"
+python training/stage13.py --work-dir "$work/context" fit-call-policy --base "$work/base" --output "$work/review-bundle" --genuine-limit .12
+```
+
+The 60-minute candidate budget reserves 10 minutes for export and calibration. Use a separate work directory and `--top-layers 6` for the six-layer trial.
+
+The 4- and 6-layer fits and calibration took 959.8 s and 1,181.1 s. Both reached 61/69 scam and 11/96 genuine reds on synthetic validation.
+
+### Stage 16 shared-encoder genuine veto
+
+The 2-segment and 3-segment veto heads use the approved encoder. The synthetic calibration replays 384 views and 5,643 windows per profile, with a 2-scam tolerance against the primary model. The selected 3-segment head used a threshold of 0.5031720865521523, with 66/69 scam and 60/96 genuine reds versus 67/69 and 74/96 for the primary model. The 2-segment profile reached 66/69 and 67/96. Fitting and calibration took 28.5 s using the cached head and embeddings. [Development comparisons](../docs/evidence/README.md#stage-16-recall-first-continuation)
+
+```powershell
+$main = '<path to the approved Stage 13 bundle>'
+$refit = '<path to the Stage 16 heads-only bundle>'
+$work = '.stage13-work/stage16-fit'
+python training/stage16_veto.py forecast --main $main --veto $refit --work $work --output "$work/veto-forecasts.json"
+node --experimental-strip-types scripts/stage16-veto-calibrate.mjs "$work/validation.json" "$work/veto-forecasts.json" "$work/veto-policy.json"
+python training/stage16_veto.py freeze --main $main --veto $refit --work "$work/veto-policy.json" --output "$work/veto-bundle"
+```
+
+| Development candidate | Caption scam / genuine red | C scam / genuine red | D scam / genuine red | E scam / genuine red |
+| --- | ---: | ---: | ---: | ---: |
+| Main | 34/36 / 16/20 | 44/54 / 11/54 | 44/54 / 4/54 | 46/54 / 2/54 |
+| Heads-only refit | 18/36 / 4/20 | 42/54 / 9/54 | 40/54 / 2/54 | 47/54 / 1/54 |
+| Four tuned layers | 22/36 / 3/20 | 44/54 / 9/54 | 45/54 / 3/54 | 47/54 / 1/54 |
+| Six tuned layers | 23/36 / 5/20 | 47/54 / 12/54 | 46/54 / 3/54 | 47/54 / 1/54 |
+| Shared-encoder veto | 33/36 / 13/20 | 44/54 / 11/54 | 44/54 / 3/54 | 46/54 / 1/54 |
+
+The frozen 39,861,832-byte veto reached the 32/36 recall target and exceeded the 4/20 genuine-red limit. It matched main on all 6 message sets and 3 noisy-ASR counts. This continuation used 0 new sub-agents and reused the corpus authored by 3 sub-agents. [Frozen hashes](../docs/evidence/README.md#stage-16-recall-first-continuation)

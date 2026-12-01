@@ -156,7 +156,7 @@ These historical CPU measurements cover the eight current synthetic clips with t
 
 - Web detection depends on the words Whisper hears. Noise, accents, mixed languages or a slow device can cause misses. During an Android cellular call, run the browser on a second device or use the native Android app. After a call or message, paste the suspicious words into **Try it**.
 - English and auto-language clip checks use Whisper Base (about 77 MB). Live guarding and clip checks use Whisper Small (about 250 MB) for Hindi. The live guard prompt shows the larger model size and Wi-Fi guidance before you start. The shared speech runtime adds about 23 MB before compression. A first download needs a connection, and browsers can evict cached files.
-- A genuine request for a shared-login OTP can trigger a warning. A low score cannot establish the caller's identity. The text detector looks for scam tactics in what was said, including in computer-generated speech. Real-call detection accuracy is still unmeasured.
+- A genuine request for a shared-login OTP can trigger a warning. A low score cannot establish the caller's identity. The owner's OnePlus baseline flagged 12 of 15 recorded scam calls and 3 of 9 genuine calls. [Stage 15 results](docs/evidence/README.md#stage-15-real-world-accuracy)
 
 ## Check your own audio file
 
@@ -186,7 +186,26 @@ npm run build
 - On Windows, launch tests from an uppercase drive-letter path such as `C:\Users\DELL\callguard` if Vitest reports `Cannot read properties of undefined (reading 'config')` from a lowercase path.
 - On Linux, install from the project root so `.npmrc` skips the unused ONNX Runtime CUDA download.
 - Use Python 3.13 in a virtual environment for classifier training. Run `python -m pip install -r training/requirements.txt` and `python training/train.py` from the repo root. [Training and reproducibility](training/README.md)
-- AI scam model (beta), runs on this device. The live guard uses the frozen contextual E5 model when available and rolling rules plus TF-IDF while it loads or fails. On 54 scam and 54 genuine sealed calls, the model flagged 44 scams and 11 genuine calls. The targets are at least 90% scam recall and at most 10% genuine alerts. [Stage 13 decision](docs/evidence/README.md#stage-13-decision)
+- AI scam model (beta), runs on this device. The live guard uses contextual E5 when available and rolling rules plus TF-IDF while it loads or fails. The Stage 16 genuine-confidence veto can lower model-only red warnings to Careful. [Stage 16 evidence](docs/evidence/README.md#stage-16-recall-first-continuation)
+
+| Stage 16 candidate | Real scam red | Real genuine red | C scam / genuine red | D scam / genuine red | E scam / genuine red |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Main | 34/36 | 16/20 | 44/54 / 11/54 | 44/54 / 4/54 | 46/54 / 2/54 |
+| Heads-only refit | 18/36 | 4/20 | 42/54 / 9/54 | 40/54 / 2/54 | 47/54 / 1/54 |
+| Four tuned layers | 22/36 | 3/20 | 44/54 / 9/54 | 45/54 / 3/54 | 47/54 / 1/54 |
+| Six tuned layers | 23/36 | 5/20 | 47/54 / 12/54 | 46/54 / 3/54 | 47/54 / 1/54 |
+| Shared-encoder veto | 33/36 | 13/20 | 44/54 / 11/54 | 44/54 / 3/54 | 46/54 / 1/54 |
+
+All rows above are development results. The frozen candidate reached the target of at least 32/36 real scam reds and exceeded the genuine-alert limit of 4/20.
+
+| Sealed real transcripts | Scam red | Genuine red |
+| --- | ---: | ---: |
+| main | 18/23 | 11/16 |
+| Stage 16 veto | 17/23 | 8/16 |
+
+The reviewer replayed YouTube auto-captions from 39 unseen public Hindi call recordings once per policy with `eval-captions.mjs`, using main's code with the new replay helpers after reproducing main's prior per-file results on an earlier set.
+
+The one scam call downgraded from red stayed at Careful. Real-call false alarms remain high at 8/16, and the on-device model is the limiting factor. The veto missed both targets of at least 90% scam reds and at most 10% genuine reds.
 
 ## Stack and hosting
 
