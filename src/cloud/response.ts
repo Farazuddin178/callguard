@@ -1,4 +1,4 @@
-import { redactCallText } from './privacy.ts'
+import { redactCallText } from './privacy.js'
 
 const verdicts = ['scam', 'unsure', 'genuine'] as const
 const phrases = ['reason_en', 'reason_hi', 'advice_en', 'advice_hi'] as const

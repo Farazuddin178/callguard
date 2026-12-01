@@ -1,6 +1,6 @@
 import { createHmac, randomBytes } from 'node:crypto'
-import { askOpenAI, DEFAULT_CLOUD_MODEL } from '../scripts/cloud-openai.ts'
-import { CLOUD_TEXT_LIMIT, CLOUD_TIMEOUT, redactCallText } from '../src/cloud/privacy.ts'
+import { askOpenAI, DEFAULT_CLOUD_MODEL } from '../scripts/cloud-openai.js'
+import { CLOUD_TEXT_LIMIT, CLOUD_TIMEOUT, redactCallText } from '../src/cloud/privacy.js'
 
 const BODY_LIMIT = 16_384
 const RATE_WINDOW = 60_000

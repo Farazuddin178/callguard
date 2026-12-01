@@ -1,5 +1,5 @@
-import { cloudSchema, parseCloudAnswer } from '../src/cloud/response.ts'
-import type { CloudLanguage } from '../src/cloud/privacy.ts'
+import { cloudSchema, parseCloudAnswer } from '../src/cloud/response.js'
+import type { CloudLanguage } from '../src/cloud/privacy.js'
 
 export const DEFAULT_CLOUD_MODEL = 'gpt-5.4-mini'
 export const CLOUD_PROMPT = `You assess Indian phone scams for older adults. Understand English, Hindi and Hinglish.
