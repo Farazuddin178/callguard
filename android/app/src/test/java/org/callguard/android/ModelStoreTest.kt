@@ -23,9 +23,11 @@ class ModelStoreTest {
             downloads++
             bytes.inputStream().use(useStream)
         }
-        store.install(expected)
+        val progress = mutableListOf<Int>()
+        store.install(expected) { progress.add(it) }
         store.install(expected)
         assertEquals(1, downloads)
+        assertEquals(100, progress.last())
         assertEquals(expected.sha256, root.resolve("fixture/.verified").readText())
         assertEquals("am/final.mdl", root.resolve("fixture/am/final.mdl").readText())
         assertTrue(store.deleteAll())

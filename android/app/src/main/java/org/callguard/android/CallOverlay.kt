@@ -19,7 +19,7 @@ import android.widget.TextView
 import kotlin.math.abs
 
 internal class CallOverlay(private val service: CallGuardAccessibilityService) {
-    enum class Action { GUARD, STOP, SHOW_CALL, SHOW_WARNING, HUNG_UP, DIAL, FAMILY, SETUP, ASK_AI }
+    enum class Action { GUARD, STOP, SHOW_CALL, SHOW_WARNING, HUNG_UP, DIAL, FAMILY, SETUP, FIX_SETUP, ASK_AI }
 
     private data class Content(
         val overlay: Overlay,
@@ -38,6 +38,7 @@ internal class CallOverlay(private val service: CallGuardAccessibilityService) {
         val cloudEnabled: Boolean,
         val cloudPending: Boolean,
         val cloudMessage: String?,
+        val startIssue: Int?,
     )
 
     private val windows = requireNotNull(service.getSystemService(WindowManager::class.java))
@@ -53,6 +54,7 @@ internal class CallOverlay(private val service: CallGuardAccessibilityService) {
         hearing: HearingStatus, setupAfterCall: Boolean, engine: RecognitionEngine?,
         preview: List<PillWords>, practiceMs: Long?,
         cloudEnabled: Boolean, cloudPending: Boolean, cloudMessage: String?,
+        startIssue: Int?,
     ): Boolean {
         if (overlay == Overlay.HIDDEN) {
             remove()
@@ -65,7 +67,7 @@ internal class CallOverlay(private val service: CallGuardAccessibilityService) {
         }
         val content = Content(overlay, language, reasons, risk?.rules?.isEmpty() == true,
             microphone, inCall, practice, voiceUnavailable, family,
-            hearing, engine, setupAfterCall, practiceMs, cloudEnabled, cloudPending, cloudMessage)
+            hearing, engine, setupAfterCall, practiceMs, cloudEnabled, cloudPending, cloudMessage, startIssue)
         if (content == current) {
             showWords(preview)
             return true
@@ -121,6 +123,16 @@ internal class CallOverlay(private val service: CallGuardAccessibilityService) {
         if (c.overlay == Overlay.MODEL_SETUP) {
             panel.background = context.rounded(paper)
             panel.overlayButton(R.string.android_open_language_setup, Action.SETUP, green, Color.WHITE)
+            panel.overlayButton(R.string.close, Action.STOP, paper, ink)
+            return panel
+        }
+        if (c.overlay == Overlay.MODELS) {
+            val reason = requireNotNull(c.startIssue)
+            panel.background = context.rounded(paper)
+            panel.label(context.getString(reason))
+            val setupRequired = reason == SetupStep.MICROPHONE.blockerMessage() || reason == SetupStep.SPEECH.blockerMessage()
+            if (setupRequired) panel.overlayButton(R.string.android_setup_open, Action.FIX_SETUP, green, Color.WHITE)
+            else panel.overlayButton(R.string.android_setup_retry, Action.GUARD, green, Color.WHITE)
             panel.overlayButton(R.string.close, Action.STOP, paper, ink)
             return panel
         }
@@ -197,7 +209,6 @@ internal class CallOverlay(private val service: CallGuardAccessibilityService) {
         val canFix = c.inCall && (missing.isNotEmpty() || c.microphone && c.language == CallLanguage.EN)
         if (canFix && c.setupAfterCall) label(context.getString(R.string.android_setup_queued), color = foreground)
         else if (canFix) panelSetupButton(c.overlay == Overlay.RED_PILL)
-        if (c.overlay == Overlay.MODELS) overlayButton(R.string.close, Action.STOP, paper, ink)
     }
 
     private fun LinearLayout.panelSetupButton(onRed: Boolean) {

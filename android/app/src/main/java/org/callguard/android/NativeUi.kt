@@ -2,6 +2,7 @@ package org.callguard.android
 
 import android.Manifest
 import android.content.Context
+import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
@@ -12,6 +13,7 @@ import android.graphics.drawable.RippleDrawable
 import android.content.res.ColorStateList
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
@@ -23,11 +25,17 @@ import java.util.Locale
 import java.util.concurrent.Executor
 
 internal object NativeSettings {
-    val permissions = arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.READ_PHONE_STATE)
     var modelMaintenance = false
     private fun prefs(context: Context) = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
-    fun ready(context: Context) = microphonePermission(context) && phonePermission(context)
+    fun accessibility(context: Context): AccessibilitySetup {
+        if (CallGuardAccessibilityService.instance != null) return AccessibilitySetup.BOUND
+        val component = ComponentName(context, CallGuardAccessibilityService::class.java)
+        val enabled = Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
+        return if (enabled.orEmpty().split(':').any { ComponentName.unflattenFromString(it) == component }) {
+            AccessibilitySetup.UNBOUND
+        } else AccessibilitySetup.NEEDED
+    }
     fun microphonePermission(context: Context) =
         context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
     fun phonePermission(context: Context) =
