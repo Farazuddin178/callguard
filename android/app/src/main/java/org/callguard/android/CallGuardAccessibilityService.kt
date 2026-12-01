@@ -200,10 +200,10 @@ class CallGuardAccessibilityService : AccessibilityService() {
             ) {
                 captureFailed(current)
             } else {
-                current.platform?.checkProgress(now)
+                val activityAt = current.capture?.lastActivityAt() ?: 0
+                current.platform?.checkProgress(now, activityAt)
                 if (session !== current) return@let
                 if (current.countsStart != 0L && now - current.countsStart >= 60_000) reportCounts(current, now)
-                val activityAt = current.capture?.lastActivityAt() ?: 0
                 if (activityAt > 0) state.soundActivity(activityAt)
                 if (state.checkSilence(now)) {
                     releaseCapture()
@@ -388,7 +388,8 @@ class CallGuardAccessibilityService : AccessibilityService() {
         val playbackStartedAt = current.playbackStartedAt
         if (current.clip != null && playbackStartedAt == null) return
         val speech = current.capture?.snapshot() ?: return
-        if (speech.revision == current.revision) return
+        if (speech.revision == current.revision &&
+            !current.engine.hasUnscoredFinal(speech, current.captureEpoch, playbackStartedAt)) return
         current.throttle.changed()
         val now = SystemClock.elapsedRealtime()
         val delay = current.throttle.remaining(now) ?: return
@@ -445,7 +446,8 @@ class CallGuardAccessibilityService : AccessibilityService() {
                     speakWarning()
                 }
             } else render()
-            if (session === current && current.cloudPolicy != null) {
+            if (session === current && current.cloudPolicy != null &&
+                !current.engine.hasUnscoredFinal(speech, epoch, playbackStartedAt)) {
                 val lastFinal = speech.cloudFinals.maxOfOrNull { it.chunkAt }
                 if (lastFinal != null && lastFinal > current.scoredCloudFinal) {
                     current.scoredCloudFinal = lastFinal

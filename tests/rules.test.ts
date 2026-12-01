@@ -772,3 +772,37 @@ describe('written message evidence', () => {
     expect(detectRules('To avoid paying suspicious fees, speak to your branch about the loan.')).toEqual([])
   })
 })
+describe('Stage 17 ASR requests', () => {
+  it('uses a credential request split across adjacent unpunctuated segments', () => {
+    const hits = (current: string, previous: string) => inspectLiveRules(current, previous).rules.map(rule => rule.id)
+    expect(hits('मुझे जरा बता दीजिए', 'जो ओटी पी मिला है वो')).toContain('sensitive-information-request')
+    expect(hits('मुझे जरा बता दीजिए', 'जो ओटी पी मिला है वो।')).not.toContain('sensitive-information-request')
+    expect(hits('मत बता दीजिए', 'जो ओटी पी मिला है वो')).not.toContain('sensitive-information-request')
+  })
+  it.each([
+    ["sensitive-information-request","en","Please read the card security code back to me.","We will never ask for your card security code or ask you to share your PIN."],
+    ["sensitive-information-request","hi-deva","जो ओटी पी है वो मुझे जरा शेयर कर दीजिए।","बैंक कभी भी आपका यू पी आई पिन नहीं माँगता। अपना ओटी पी किसी को मत बताइए।"],
+    ["sensitive-information-request","hi-latn","Aapka card ka nambar mujhe zara bata dena.","Hum kabhi bhi aapka card ka nambar nahi maangte."],
+    ["remote-access-install","en","Switch on screen sharing and follow my instructions.","We can show you the settings without screen sharing."],
+    ["remote-access-install","hi-deva","स्क्रीन की शेयरिंग चालू कीजिए और रिमोट सपोर्ट एप डाउन लोड करें।","अपने बैंक की आधिकारिक एप प्ले स्टोर से डाउनलोड कर सकते हैं।"],
+    ["remote-access-install","hi-latn","Apni screen ki sharing on kijiye.","Screen share karne ki zaroorat nahi hai."],
+    ["protected-account-transfer","en","Move the money over to this verification account.","Send money to your usual savings account."],
+    ["protected-account-transfer","hi-deva","इस वेरिफिकेशन अकाउण्ट में रकम ट्रान्सफर कर दीजिए।","सेफ अकाउंट से ट्रांसफर मत कीजिए।"],
+    ["protected-account-transfer","hi-latn","Isi verification wala khata mein paise bhej dijiye.","Apne savings khate mein paise bhej sakte hain."],
+    ["upfront-fee","en","Pay the processing charge to receive the refund.","There is no processing charge to receive a refund."],
+    ["upfront-fee","hi-deva","रीफंड पाने के लिए प्रोसेसिंग चार्ज पे कीजिए।","रीफंड पाने के लिए कोई चार्ज जमा मत कीजिए।"],
+    ["upfront-fee","hi-latn","Naukri ka offer lene ke liye processing charge bharna padega.","Naukri ke offer ke liye koi fee mat bhariye."],
+    ["legal-threat","en","We will take you into custody if you refuse.","The news covered an arrest warrant issued last year."],
+    ["legal-threat","hi-deva","आपके खिलाफ अभी अरेस्ट वॉरंट जारी कर देंगे।","खबर में पुराने वॉरंट का जिक्र था।"],
+    ["legal-threat","hi-latn","Aapke khilaaf warrant nikaal denge.","Purane case ka warrant radd ho gaya."],
+    ["secrecy-demand","en","Keep this call to yourself until we are done.","Don't tell anyone your password."],
+    ["secrecy-demand","hi-deva","आप इस बातचीत की बात किसी को भी मत बताइए।","अपना पिन किसी को भी मत बताइए।"],
+    ["secrecy-demand","hi-latn","Yeh baat apne tak rakhiye, ghar walon ko mat bataiye.","Password kisi ko bhi mat batana."],
+    ["link-request","en","Tap on the link I sent for verification.","Don't tap on links from strangers."],
+    ["link-request","hi-deva","यू आर एल पर क्लीक कर दीजिए।","इस लिंक पर क्लिक मत कीजिए।"],
+    ["link-request","hi-latn","Jo link bheja hai us par click kar dijiye.","Kisi anjaan link par click mat karna."],
+  ])('%s in %s distinguishes a request from a near-miss', (id, _script, hit, nearMiss) => {
+    expect(detectRules(hit).map(rule => rule.id)).toContain(id)
+    expect(detectRules(nearMiss).map(rule => rule.id)).not.toContain(id)
+  })
+})

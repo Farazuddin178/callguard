@@ -101,6 +101,11 @@ internal class ScoreEngine(private val context: Context) : AutoCloseable {
         }
     }
 
+    fun hasUnscoredFinal(speech: SpeechSnapshot, epoch: Int, earliestAt: Long?): Boolean =
+        semantic?.ready == true && speech.nextFinal(
+            if (windowEpoch == epoch) lastFinalAt else Long.MIN_VALUE, earliestAt,
+        ) != null
+
     fun score(candidates: List<SpeechInput>, language: CallLanguage, speech: SpeechSnapshot,
         epoch: Int, earliestAt: Long?, callback: (TimedRisk?) -> Unit) {
         if (windowEpoch != epoch) {
@@ -109,7 +114,7 @@ internal class ScoreEngine(private val context: Context) : AutoCloseable {
             modelActive = false
         }
         val encoder = semantic
-        val final = speech.latestFinal?.takeIf { it.chunkAt > lastFinalAt && (earliestAt == null || it.chunkAt >= earliestAt) }
+        val final = speech.nextFinal(lastFinalAt, earliestAt)
         val window = final ?: speech.latestWindow?.takeIf { earliestAt == null || it.chunkAt >= earliestAt }
         val alternate = speech.alternateWindow?.takeIf { earliestAt == null || it.chunkAt >= earliestAt }
         val primary = window ?: alternate ?: candidates.last()

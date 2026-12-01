@@ -7,6 +7,31 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 class RecognitionPolicyTest {
+    @Test fun recentAudioWithoutNewTextUsesBoundedRetries() {
+        val restarts = RecognitionRestarts()
+        val delays = (0..3).map {
+            val progress = RecognitionProgress()
+            progress.heard("same partial", false)
+            assertFalse(progress.stalled(100, 100, 100))
+            progress.heard("same partial", false)
+            assertFalse(progress.stalled(10_099, 10_099, 100))
+            assertTrue(progress.stalled(10_100, 10_100, 100))
+            restarts.nextDelay(retryable = true)
+        }
+        assertEquals(listOf(250L, 500L, 1_000L, null), delays)
+    }
+
+    @Test fun silenceAndNewHypothesesResetTheStallTimer() {
+        val progress = RecognitionProgress()
+        assertFalse(progress.stalled(500, 100, 200))
+        assertFalse(progress.stalled(1_000, 1_000, 200))
+        assertFalse(progress.stalled(11_000, 1_000, 200))
+        assertFalse(progress.stalled(11_100, 11_100, 200))
+        progress.heard("new words", false)
+        assertFalse(progress.stalled(21_100, 21_100, 200))
+        progress.heard("new words", true)
+        assertFalse(progress.stalled(31_100, 31_100, 200))
+    }
     @Test fun fallbackDiagnosticsPreserveNumericPlatformCodesAndSeparateRetryExhaustion() {
         val retryable = setOf(3, 4, 6, 7, 8, 10, 11)
         for (code in 1..15) {

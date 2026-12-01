@@ -38,7 +38,30 @@ internal enum class OfflineModel { CHECKING, INSTALLED, DOWNLOADABLE, PENDING, U
 
 internal enum class PlatformFallback {
     CREATION_FAILED, PIPE_OPEN_FAILED, PIPE_WRITE_FAILED, PIPE_READ_FAILED, PIPE_STALLED,
-    START_FAILED, SESSION_ENDED, PROVIDER_ERROR, RETRIES_EXHAUSTED, CAPTURE_FAILED,
+    START_FAILED, SESSION_ENDED, PROVIDER_ERROR, RETRIES_EXHAUSTED, CAPTURE_FAILED, TEXT_STALLED,
+}
+
+/** A reader that accepts PCM can still stop producing hypotheses. */
+internal class RecognitionProgress {
+    private var lastText = ""
+    private var activeSince = 0L
+
+    fun heard(text: String, final: Boolean) {
+        val words = text.trim()
+        if (words.isNotEmpty() && (final || words != lastText)) {
+            lastText = if (final) "" else words
+            activeSince = 0
+        }
+    }
+
+    fun stalled(now: Long, activityAt: Long, firstAudioAt: Long): Boolean {
+        if (activityAt < firstAudioAt || now - activityAt > 1_000) {
+            activeSince = 0
+            return false
+        }
+        if (activeSince == 0L) activeSince = activityAt
+        return activityAt - activeSince >= 10_000
+    }
 }
 
 internal data class PlatformSpeechError(val code: Int, val retryable: Boolean)
