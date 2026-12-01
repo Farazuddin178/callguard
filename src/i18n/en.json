@@ -486,7 +486,7 @@
     "changed-payment-account": "The sender redirects a payment to new account details. Confirm the change with the recipient using a number you already know.",
     "deceptive-earnings": "The offer promises easy money for small tasks or unusually high investment returns. Check the employer or investment provider independently before paying.",
     "suspicious-loan-offer": "The offer promises easy loan approval or quick credit repair and directs you to its link or number. Ask your bank about the offer.",
-    "sensitive-information-request": "They asked for a code, PIN, card detail or password. Keep bank and payment codes private. If you shared one, call your bank on a number you trust.",
+    "sensitive-information-request": "They asked for a code, PIN, card detail or password. Keep bank, payment and remote support codes private. If you shared one during a bank or payment call, call your bank on a number you trust.",
     "official-impersonation": "They introduced themselves as an officer or claimed to speak for an authority. Hang up and check using the office’s publicly listed number.",
     "digital-arrest": "They said you are under digital arrest. Police do not arrest people over a call. Hang up and tell someone you trust.",
     "legal-threat": "They threatened arrest, a case or a frozen account. End the call and check with your bank or local police directly.",
@@ -496,7 +496,7 @@
     "telecom-block-ivr": "They threatened a phone cutoff and asked you to use the keypad to reach an officer or customer care. Hang up and check in your provider’s usual app or on its official number.",
     "telecom-misuse-cutoff": "They claimed to be from the telecom regulator and said your phone number was misused and would be blocked. Hang up and verify with your mobile provider directly.",
     "time-pressure": "The sender or caller pressures you to act quickly. Pause and check the request independently.",
-    "remote-access-install": "The sender asks you to install an app they provided or to share access to your screen. Stop and check with someone you trust.",
+    "remote-access-install": "They asked you to install or open a remote support app, or to share your screen. Stop and check with someone you trust before giving access.",
     "link-request": "They pointed you to a link or asked you to open something they sent. Leave it unopened and use the official app or website you normally use.",
     "protected-account-transfer": "The caller asked you to move money to a so-called safe account. Keep your money where it is and call your bank directly.",
     "illegal-parcel-claim": "They said an illegal parcel or items in a shipment were linked to your name or ID. Hang up and check with the courier directly. Keep your details and money private.",
@@ -505,6 +505,7 @@
     "failed-delivery-request": "They said a delivery failed and asked you to update details, open a link or pay a fee. Check with the courier using its official app or number.",
     "prize-claim-request": "They offered a prize and asked for personal details or told you to open a link. Keep your details private and leave the link unopened.",
     "emergency-transfer": "An urgent request asks you to send money, sometimes from a new number or to another account. Call the person or organisation on their usual number before paying.",
-    "upfront-fee": "They asked for money before releasing a delivery, prize, job offer, loan, refund or payout. Check with the provider through a contact you trust before paying."
+    "upfront-fee": "They asked for money before releasing a delivery, prize, job offer, loan, refund or payout. Check with the provider through a contact you trust before paying.",
+    "refund-action-request": "They used a refund or payment reversal to ask you to take action. End the call and check the payment in your bank or payment app."
   }
 }

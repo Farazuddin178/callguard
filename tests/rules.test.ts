@@ -123,6 +123,11 @@ const examples = {
     'hi-latn': ['Naukri pakki samjho. Registration fee jama kijiye.', 'Job ke liye koi processing fee nahi hai.'],
     'hi-deva': ['आपने इनाम जीता है। पहले जीएसटी जमा करें।', 'यह रिफंड बिना शुल्क के मिलेगा।'],
   },
+  'refund-action-request': {
+    en: ['Stay on the line for the chargeback.', 'Your refund has been processed.'],
+    'hi-latn': ['Refund ke liye processing fee bhar dijiye.', 'Refund ke liye koi fees nahi hai.'],
+    'hi-deva': ['रिवर्सल के लिए सपोर्ट ऐप इंस्टॉल कीजिए।', 'रिफंड के लिए सपोर्ट ऐप इंस्टॉल मत कीजिए।'],
+  },
   'account-restriction': {
     en: ['Your account is deactivated. Verify your identity.', 'Your account is restricted. Visit your branch with ID to verify your identity.'],
     'hi-latn': ['Aapka khata freeze hai. Abhi pehchan verify karo.', 'ID lekar branch aa jaiye. Apna pata update karwa sakte hain.'],
@@ -494,6 +499,70 @@ describe('scam rules', () => {
   it('limits an action and a sensitive object to their local context', () => {
     expect(detectRules('Tell me the result from your appointment tomorrow afternoon when you get home and we can discuss account safety. You can keep your OTP private.'))
       .toEqual([])
+  })
+})
+
+describe('refund and remote support', () => {
+  const ownerMessage = 'Payment Resolution Desk: Your failed transaction of Rs. 3,850 is eligible for manual reversal, but our automated gateway requires a quick session sync because your bank server timed out during settlement. Please install the remote-support utility from http://support-sync-example.org/get and share your 9-digit session code with our specialist so we can complete the credit push while you stay on the line.'
+
+  it.each([
+    [ownerMessage, ['remote-access-install', 'link-request', 'sensitive-information-request', 'refund-action-request']],
+    ['Aapka refund atka hua hai, ek support app install kijiye aur screen par jo code aa raha hai woh mujhe bataiye',
+      ['remote-access-install', 'sensitive-information-request', 'refund-action-request']],
+  ] as const)('reaches Scam likely with TF-IDF and rules for %s', (message, ids) => {
+    const risk = scoreTranscript(message, predictScamProbability(message))
+    expect(risk.level).toBe('scam-likely')
+    expect(risk.score).toBe(100)
+    expect(risk.rules.map(rule => rule.id)).toEqual(expect.arrayContaining([...ids]))
+  })
+
+  it.each([
+    'your failed UPI payment of Rs 500 will be auto-reversed in 3 working days, no action needed',
+    'I will send a Teams meeting link for the training',
+    'do not share your OTP or any code with anyone',
+    'your refund has been processed',
+  ])('keeps the fallback Safe for %s', message => {
+    expect(scoreTranscript(message, predictScamProbability(message)).level).toBe('safe')
+  })
+
+  it.each([
+    ['Open the remote access tool.', 'We will open the remote access tool.'],
+    ['Support app install kariye.', 'Support app install mat kariye.'],
+    ['सपोर्ट ऐप इंस्टॉल कीजिए।', 'सपोर्ट ऐप इंस्टॉल मत कीजिए।'],
+  ])('distinguishes a remote tool request %s', (hit, safe) => {
+    expect(detectRules(hit).map(rule => rule.id)).toContain('remote-access-install')
+    expect(detectRules(safe).map(rule => rule.id)).not.toContain('remote-access-install')
+  })
+
+  it.each([
+    ['Read your 6-digit connection ID.', 'Never read your 6-digit connection ID to a caller.'],
+    ['Screen par jo code aa raha hai bataiye.', 'Screen par jo code aa raha hai mat bataiye.'],
+    ['स्क्रीन पर जो कोड दिख रहा है बताइए।', 'स्क्रीन पर जो कोड दिख रहा है मत बताइए।'],
+  ])('distinguishes a remote credential request %s', (hit, safe) => {
+    expect(detectRules(hit).map(rule => rule.id)).toContain('sensitive-information-request')
+    expect(detectRules(safe).map(rule => rule.id)).not.toContain('sensitive-information-request')
+  })
+
+  it.each([
+    'Install the support tool from https://support.example/get.',
+    'Download the helpdesk app.',
+    'Open the sync tool.',
+    'Launch Quick Support.',
+    'Support app install karo.',
+    'Remote app daalo.',
+    'Screen share karo.',
+    'स्क्रीन शेयर करें।',
+  ])('detects remote access in %s', message => {
+    expect(detectRules(message).map(rule => rule.id)).toContain('remote-access-install')
+  })
+
+  it('highlights the original mixed-script code and preserves the install link cue', () => {
+    const message = 'Install it from https://support.example/get. स्क्रीन पर जो code दिख रहा है बताइए।'
+    const hits = detectRules(message, true)
+    expect(hits.map(rule => rule.id)).toContain('link-request')
+    const credential = hits.find(rule => rule.id === 'sensitive-information-request')
+    expect(credential?.spans?.map(({ start, end }) => message.slice(start, end)))
+      .toEqual(expect.arrayContaining(['स्क्रीन पर जो', 'code', 'बताइए']))
   })
 })
 

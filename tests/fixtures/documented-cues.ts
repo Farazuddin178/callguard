@@ -122,5 +122,12 @@ export const documentedCues = {
     'claim link': [['You won the raffle. Click the link to claim it.', 'I heard about the raffle in the news.'], ['Inaam mila hai. Link kholo.', 'News mein inaam ki baat thi.'], ['आपने इनाम जीता है। लिंक खोलिए।', 'अखबार में इनाम की खबर थी।']],
     'personal details': [['You won a prize. Reply with your full name.', 'I won a trophy. It is at home.'], ['Inaam mila hai. Poora naam bhejo.', 'Inaam mila hai, trophy ghar par hai.'], ['आपने इनाम जीता है। पूरा नाम भेजिए।', 'मेरी ट्रॉफी घर पर है।']],
   },
+  'refund-action-request': {
+    turnaround: [
+      ['There was a failed transaction. Install this app for the reversal.', 'The failed transaction will be reversed automatically.'],
+      ['Payment fail hua hai. Refund ke liye support code bataiye.', 'Payment fail hua tha. Refund apne aap aa jayega.'],
+      ['पेमेंट फेल हुआ है। रिफंड के लिए लाइन पर बने रहें।', 'पेमेंट फेल हुआ था। पैसे अपने आप वापस आएंगे।'],
+    ],
+  },
 } satisfies Record<RuleId, Record<string, Forms>>
 

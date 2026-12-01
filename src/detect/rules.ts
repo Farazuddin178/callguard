@@ -323,6 +323,11 @@ function instruction(scope: Scope, action: Span, object: Span, followingNegation
     .some((actor) => actor.end === action.start)
 }
 
+function listenerInstruction(scope: Scope, action: Span, object: Span, followingNegationGap = 1): boolean {
+  return instruction(scope, action, object, followingNegationGap)
+    && !spans(scope.clause, 'announcedAction').some(actor => actor.end === action.start)
+}
+
 function requestCredential(scope: Scope, explicit = false): boolean {
   const { clause } = scope
   const requested = (action: Span, object: Span) => {
@@ -343,6 +348,11 @@ function requestCredential(scope: Scope, explicit = false): boolean {
   }
   if (explicit) return pair(clause, 'request', 'explicitCredential', 9, requested)
   return pair(clause, 'request', 'credential', 9, requested)
+    || pair(clause, 'request', 'remoteSessionCredential', 9, (action, object) =>
+      listenerInstruction(scope, action, object) && requested(action, object))
+    || pair(clause, 'screenCodeIntro', 'code', 0, (intro, code) =>
+      intro.end === code.start && pair(clause, 'request', 'code', 9, (action, object) =>
+        object === code && requested(action, enclosing(intro, code))))
     || pair(clause, 'request', 'code', 9, (action, object) =>
       near(clause, object, 'codeContext', 4) && requested(action, object),
     )
@@ -533,6 +543,8 @@ function linkRequest(scope: Scope): boolean {
   const requested = (action: Span, target: Span) => instruction(scope, action, target)
   return pair(clause, 'activate', 'link', 6, requested)
     || pair(clause, 'activate', 'url', 3, requested)
+    || (['url', 'link'] as const).some(target => pair(clause, 'appInstall', target, 12,
+      (action, destination) => listenerInstruction(scope, action, destination)))
     || messageLink(scope)
     || indirectVerificationLink(scope)
     || (['url', 'link', 'linkPointer'] as const).some(target =>
@@ -909,9 +921,26 @@ type RuleDefinition = {
 }
 
 function installRemoteAccess(scope: Scope): boolean {
-  return pair(scope.clause, 'install', 'software', 7, (action, app) => instruction(scope, action, app))
-    || (has(scope.previous, 'software') && pair(scope.clause, 'install', 'appReference', 3, (action, app) =>
-      instruction(scope, action, app)))
+  const { clause } = scope
+  const requested = (action: Span, app: Span) => listenerInstruction(scope, action, app)
+  return pair(clause, 'install', 'software', 7, (action, app) => instruction(scope, action, app))
+    || pair(clause, 'install', 'remoteTool', 7, requested)
+    || pair(clause, 'remoteInstall', 'remoteTool', 3, requested)
+    || cueMatches(clause, 'screenShare', share => requested(share, share))
+    || (has(scope.previous, 'software') && pair(clause, 'install', 'appReference', 3,
+      (action, app) => instruction(scope, action, app)))
+}
+
+function refundActionRequest(scope: Scope): boolean {
+  const { clause } = scope
+  const requested = (action: Span, target: Span) => listenerInstruction(scope, action, target, 2)
+  return (installRemoteAccess(scope) || requestCredential(scope)
+    || pair(clause, 'appInstall', 'application', 5, requested)
+    || pair(clause, 'appInstall', 'url', 6, requested)
+    || pair(clause, 'feePayment', 'releaseCharge', 7, requested)
+    || pair(clause, 'feePayment', 'fee', 7, requested)
+    || cueMatches(clause, 'stayOnLine', stay => requested(stay, stay)))
+    && [scope, ...priorScopes(scope)].some(context => hasDirectCue(context, 'refundContext'))
 }
 
 export const rules = [
@@ -951,6 +980,7 @@ export const rules = [
   { id: 'telecom-block-ivr', category: 'service-disruption', weight: 75, matches: telecomBlockIvr },
   { id: 'telecom-misuse-cutoff', category: 'service-disruption', weight: 75, matches: telecomMisuseCutoff },
   { id: 'upfront-fee', category: 'advance-fee', weight: 75, matches: demandFee },
+  { id: 'refund-action-request', category: 'advance-fee', weight: 25, matches: refundActionRequest },
   { id: 'deceptive-earnings', category: 'advance-fee', weight: 75, matches: deceptiveEarnings },
   { id: 'suspicious-loan-offer', category: 'advance-fee', weight: 75, matches: suspiciousLoan },
   { id: 'prize-claim-request', category: 'advance-fee', weight: 75, matches: claimPrize },
