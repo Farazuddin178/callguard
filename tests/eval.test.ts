@@ -18,7 +18,7 @@ const messageCategories = [
   'upi', 'impersonation', 'loans', 'obfuscated-support',
 ] as const
 
-function isCall(value: unknown, allowedCategories: readonly string[]): value is Call {
+function isCall(value: unknown, allowedCategories: readonly string[], training: boolean): value is Call {
   if (typeof value !== 'object' || value === null) return false
   const row = value as Record<string, unknown>
   return Object.keys(row).length === 6
@@ -29,7 +29,8 @@ function isCall(value: unknown, allowedCategories: readonly string[]): value is 
     && Array.isArray(row.categories) && row.categories.length > 0
     && row.categories.every((category: unknown) =>
       allowedCategories.some((known) => known === category))
-    && row.source === (row.label === 'scam' ? 'synthetic-from-public-reports' : 'synthetic-safe')
+    && (row.label === 'scam' ? row.source === 'synthetic-from-public-reports'
+      : row.source === 'synthetic-safe' || (training && row.source === 'synthetic-genuine'))
 }
 
 function loadCalls(file: 'test' | 'train' | 'paraphrase' | 'stage10-probe' | 'stage10-followup' | 'stage10-second' | 'message-probe'): Call[] {
@@ -38,7 +39,7 @@ function loadCalls(file: 'test' | 'train' | 'paraphrase' | 'stage10-probe' | 'st
 
   return lines.map((line, index) => {
     const row: unknown = JSON.parse(line)
-    if (!isCall(row, file === 'message-probe' ? messageCategories : categories)) {
+    if (!isCall(row, file === 'message-probe' ? messageCategories : categories, file === 'train')) {
       throw new Error('Invalid ' + file + '.jsonl row at line ' + (index + 1))
     }
     return row

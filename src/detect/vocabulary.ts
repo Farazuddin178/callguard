@@ -171,6 +171,16 @@ export const vocabulary = {
     'otp|o t p|one time password|one time code|upi pin|atm pin|debit pin|card pin|mpin|m pin|cvv|c v v|cvc|card number|password',
     '', 'ओटीपी|ओ टी पी|यूपीआई पिन|यूपीआइ पिन|एटीएम पिन|ए टी एम पिन|एमपिन|एम पिन|सीवीवी|सी वी वी|कार्ड नंबर|कार्ड नम्बर|पासवर्ड',
   ),
+  remoteSessionCredential: terms(
+    'session code|support code|access code|connection id|screen code|code on your screen|code on the screen',
+    'session ka code|support ka code|access ka code|screen ka code',
+    'सेशन कोड|सेशन का कोड|सत्र कोड|सपोर्ट कोड|सपोर्ट का कोड|एक्सेस कोड|कनेक्शन आईडी|स्क्रीन कोड',
+  ),
+  screenCodeIntro: terms('', 'screen par jo|screen pe jo', 'स्क्रीन पर जो|स्क्रीन पे जो'),
+  announcedAction: terms(
+    'i will|i ll|i can|i have|we will|we ll|we can|we have|he will|she will|they will|they can',
+    '', '',
+  ),
   hypotheticalCredential: terms(
     'if you see|if someone asks|if you get a request|if you are asked',
     'agar koi maange|agar koi mange|maang aaye to|mang aaye to|agar koi bole',
@@ -263,6 +273,17 @@ export const vocabulary = {
   sameDay: terms('today|tonight|this evening|by nightfall|by midnight|end of the day', 'aaj|aj|aaj raat|aaj shaam', 'आज|आज रात|आज शाम|मध्यरात्रि तक'),
   software: terms('anydesk|any desk|teamviewer|team viewer|quick support|quicksupport|rustdesk|rust desk|airdroid|air droid|apk|screen sharing app|remote access app', 'remote wala app', 'एनीडेस्क|एनी डेस्क|एनीडेस्क*|टीमव्यूअर|टीम व्यूअर|क्विक सपोर्ट|क्विकसपोर्ट|रस्टडेस्क|रस्ट डेस्क|एयरड्रॉइड|एअरड्रॉइड|एयरड्रॉयड|एपीके|ए पी के|स्क्रीन शेयरिंग ऐप'),
   install: terms('install|download|run|launch|open|start|activate|set up|bring up|load', 'lagao|khol*|chala*|laga lijiye', 'इंस्टॉल|इन्स्टॉल|डाउनलोड|खोल*|चलाइ*|लगाइ*|स्टार्ट|चालू करें'),
+  remoteTool: terms(
+    'remote support|remote access|screen share|screen sharing|support utility|support tool|helpdesk app|help desk app|sync tool',
+    'support app|remote app',
+    'रिमोट सपोर्ट|रिमोट एक्सेस|स्क्रीन शेयर|स्क्रीन शेयरिंग|सपोर्ट ऐप|सपोर्ट टूल|हेल्पडेस्क ऐप|सिंक टूल',
+  ),
+  screenShare: terms(
+    'share your screen|share the screen',
+    'screen share kar*|screen share kijiye',
+    'स्क्रीन शेयर कर*|स्क्रीन शेयर कीजिए',
+  ),
+  remoteInstall: terms('', 'daalo|dalo|daaliye', 'डालो|डालिए'),
   appReference: terms('it|that app|the app|the same app', 'use|ise|wahi app|us app', 'इसे|उसे|वही ऐप|इस ऐप'),
   screen: terms('screen|display', 'screen|parde', 'स्क्रीन|स्क्रीन पर|पर्दे'),
   id: terms('id|i d|access number|session number', 'pehchan number', 'आईडी|आई डी|आइडी|सेशन नंबर'),
@@ -342,6 +363,16 @@ export const vocabulary = {
     'grahak seva|sahayata kendra|customer care seva', 'कस्टमर केयर|ग्राहक सेवा|सहायता केंद्र|सेवा प्रतिनिधि',
   ),
   benefit: terms('lottery|prize|winnings|refund|reward|jackpot|job|joining letter|offer letter|lucky draw|kbc|game show|raffle', 'inaam|inam|naukri|puraskar|kaun banega crorepati', 'लॉटरी|इनाम|पुरस्कार|रिफंड|नौकरी|जॉइनिंग लेटर|ऑफर लेटर|लकी ड्रॉ|लकी ड्रॉव|केबीसी'),
+  refundContext: terms(
+    'failed transaction|failed payment|failed upi payment|refund|reversal|payment reversal|credit push|chargeback',
+    'payment fail|transaction fail|paise wapas|rakam wapas',
+    'रिफंड|रिफ़ंड|रिवर्सल|चार्जबैक|क्रेडिट पुश|लेनदेन विफल|पेमेंट फेल|ट्रांजैक्शन फेल|भुगतान वापस|पैसे वापस|रकम वापस',
+  ),
+  stayOnLine: terms(
+    'stay on the line|stay on this line|stay on the call|remain on the line|remain on the call',
+    'line par bane raho|line par bane rahiye|line par raho|call par rahiye|call par raho',
+    'लाइन पर बने रहें|लाइन पर रहिए|कॉल पर बने रहें|कॉल पर रहिए',
+  ),
   fee: terms('fee|fees|gst|g s t|tax|taxes|deposit|processing charge|charges|commission|registration charge', 'shulk|kar|tax', 'फीस|फ़ीस|शुल्क|जीएसटी|जी एस टी|टैक्स|कर|डिपॉजिट|जमा राशि'),
   pay: terms('pay|send|remit|wire|transfer|deposit|charged|submit|required|mandatory|must|need to|up front|upfront|first', 'bhar*|chuka*|jama|dena|dene|de do|deni|padega|padegi|pehle', 'भर*|चुका*|जमा|भेज*|देना|देनी|दीजिए|अनिवार्य|पहले|लगेगा|पड़ेगा|होगा'),
   collect: terms('claim|collect|redeem|get the amount|release the amount|release it|unlock', 'paane|pane|lene|nikaalne|hasil', 'पाने|लेने|निकालने|हासिल|प्राप्त करने'),
