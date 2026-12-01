@@ -37,7 +37,7 @@ class CallGuardAccessibilityService : AccessibilityService() {
             releaseCapture(PracticeFailure.INTERRUPTED)
             if (state.risk == null) {
                 clearAlert()
-                missingWithoutCapture = emptyList()
+                startIssue = null
             }
             poll()
         }
@@ -56,7 +56,7 @@ class CallGuardAccessibilityService : AccessibilityService() {
     private var practiceAlert = false
     private var practiceWarningMs: Long? = null
     private var practiceEngine: RecognitionEngine? = null
-    private var missingWithoutCapture = emptyList<CallLanguage>()
+    private var startIssue: Int? = null
     private var setupAfterCall = false
     private var lastPresentation = Overlay.HIDDEN
     private var connected = false
@@ -176,7 +176,7 @@ class CallGuardAccessibilityService : AccessibilityService() {
         if (active && !previously && state.kind == null) clearAlert()
         state.updateCall(active)
         if (state.kind == null) releaseCapture(PracticeFailure.INTERRUPTED)
-        if (!active) missingWithoutCapture = emptyList()
+        if (!active) startIssue = null
         if (previously && !active && state.risk?.level == RiskLevel.SCAM_LIKELY) {
             state.showCallControls(false)
         }
@@ -232,6 +232,9 @@ class CallGuardAccessibilityService : AccessibilityService() {
         return begin(SessionKind.PRACTICE)
     }
 
+    internal fun practiceAvailable() = connected && visible() && !phoneBusy() && session == null &&
+        !NativeSettings.modelMaintenance
+
     internal fun evaluateClip(clip: PracticeClip): Boolean {
         if (!BuildConfig.DEBUG || !connected) return false
         updateCall()
@@ -247,22 +250,30 @@ class CallGuardAccessibilityService : AccessibilityService() {
 
     private fun begin(kind: SessionKind, clip: PracticeClip? = null): Boolean {
         val tappedAt = SystemClock.elapsedRealtime()
-        if (NativeSettings.modelMaintenance || !NativeSettings.microphonePermission(this) || session != null) return false
+        if (session != null) return false
+        if (!NativeSettings.microphonePermission(this)) {
+            showStartIssue(kind, SetupStep.MICROPHONE.blockerMessage())
+            return false
+        }
+        if (NativeSettings.modelMaintenance) {
+            showStartIssue(kind, R.string.android_model_deleting)
+            return false
+        }
         val language = clip?.language ?: NativeSettings.language(this)
         val store = NativeSettings.models(this)
         val models = language.requestedModels().mapNotNull { requested ->
             store.installed(requested)?.let { requested to it }
         }.toMap()
-        if (models.isEmpty() && !onDeviceSpeechAvailable(this)) {
-            if (kind == SessionKind.CALL) {
-                missingWithoutCapture = language.requestedModels()
-                render()
-            }
+        if (language !in models && !onDeviceSpeechAvailable(this)) {
+            showStartIssue(kind, SetupStep.SPEECH.blockerMessage())
             return false
         }
         clearAlert()
-        missingWithoutCapture = emptyList()
-        if (!state.tap(kind, SystemClock.elapsedRealtime())) return false
+        startIssue = null
+        if (!state.tap(kind, SystemClock.elapsedRealtime())) {
+            showStartIssue(kind, R.string.android_setup_call_unavailable)
+            return false
+        }
         val current = CaptureSession(kind, language, models, ScoreEngine(this), tappedAt, clip)
         session = current
         if (!render()) return false
@@ -290,7 +301,9 @@ class CallGuardAccessibilityService : AccessibilityService() {
     private fun selectEngine(current: CaptureSession) {
         val choose: (OfflineModel) -> Unit = { status ->
             if (session === current) {
-                current.remaining.addAll(engineOrder(Build.VERSION.SDK_INT, status, current.models.size))
+                MainActivity.reportPlatformModel(current.language, status)
+                val voskCount = current.models.size.takeIf { current.language in current.models } ?: 0
+                current.remaining.addAll(engineOrder(Build.VERSION.SDK_INT, status, voskCount))
                 startNextEngine(current)
             }
         }
@@ -307,9 +320,15 @@ class CallGuardAccessibilityService : AccessibilityService() {
         resetCapture(current)
         val mode = current.remaining.removeFirstOrNull()
         if (mode == null) {
-            val missing = current.language.requestedModels() - current.models.keys
-            if (current.kind == SessionKind.CALL && missing.isNotEmpty()) missingWithoutCapture = missing
-            captureFailed(current, if (current.models.isEmpty()) R.string.android_model_required else R.string.android_capture_failed)
+            val needsSpeech = current.language !in current.models
+            if (needsSpeech && current.activeEngine == RecognitionEngine.ANDROID_ON_DEVICE) {
+                MainActivity.requireVosk(current.language)
+            }
+            captureFailed(
+                current,
+                if (needsSpeech) SetupStep.SPEECH.blockerMessage() else R.string.android_capture_failed,
+                if (needsSpeech) PracticeFailure.SPEECH_SETUP_REQUIRED else PracticeFailure.CAPTURE_FAILED,
+            )
             return
         }
         current.activeEngine = mode
@@ -635,8 +654,23 @@ class CallGuardAccessibilityService : AccessibilityService() {
         if (session !== current) return
         state.stop(keepAlert = true)
         releaseCapture(failure)
-        render()
-        toast(message)
+        if (current.clip == null && state.risk?.level != RiskLevel.SCAM_LIKELY) {
+            showStartIssue(current.kind, message)
+        } else {
+            render()
+            if (current.clip == null) toast(message)
+        }
+    }
+
+    private fun showStartIssue(kind: SessionKind, message: Int) {
+        if (kind == SessionKind.CALL) {
+            startIssue = message
+            render()
+        } else if (message == SetupStep.SPEECH.blockerMessage() || message == SetupStep.MICROPHONE.blockerMessage()) {
+            MainActivity.reportPracticeSetupRequired(
+                if (message == SetupStep.SPEECH.blockerMessage()) SetupStep.SPEECH else SetupStep.MICROPHONE,
+            )
+        } else MainActivity.reportPracticeFailure(message)
     }
 
     private fun reportCounts(current: CaptureSession, now: Long) {
@@ -720,9 +754,9 @@ class CallGuardAccessibilityService : AccessibilityService() {
     private fun render(): Boolean {
         val presentation = when {
             !visible() -> Overlay.HIDDEN
-            state.inCall && missingWithoutCapture.isNotEmpty() -> Overlay.MODELS
+            state.inCall && startIssue != null -> Overlay.MODELS
             !state.inCall && setupAfterCall && state.kind == null && state.risk == null -> Overlay.MODEL_SETUP
-            else -> state.overlay(canOffer = NativeSettings.microphonePermission(this))
+            else -> state.overlay(canOffer = true)
         }
         val current = session
         val snapshot = current?.capture?.snapshot()
@@ -745,7 +779,7 @@ class CallGuardAccessibilityService : AccessibilityService() {
                 else it.models.keys
             hearingStatus(it.language, installed, languages)
         }
-            ?: HearingStatus(emptyList(), missingWithoutCapture)
+            ?: HearingStatus(emptyList(), emptyList())
         val result = overlay.show(
             presentation, selectedLanguage(), state.risk, current?.capture != null,
             state.inCall, practiceAlert, voiceUnavailable, NativeSettings.family(this),
@@ -754,6 +788,7 @@ class CallGuardAccessibilityService : AccessibilityService() {
             current?.cloudPolicy != null && state.ready && current.microphoneReady,
             current?.cloudRequest != null,
             current?.cloudMessage?.takeIf { state.risk?.level != RiskLevel.SCAM_LIKELY || current.cloudMessageRed },
+            startIssue,
         )
         if (!result) {
             val wasGuarding = session != null
@@ -768,6 +803,14 @@ class CallGuardAccessibilityService : AccessibilityService() {
     internal fun overlayAction(action: CallOverlay.Action) {
         when (action) {
             CallOverlay.Action.GUARD -> tapCall()
+            CallOverlay.Action.FIX_SETUP -> {
+                val intent = Intent(this, MainActivity::class.java).setAction(MainActivity.ACTION_SETUP)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                if (open(intent, newTask = true)) {
+                    startIssue = null
+                    render()
+                }
+            }
             CallOverlay.Action.ASK_AI -> session?.let { askCloud(it, manual = true) }
             CallOverlay.Action.SETUP -> if (state.inCall || phoneBusy()) {
                 setupAfterCall = true
@@ -777,7 +820,7 @@ class CallGuardAccessibilityService : AccessibilityService() {
                 stop()
             }
             CallOverlay.Action.STOP -> {
-                if (missingWithoutCapture.isNotEmpty()) missingWithoutCapture = emptyList()
+                startIssue = null
                 if (!state.inCall) setupAfterCall = false
                 state.stop(keepAlert = session?.kind == SessionKind.CALL)
                 if (state.risk == null) clearAlert()
@@ -841,7 +884,7 @@ class CallGuardAccessibilityService : AccessibilityService() {
         connected = false
         instance = null
         setupAfterCall = false
-        missingWithoutCapture = emptyList()
+        startIssue = null
         handler.removeCallbacksAndMessages(null)
         clearAlert()
         releaseCapture(PracticeFailure.INTERRUPTED)

@@ -51,7 +51,7 @@ internal fun checkOfflineModel(
         close()
         result(status)
     }
-    timeout = Runnable { finish(OfflineModel.UNAVAILABLE) }
+    timeout = Runnable { finish(OfflineModel.ERROR) }
     handler.postDelayed(timeout, 2_000)
     runCatching {
         recognizer.checkRecognitionSupport(offlineIntent(language), context.mainExecutorCompat(),
@@ -61,9 +61,9 @@ internal fun checkOfflineModel(
                         support.supportedOnDeviceLanguages))
                 }
 
-                override fun onError(error: Int) = finish(OfflineModel.UNAVAILABLE)
+                override fun onError(error: Int) = finish(OfflineModel.ERROR)
             })
-    }.onFailure { finish(OfflineModel.UNAVAILABLE) }
+    }.onFailure { finish(OfflineModel.ERROR) }
     return AutoCloseable { close() }
 }
 
@@ -99,12 +99,12 @@ internal fun downloadOfflineModel(
                 override fun onSuccess() = finish(OfflineModel.INSTALLED)
                 override fun onProgress(completedPercent: Int) = Unit
                 override fun onScheduled() = finish(OfflineModel.PENDING)
-                override fun onError(error: Int) = finish(OfflineModel.UNAVAILABLE)
+                override fun onError(error: Int) = finish(OfflineModel.ERROR)
             })
         } else {
-            // API 33 has no download callback. The Activity checks again on resume or refresh.
+            // API 33 has no download callback. Setup polls recognition support.
             recognizer.triggerModelDownload(intent)
         }
-    }.onFailure { finish(OfflineModel.UNAVAILABLE) }
+    }.onFailure { finish(OfflineModel.ERROR) }
     return AutoCloseable { close() }
 }

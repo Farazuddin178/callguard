@@ -19,6 +19,38 @@
     <string name="silence" formatted="false">"CallGuard stopped after 60 seconds of silence."</string>
     <string name="close" formatted="false">"Close"</string>
     <string name="language" formatted="false">"Language"</string>
+    <string name="android_setup_title" formatted="false">"CallGuard setup"</string>
+    <string name="android_setup_language">"Call language: %1$s"</string>
+    <string name="android_setup_microphone" formatted="false">"Microphone"</string>
+    <string name="android_setup_accessibility" formatted="false">"Accessibility"</string>
+    <string name="android_setup_speech">"Speech for %1$s"</string>
+    <string name="android_setup_ai" formatted="false">"On-device AI model"</string>
+    <string name="android_setup_done" formatted="false">"Done"</string>
+    <string name="android_setup_needed" formatted="false">"Needed"</string>
+    <string name="android_setup_working">"Downloading · %1$d%%"</string>
+    <string name="android_setup_failed" formatted="false">"Needs attention"</string>
+    <string name="android_setup_unavailable" formatted="false">"Unavailable"</string>
+    <string name="android_setup_get_ready" formatted="false">"Get CallGuard ready"</string>
+    <string name="android_setup_retry" formatted="false">"Try again"</string>
+    <string name="android_setup_open" formatted="false">"Open CallGuard setup"</string>
+    <string name="android_setup_unbound" formatted="false">"CallGuard is enabled but disconnected. In Accessibility, turn CallGuard off and on again."</string>
+    <string name="android_setup_blocked_microphone" formatted="false">"Allow microphone access before starting CallGuard."</string>
+    <string name="android_setup_blocked_accessibility" formatted="false">"Turn on CallGuard in Accessibility before starting."</string>
+    <string name="android_setup_blocked_speech" formatted="false">"CallGuard needs an offline speech model for the selected language. Open setup to download it."</string>
+    <string name="android_setup_call_unavailable" formatted="false">"CallGuard can start once your call is connected. Put it on speaker and try again."</string>
+    <string name="android_setup_platform_checking" formatted="false">"Checking Android on-device speech…"</string>
+    <string name="android_setup_platform_ready" formatted="false">"Android on-device speech is ready."</string>
+    <string name="android_setup_platform_downloadable" formatted="false">"Setup requests Android on-device speech and downloads a Vosk backup."</string>
+    <string name="android_setup_platform_pending" formatted="false">"Android speech is still waiting to install. Vosk can get CallGuard ready in the meantime."</string>
+    <string name="android_setup_platform_unavailable" formatted="false">"Android speech is unavailable for this language. CallGuard uses Vosk."</string>
+    <string name="android_setup_platform_error" formatted="false">"Android speech could not be set up or used. CallGuard can use Vosk."</string>
+    <string name="android_setup_vosk_ready" formatted="false">"Vosk offline speech is ready."</string>
+    <string name="android_setup_vosk_size">"Vosk speech download · about %1$d MB"</string>
+    <string name="android_setup_vosk_progress">"Downloading Vosk backup · %1$d%%"</string>
+    <string name="android_setup_ai_size">"AI model download · about %1$d MB. Guard can use offline rules while it downloads."</string>
+    <string name="android_setup_ai_unavailable" formatted="false">"This build has no AI model download. Guard uses offline rules."</string>
+    <string name="android_setup_phone_help" formatted="false">"Optional phone access helps detect call waiting and when a call ends."</string>
+    <string name="android_setup_phone_permission" formatted="false">"Allow phone state access"</string>
     <string name="android_semantic_model" formatted="false">"AI scam model (beta), runs on this device"</string>
     <string name="android_semantic_help" formatted="false">"Download the model to recognize scams in Hindi and English."</string>
     <string name="android_semantic_download">"Download AI model (%1$d MB)"</string>

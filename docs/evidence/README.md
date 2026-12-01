@@ -1194,3 +1194,18 @@ The runner reported 827/827 tests passing across 33 files in one full in-process
 Changed files include the five Android capture and scoring sources listed above, `android/app/src/main/assets/detect.js` and the Android JVM suites `RecognitionPolicyTest.kt` and `SpeechStreamsTest.kt`. Shared changes are in `rules.ts`, `vocabulary.ts`, `model-weights.json`, `src/i18n/{en,hi}.json` and `data/train.jsonl`. Vitest changes are in `tests/{android-detect,rules}.test.ts` and `tests/fixtures/model-parity.json`. Documentation changes are in the project, training and evidence READMEs.
 
 The regenerated redacted evidence pack contains 95 session records and 1 Stage 17 chat. The credential-pattern scan found 0 matches.
+
+## Stage 18 Android first-run readiness
+
+One checklist guides microphone access, a bound Accessibility service, speech for the selected language, and the on-device AI model. A speech setup tap requests Android speech when supported and starts the verified Vosk download. Either installed model completes that step. CallGuard shows the blocked step when Guard or practice cannot start. It keeps Guard available with offline scoring while the AI model downloads. Setup and downloads leave call data on the device under the existing consent rules. [Readiness policy](../../android/app/src/main/java/org/callguard/android/SetupReadiness.kt) · [First-run guide](../../README.md#first-run-on-a-new-phone)
+
+The debug APK exposes a checklist-only readiness broadcast. Eval verifies permissions, actual service binding and speech for all requested languages before it copies the first clip. It stops on a replay error and keeps completed rows. The benchmark installer verifies the AI bundle as well. A fresh-device script clears CallGuard app data and reports the resulting state. The release isolation check covers both debug receivers. [Device scripts](../../android/scripts) · [Acoustic evaluation guide](../../android/README.md#acoustic-evaluation-with-public-recordings)
+
+| Device | Stage 18 check |
+| --- | --- |
+| Redmi 22111317I, Android 14 (API 34) | Updated the debug APK over the existing install. The debug check reported microphone access, a bound service, installed Android Hindi speech and Vosk, and an installed AI model. Three repeated launches reused one activity record. The phone was asleep and later disconnected before recovery or replay could be exercised. The reviewer’s clean-install, downloads, and permission walkthrough are pending. |
+| OnePlus CPH2707, Android 16 (API 36) | Recorded from earlier device evidence. Stage 18 device retest, offline fallback, and real speakerphone warning measurements are pending. |
+
+Scorer freshness, typecheck, ESLint, debug APK build, release isolation, and 61 Android JVM tests across 9 suites passed. The full in-process Vitest run passed 824 of 827 tests. A targeted rerun passed all 5 tests in the three affected suites after updating the dialog assertion and running without concurrent builds. PowerShell parsed all device scripts. Simulated ADB checks covered a permission grant, an unbound-service toggle that preserved other services, speech preflight, and reporting fresh state after a reset.
+
+GPT-6 used the workspace tools, `AGENTS.md`, the Android check and evidence skills, Gradle, and ADB. Reasoning effort was unavailable. The regenerated redacted pack contains 97 session records. Planned screenshots are `img/stage-18-redmi-first-launch.png` and `img/stage-18-redmi-speech-ready.png`.

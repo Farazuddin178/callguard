@@ -154,14 +154,16 @@ abstract class CheckReleaseEvalIsolation : DefaultTask() {
 
     @TaskAction
     fun verify() {
-        val receiver = "org/callguard/android/EvalClipReceiver.class"
         val xml = manifest.get().asFile.readText()
-        check("EvalClipReceiver" !in xml && "org.callguard.android.debug.EVAL_CLIP" !in xml) {
-            "The release manifest contains the debug acoustic evaluation receiver or action."
-        }
-        check(classDirectories.get().none { it.file(receiver).asFile.exists() } &&
-            classJars.get().none { jar -> ZipFile(jar.asFile).use { it.getEntry(receiver) != null } }) {
-            "The release classes contain EvalClipReceiver."
+        for ((name, action) in listOf("EvalClipReceiver" to "EVAL_CLIP", "SetupReadinessReceiver" to "READINESS")) {
+            val receiver = "org/callguard/android/$name.class"
+            check(name !in xml && "org.callguard.android.debug.$action" !in xml) {
+                "The release manifest contains the $name debug receiver or action."
+            }
+            check(classDirectories.get().none { it.file(receiver).asFile.exists() } &&
+                classJars.get().none { jar -> ZipFile(jar.asFile).use { it.getEntry(receiver) != null } }) {
+                "The release classes contain $name."
+            }
         }
     }
 }

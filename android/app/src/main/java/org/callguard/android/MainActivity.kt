@@ -1,14 +1,17 @@
 package org.callguard.android
 
+import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
-import android.view.Gravity
 import android.view.WindowInsets
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -16,39 +19,59 @@ import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.Toast
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 
 class MainActivity : Activity() {
     private var scroll: ScrollView? = null
-    private var modelError: Int? = null
     private var practiceFeedback: Int? = null
     private var practiceWarningMs: Long? = null
     private var asked = false
+    private var revealSetup = false
+    private var renderedSetup: SetupReadiness? = null
+    private val handler = Handler(Looper.getMainLooper())
+    private val pollSetup = Runnable { refreshDeviceModel() }
     private val deviceModels = mutableMapOf<CallLanguage, OfflineModel>()
-    private val modelChecks = mutableListOf<AutoCloseable>()
+    private var modelCheck: AutoCloseable? = null
     private val modelDownloads = mutableMapOf<CallLanguage, AutoCloseable>()
+    private val downloadErrors = mutableSetOf<CallLanguage>()
+    private val pendingDownloads = mutableSetOf<CallLanguage>()
     private val semanticBundle by lazy { SemanticBundle.fromApk(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         asked = savedInstanceState?.getBoolean("asked") ?: false
+        route(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        route(intent)
+        if (visibleActivity === this) refreshDeviceModel(forceRender = true)
+    }
+
+    private fun route(intent: Intent) {
+        // Debug acoustic replay is routed only by the debug receiver.
+        if (intent.action == ACTION_SETUP) revealSetup = true
     }
 
     override fun onResume() {
         super.onResume()
         visibleActivity = this
-        refreshDeviceModels()
+        refreshDeviceModel(forceRender = true)
     }
 
     override fun onPause() {
         if (visibleActivity === this) visibleActivity = null
-        closeModelChecks()
+        handler.removeCallbacks(pollSetup)
+        modelCheck?.close()
+        modelCheck = null
         CallGuardAccessibilityService.instance?.stopPractice()
         super.onPause()
     }
 
     override fun onDestroy() {
         modelDownloads.values.forEach { it.close() }
-        modelDownloads.clear()
         super.onDestroy()
     }
 
@@ -62,18 +85,21 @@ class MainActivity : Activity() {
         render()
     }
 
+    private fun readiness(language: CallLanguage) =
+        readiness(this, language, deviceModels[language] ?: OfflineModel.CHECKING, semanticBundle)
+
     private fun render() {
         if (isFinishing || isDestroyed) return
         val language = NativeSettings.language(this)
         val context = localized(language)
         fun text(id: Int) = context.getString(id)
-        val permissions = NativeSettings.ready(this)
         val service = CallGuardAccessibilityService.instance
         val model = NativeSettings.models(this)
-        val requested = language.requestedModels()
-        val missing = requested.filter { model.installed(it) == null }
-        val installed = deviceModels[language] == OfflineModel.INSTALLED || language !in missing
-        val offset = scroll?.scrollY ?: 0
+        val semanticModels = NativeSettings.semanticModels(this)
+        val setup = readiness(language)
+        renderedSetup = setup
+        val offset = if (revealSetup) 0 else scroll?.scrollY ?: 0
+        revealSetup = false
         val page = context.panel(20).apply { setBackgroundColor(paper) }
         val body = ScrollView(context).apply {
             isFillViewport = true
@@ -102,130 +128,112 @@ class MainActivity : Activity() {
         page.space()
         page.label(text(R.string.android_call_setup))
 
-        val speech = page.card(R.string.language)
+        val checklist = page.card(R.string.android_setup_title)
         val languages = listOf(R.string.android_language_en, R.string.android_language_hi)
-        val selected = text(languages[language.ordinal])
-        speech.action(selected) {
+        checklist.action(context.getString(R.string.android_setup_language, text(languages[language.ordinal]))) {
             if (busy()) return@action
             AlertDialog.Builder(this@MainActivity).setTitle(text(R.string.language))
                 .setSingleChoiceItems(languages.map(::text).toTypedArray(), language.ordinal) { dialog, index ->
                     dialog.dismiss()
                     if (!busy()) {
                         NativeSettings.language(this, CallLanguage.entries[index])
-                        modelError = null
                         practiceFeedback = null
                         practiceWarningMs = null
-                        refreshDeviceModels()
+                        refreshDeviceModel(forceRender = true)
                     }
                 }
                 .setNegativeButton(text(R.string.close), null).show()
         }
-        speech.label(text(R.string.android_platform_privacy))
-        speech.deviceModelStatuses(requested)
-        val downloadable = requested.filter { deviceModels[it] == OfflineModel.DOWNLOADABLE }
-        if (downloadable.isNotEmpty()) {
-            speech.space()
-            speech.action(text(R.string.android_platform_download)) {
-                if (!busy()) downloadable.forEach(::requestDeviceModel)
+
+        checklist.setupRow(text(R.string.android_setup_microphone), setup.microphoneStatus)
+        if (!setup.microphone && asked && !shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO)) {
+            checklist.label(text(R.string.android_permissions_retry))
+        }
+        checklist.setupRow(text(R.string.android_setup_accessibility), setup.accessibilityStatus)
+        when (setup.accessibility) {
+            AccessibilitySetup.NEEDED -> {
+                checklist.label(text(R.string.android_disclosure))
+                checklist.label(text(R.string.android_accessibility_step))
             }
+            AccessibilitySetup.UNBOUND -> checklist.label(text(R.string.android_setup_unbound))
+            AccessibilitySetup.BOUND -> Unit
         }
-        if (onDeviceSpeechAvailable(this)) {
-            speech.space()
-            speech.action(text(R.string.android_platform_refresh)) { if (!busy()) refreshDeviceModels() }
+        checklist.setupRow(
+            context.getString(R.string.android_setup_speech, context.languageName(language)),
+            setup.speech, setup.vosk.progress,
+        )
+        checklist.label(text(when (setup.platform) {
+            OfflineModel.CHECKING -> R.string.android_setup_platform_checking
+            OfflineModel.INSTALLED -> R.string.android_setup_platform_ready
+            OfflineModel.DOWNLOADABLE -> R.string.android_setup_platform_downloadable
+            OfflineModel.PENDING -> R.string.android_setup_platform_pending
+            OfflineModel.UNAVAILABLE -> R.string.android_setup_platform_unavailable
+            OfflineModel.ERROR -> R.string.android_setup_platform_error
+        }))
+        if (setup.vosk.installed) checklist.label(text(R.string.android_setup_vosk_ready))
+        else if (setup.speech != SetupStatus.DONE || setup.vosk.progress != null) {
+            checklist.label(context.getString(R.string.android_setup_vosk_size, language.sizeMb))
         }
-        speech.space(16)
-        speech.label(text(R.string.android_vosk_fallback), heading = true)
-        speech.label(text(R.string.android_model_network))
-        speech.label(context.getString(R.string.android_model_languages, context.languageList(requested)))
-        speech.space()
-        when {
-            working && workMessage != R.string.android_semantic_downloading -> speech.label(text(workMessage))
-            missing.isEmpty() -> speech.label(text(R.string.android_model_ready), heading = true)
+        if (setup.speech == SetupStatus.FAILED) checklist.label(text(R.string.android_model_failed))
+        if (setup.speech == SetupStatus.DONE && setup.vosk.progress != null) {
+            checklist.label(context.getString(R.string.android_setup_vosk_progress, setup.vosk.progress))
+        }
+
+        checklist.setupRow(text(R.string.android_setup_ai), setup.aiStatus, setup.ai?.progress)
+        when (setup.aiStatus) {
+            SetupStatus.UNAVAILABLE -> checklist.label(text(R.string.android_setup_ai_unavailable))
+            SetupStatus.DONE -> Unit
             else -> {
-                speech.label(context.getString(R.string.android_models_missing, context.languageList(missing)))
-                val button = if (missing.size == 1) R.string.android_model_download else R.string.android_model_download_both
-                speech.action(context.getString(button, missing.sumOf { it.sizeMb })) {
-                    modelTask(R.string.android_model_downloading, R.string.android_model_failed) {
-                        missing.forEach(model::install)
-                        true
-                    }
-                }
-            }
-        }
-        modelError?.takeUnless { it == R.string.android_semantic_failed }?.let { speech.label(text(it), color = red) }
-
-        val semanticModels = NativeSettings.semanticModels(this)
-        semanticBundle?.let { bundle ->
-            val semantic = page.card(R.string.android_semantic_model)
-            semantic.label(text(R.string.android_semantic_help))
-            semantic.space()
-            when {
-                working && workMessage == R.string.android_semantic_downloading -> semantic.label(text(workMessage))
-                semanticModels.installed(bundle) != null -> semantic.label(text(R.string.android_semantic_installed), heading = true)
-                else -> {
-                    val sizeMb = (bundle.totalBytes + 999_999) / 1_000_000
-                    semantic.action(context.getString(R.string.android_semantic_download, sizeMb)) {
-                        modelTask(R.string.android_semantic_downloading, R.string.android_semantic_failed) {
-                            semanticModels.install(bundle)
-                            true
-                        }
-                    }.isEnabled = !working
-                }
-            }
-            if (modelError == R.string.android_semantic_failed) semantic.label(text(R.string.android_semantic_failed), color = red)
-        }
-
-        val access = page.card(R.string.android_permissions)
-        access.label(text(R.string.android_permissions_help))
-        access.space()
-        if (permissions) access.label(text(R.string.android_permissions_ready), heading = true)
-        else {
-            access.action(text(R.string.android_permissions)) {
-                asked = true
-                requestPermissions(NativeSettings.permissions, 1)
-            }
-            if (asked) {
-                access.label(text(R.string.android_permissions_retry))
-                access.space()
-                access.action(text(R.string.android_app_info)) { appInfo() }
+                val size = (requireNotNull(semanticBundle).totalBytes + 999_999) / 1_000_000
+                checklist.label(context.getString(R.string.android_setup_ai_size, size))
+                if (setup.aiStatus == SetupStatus.FAILED) checklist.label(text(R.string.android_semantic_failed))
             }
         }
 
-        val accessibility = page.card(R.string.android_accessibility)
-        accessibility.label(text(R.string.android_disclosure))
-        accessibility.space()
-        accessibility.picture(text(R.string.android_accessibility), text(R.string.brand), checked = service != null)
-        accessibility.label(text(R.string.android_accessibility_step))
-        accessibility.space()
-        if (service != null) accessibility.label(text(R.string.android_accessibility_ready), heading = true)
-        else accessibility.action(text(R.string.android_accessibility)) { open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
-        if (Build.VERSION.SDK_INT >= 33 && service == null) {
-            accessibility.space(16)
-            accessibility.picture(text(R.string.android_app_info) + "  ⋮", text(R.string.android_restricted))
-            accessibility.label(text(R.string.android_restricted_help))
-            accessibility.space()
-            accessibility.action(text(R.string.android_app_info)) { appInfo() }
+        checklist.space()
+        setup.next?.let { next ->
+            val retry = when (next) {
+                SetupStep.MICROPHONE -> asked
+                SetupStep.ACCESSIBILITY -> setup.accessibility == AccessibilitySetup.UNBOUND
+                SetupStep.SPEECH -> setup.speech == SetupStatus.FAILED
+                SetupStep.AI -> setup.aiStatus == SetupStatus.FAILED
+            }
+            checklist.action(text(if (retry) R.string.android_setup_retry else R.string.android_setup_get_ready)) {
+                runStep(next, language)
+            }.isEnabled = task == null || next == SetupStep.MICROPHONE || next == SetupStep.ACCESSIBILITY
+        }
+        if (setup.platform == OfflineModel.INSTALLED && !setup.vosk.installed && setup.vosk.progress == null) {
+            if (setup.vosk.failed) checklist.label(text(R.string.android_model_failed))
+            checklist.action(context.getString(R.string.android_setup_vosk_size, language.sizeMb), paper, ink) {
+                runStep(SetupStep.SPEECH, language)
+            }.isEnabled = task == null
+        }
+        if (setup.accessibility != AccessibilitySetup.BOUND && Build.VERSION.SDK_INT >= 33) {
+            checklist.label(text(R.string.android_restricted_help))
+            checklist.action(text(R.string.android_app_info)) { appInfo() }
         }
 
         val test = page.card(R.string.android_speech_check)
-        test.deviceModelStatuses(requested)
         test.label(text(R.string.android_test_help))
         test.space()
         test.action(text(R.string.android_test)) {
             val active = CallGuardAccessibilityService.instance
+            val current = readiness(language)
+            val blocker = current.guardBlocker
             when {
-                active == null || !NativeSettings.microphonePermission(this) -> render()
-                deviceModels[language] != OfflineModel.INSTALLED && model.installed(language) == null ->
-                    notify(R.string.android_model_required)
-                active.isGuarding() -> notify(R.string.android_busy)
-                !active.test() -> notify(R.string.android_test_busy)
+                blocker != null -> showPracticeBlocker(blocker)
+                active == null -> showPracticeBlocker(SetupStep.ACCESSIBILITY)
+                active.isGuarding() -> showPracticeMessage(R.string.android_busy)
+                NativeSettings.modelMaintenance -> showPracticeMessage(R.string.android_model_deleting)
+                !active.practiceAvailable() -> showPracticeMessage(R.string.android_test_busy)
                 else -> {
                     practiceFeedback = null
                     practiceWarningMs = null
+                    active.test()
                     render()
                 }
             }
-        }.isEnabled = installed && !working && NativeSettings.microphonePermission(this) && service != null
+        }
         practiceFeedback?.let { test.label(text(it)) }
         practiceWarningMs?.let { test.label(context.getString(R.string.android_practice_warning_time, it / 1000.0)) }
 
@@ -259,18 +267,25 @@ class MainActivity : Activity() {
                 }
             }
         })
+        if (!NativeSettings.phonePermission(this)) {
+            settings.space()
+            settings.label(text(R.string.android_setup_phone_help))
+            settings.action(text(R.string.android_setup_phone_permission)) {
+                requestPermissions(arrayOf(Manifest.permission.READ_PHONE_STATE), 2)
+            }
+        }
         settings.space()
         settings.action(text(R.string.android_model_delete)) {
             if (busy()) return@action
             AlertDialog.Builder(this@MainActivity).setTitle(text(R.string.android_model_delete_title))
                 .setPositiveButton(text(R.string.android_model_delete)) { _, _ ->
-                    modelTask(R.string.android_model_deleting, R.string.android_model_delete_failed) {
+                    modelTask(ModelTask()) {
                         val speechDeleted = model.deleteAll()
                         semanticModels.deleteAll() && speechDeleted
                     }
                 }
                 .setNegativeButton(text(R.string.close), null).show()
-        }.isEnabled = !working
+        }.isEnabled = task == null
     }
 
     private fun LinearLayout.card(heading: Int): LinearLayout {
@@ -283,61 +298,107 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun LinearLayout.deviceModelStatuses(requested: List<CallLanguage>) {
-        requested.forEach { language ->
-            val status = when (deviceModels[language] ?: OfflineModel.UNAVAILABLE) {
-                OfflineModel.CHECKING -> R.string.android_model_checking
-                OfflineModel.INSTALLED -> R.string.android_platform_installed
-                OfflineModel.DOWNLOADABLE -> R.string.android_platform_downloadable
-                OfflineModel.PENDING -> R.string.android_platform_pending
-                OfflineModel.UNAVAILABLE -> R.string.android_platform_unavailable
-            }
-            label(context.getString(R.string.android_platform_status, context.languageName(language),
-                context.getString(status)))
+    private fun LinearLayout.setupRow(title: String, status: SetupStatus, progress: Int? = null) {
+        val state = when (status) {
+            SetupStatus.DONE -> R.string.android_setup_done
+            SetupStatus.NEEDED -> R.string.android_setup_needed
+            SetupStatus.WORKING -> R.string.android_setup_working
+            SetupStatus.FAILED -> R.string.android_setup_failed
+            SetupStatus.UNAVAILABLE -> R.string.android_setup_unavailable
         }
-    }
-
-    private fun closeModelChecks() {
-        modelChecks.forEach { it.close() }
-        modelChecks.clear()
-    }
-
-    private fun refreshDeviceModels() {
-        closeModelChecks()
-        val requested = NativeSettings.language(this).requestedModels()
-        val available = onDeviceSpeechAvailable(this)
-        requested.forEach { deviceModels[it] = if (available) OfflineModel.CHECKING else OfflineModel.UNAVAILABLE }
-        render()
-        if (!available) return
-        requested.forEach { language ->
-            modelChecks += checkOfflineModel(this, language) { status ->
-                deviceModels[language] = status
-                if (visibleActivity === this) render()
-            }
-        }
-    }
-
-    private fun requestDeviceModel(language: CallLanguage) {
-        modelDownloads.remove(language)?.close()
-        modelDownloads[language] = downloadOfflineModel(this, language) { status ->
-            deviceModels[language] = status
-            if (visibleActivity === this) render()
-        }
-    }
-
-    private fun LinearLayout.picture(title: String, row: String, checked: Boolean? = null) {
-        addView(context.panel(10).apply {
-            background = context.rounded(paper, 14)
-            importantForAccessibility = LinearLayout.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-            label(title, 18f, heading = true)
-            space()
-            label(if (checked == true) "$row  ✓" else row, 19f, heading = true).apply {
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(context.dp(12), context.dp(8), context.dp(12), context.dp(8))
-                background = context.rounded(amber, 8)
-            }
-        }, LinearLayout.LayoutParams(-1, -2))
         space()
+        label(title, heading = true)
+        label(
+            if (status == SetupStatus.WORKING) context.getString(state, requireNotNull(progress))
+            else context.getString(state),
+            color = if (status == SetupStatus.FAILED) red else ink,
+        )
+    }
+
+    private fun refreshDeviceModel(forceRender: Boolean = false) {
+        if (forceRender) render() else renderSetupChanges()
+        handler.removeCallbacks(pollSetup)
+        handler.postDelayed(pollSetup, 3_000)
+        if (CallGuardAccessibilityService.instance?.isGuarding() == true || modelCheck != null) return
+        val language = NativeSettings.language(this)
+        if (!onDeviceSpeechAvailable(this)) {
+            deviceModels[language] = OfflineModel.UNAVAILABLE
+            renderSetupChanges()
+            return
+        }
+        var completed = false
+        val check = checkOfflineModel(this, language) { status ->
+            completed = true
+            modelCheck = null
+            if (status == OfflineModel.INSTALLED) downloadErrors.remove(language)
+            if (status != OfflineModel.PENDING && status != OfflineModel.DOWNLOADABLE) pendingDownloads.remove(language)
+            deviceModels[language] = when {
+                language in downloadErrors -> OfflineModel.ERROR
+                status == OfflineModel.DOWNLOADABLE && language in pendingDownloads -> OfflineModel.PENDING
+                else -> status
+            }
+            renderSetupChanges()
+        }
+        if (!completed) modelCheck = check
+    }
+
+    private fun renderSetupChanges() {
+        if (visibleActivity === this && renderedSetup != readiness(NativeSettings.language(this))) render()
+    }
+
+    private fun runStep(step: SetupStep, language: CallLanguage) {
+        when (step) {
+            SetupStep.MICROPHONE -> {
+                if (asked && !shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO)) appInfo()
+                else {
+                    asked = true
+                    requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 1)
+                }
+            }
+            SetupStep.ACCESSIBILITY -> open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            SetupStep.SPEECH -> {
+                if (busy()) return
+                if (deviceModels[language] !in setOf(OfflineModel.INSTALLED, OfflineModel.UNAVAILABLE)) {
+                    downloadErrors.remove(language)
+                    modelDownloads.remove(language)?.close()
+                    modelDownloads[language] = downloadOfflineModel(this, language) { status ->
+                        if (status == OfflineModel.ERROR) downloadErrors.add(language)
+                        if (status == OfflineModel.INSTALLED) downloadErrors.remove(language)
+                        if (status == OfflineModel.PENDING) pendingDownloads.add(language)
+                        else pendingDownloads.remove(language)
+                        deviceModels[language] = status
+                        renderSetupChanges()
+                    }
+                }
+                modelTask(ModelTask(speech = language)) { progress ->
+                    NativeSettings.models(this).install(language, progress)
+                    true
+                }
+            }
+            SetupStep.AI -> semanticBundle?.let { bundle ->
+                modelTask(ModelTask(isAi = true)) { progress ->
+                    NativeSettings.semanticModels(this).install(bundle, progress)
+                    true
+                }
+            }
+        }
+    }
+
+    private fun showPracticeBlocker(step: SetupStep) {
+        val strings = localized(NativeSettings.language(this))
+        AlertDialog.Builder(this@MainActivity)
+            .setMessage(strings.getString(step.blockerMessage(NativeSettings.accessibility(this))))
+            .setPositiveButton(strings.getString(R.string.android_setup_open)) { _, _ ->
+                revealSetup = true
+                render()
+            }
+            .setNegativeButton(strings.getString(R.string.close), null)
+            .show()
+    }
+
+    private fun showPracticeMessage(message: Int) {
+        practiceFeedback = message
+        render()
     }
 
     private fun appInfo() = open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
@@ -345,23 +406,31 @@ class MainActivity : Activity() {
     private fun busy(): Boolean {
         val guarding = CallGuardAccessibilityService.instance?.isGuarding() == true
         if (guarding) notify(R.string.android_busy)
-        return guarding || working
+        return guarding || task != null
     }
 
-    private fun modelTask(progress: Int, errorMessage: Int, run: () -> Boolean) {
+    private class ModelTask(val speech: CallLanguage? = null, val isAi: Boolean = false) {
+        val progress = AtomicInteger(0)
+    }
+
+    private fun modelTask(job: ModelTask, run: ((Int) -> Unit) -> Boolean) {
         if (busy()) return
-        NativeSettings.modelMaintenance = true
-        workMessage = progress
-        modelError = null
+        task = job
+        job.speech?.let(failedSpeech::remove)
+        if (job.isAi) failedAi = false
+        NativeSettings.modelMaintenance = job.speech == null && !job.isAi
         render()
         val main = applicationContext.mainExecutorCompat()
         work.execute {
-            val ok = runCatching(run).getOrDefault(false)
+            val ok = runCatching { run(job.progress::set) }.getOrDefault(false)
             main.execute {
                 NativeSettings.modelMaintenance = false
-                val activity = visibleActivity
-                if (!ok) activity?.modelError = errorMessage
-                activity?.render()
+                task = null
+                if (job.speech != null) {
+                    if (ok) needsVosk.remove(job.speech) else failedSpeech.add(job.speech)
+                } else if (job.isAi) failedAi = !ok
+                else if (!ok) visibleActivity?.notify(R.string.android_model_delete_failed)
+                visibleActivity?.render()
             }
         }
     }
@@ -374,8 +443,51 @@ class MainActivity : Activity() {
     internal companion object {
         private val work = Executors.newSingleThreadExecutor()
         private var visibleActivity: MainActivity? = null
-        private var workMessage = R.string.android_model_downloading
-        private val working get() = NativeSettings.modelMaintenance
+        const val ACTION_SETUP = "org.callguard.android.SHOW_SETUP"
+        private var task: ModelTask? = null
+        private val failedSpeech = mutableSetOf<CallLanguage>()
+        private val needsVosk = mutableSetOf<CallLanguage>()
+        private var failedAi = false
+
+        fun readiness(
+            context: Context, language: CallLanguage, platform: OfflineModel, semantic: SemanticBundle?,
+        ) = SetupReadiness(
+            NativeSettings.microphonePermission(context),
+            NativeSettings.accessibility(context),
+            if (language in needsVosk) OfflineModel.ERROR else platform,
+            ModelSetup(
+                NativeSettings.models(context).installed(language) != null,
+                task?.takeIf { it.speech == language }?.progress?.get(),
+                language in failedSpeech,
+            ),
+            semantic?.let {
+                ModelSetup(
+                    NativeSettings.semanticModels(context).installed(it) != null,
+                    task?.takeIf { it.isAi }?.progress?.get(),
+                    failedAi,
+                )
+            },
+        )
+
+        fun reportPlatformModel(language: CallLanguage, status: OfflineModel) {
+            visibleActivity?.let {
+                it.deviceModels[language] = status
+                it.renderSetupChanges()
+            }
+        }
+
+        fun requireVosk(language: CallLanguage) {
+            needsVosk += language
+            visibleActivity?.renderSetupChanges()
+        }
+
+        fun reportPracticeFailure(message: Int) {
+            visibleActivity?.showPracticeMessage(message)
+        }
+
+        fun reportPracticeSetupRequired(step: SetupStep) {
+            visibleActivity?.showPracticeBlocker(step)
+        }
 
         fun refreshSetup() {
             visibleActivity?.render()

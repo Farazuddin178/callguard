@@ -12,6 +12,14 @@ Android silences Chrome’s microphone during a cellular call on the same device
 
 The debug APK can play local public recordings through the phone speaker and measure the microphone-to-warning path. The reviewer script collects timing, risk scores and recognition counts in a local CSV. [Acoustic evaluation instructions](android/README.md#acoustic-evaluation-with-public-recordings)
 
+### First run on a new phone
+
+Choose the call language in **CallGuard setup**, then tap **Get CallGuard ready** for each step. Allow microphone access and turn on CallGuard in Android Accessibility. If the checklist says the service is disconnected, open Accessibility and turn CallGuard off and back on.
+
+If Android speech is missing, setup requests it when available and also downloads verified Vosk speech for your language (about 36 MB for Indian English or 42 MB for Hindi). The first usable model completes the speech step. The on-device AI model is a separate download of about 40 MB. Guard can use offline rules while it downloads. To add Indian English recognition alongside Hindi, select English, download its Vosk backup from the checklist, then switch back to Hindi.
+
+Model downloads contain no call data. CallGuard listens only when you tap **Guard this call** or **Test it**, shows when the microphone is on, and clears session audio and text when listening stops. Audio stays on the phone. Text stays there too unless you explicitly opt in to a cloud second opinion with redacted text.
+
 ## Try it in 30 seconds
 
 1. Open CallGuard and choose English or हिन्दी.

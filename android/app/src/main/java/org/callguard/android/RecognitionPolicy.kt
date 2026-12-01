@@ -34,7 +34,7 @@ internal class PcmActivity {
 }
 
 internal enum class RecognitionEngine { ANDROID_ON_DEVICE, VOSK_DUAL, VOSK_SINGLE }
-internal enum class OfflineModel { CHECKING, INSTALLED, DOWNLOADABLE, PENDING, UNAVAILABLE }
+internal enum class OfflineModel { CHECKING, INSTALLED, DOWNLOADABLE, PENDING, UNAVAILABLE, ERROR }
 
 internal enum class PlatformFallback {
     CREATION_FAILED, PIPE_OPEN_FAILED, PIPE_WRITE_FAILED, PIPE_READ_FAILED, PIPE_STALLED,

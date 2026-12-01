@@ -37,10 +37,10 @@ internal class ModelStore(
             it.resolve("am/final.mdl").isFile && it.resolve("conf/model.conf").isFile
     }
 
-    fun install(language: CallLanguage) = install(language.archive())
+    fun install(language: CallLanguage, progress: (Int) -> Unit = {}) = install(language.archive(), progress)
 
     @Synchronized
-    fun install(model: ModelArchive) {
+    fun install(model: ModelArchive, progress: (Int) -> Unit = {}) {
         if (installed(model) != null) return
         if (!root.isDirectory && !root.mkdirs()) throw IOException("Cannot create model directory")
         val staging = root.resolve(".install")
@@ -48,7 +48,11 @@ internal class ModelStore(
         try {
             val archive = staging.resolve("model.zip")
             val buffer = ByteArray(32 * 1024)
-            download(model.url) { input -> copyVerifiedModel(input, archive, model.bytes, model.sha256) }
+            download(model.url) { input ->
+                copyVerifiedModel(input, archive, model.bytes, model.sha256) { bytes ->
+                    progress((bytes * 100 / model.bytes).toInt())
+                }
+            }
             val extracted = staging.resolve("extracted")
             unzip(archive, extracted, model.name, buffer)
             val folder = extracted.resolve(model.name)
@@ -102,7 +106,9 @@ internal class ModelStore(
 
 private fun CallLanguage.archive() = ModelArchive(model, bytes, sha256)
 
-internal fun copyVerifiedModel(input: InputStream, file: File, expectedBytes: Long, sha256: String) {
+internal fun copyVerifiedModel(
+    input: InputStream, file: File, expectedBytes: Long, sha256: String, progress: (Long) -> Unit = {},
+) {
     val checksum = MessageDigest.getInstance("SHA-256")
     val buffer = ByteArray(32 * 1024)
     var bytes = 0L
@@ -114,6 +120,7 @@ internal fun copyVerifiedModel(input: InputStream, file: File, expectedBytes: Lo
             if (bytes > expectedBytes) throw IOException("Incorrect model download size")
             checksum.update(buffer, 0, count)
             output.write(buffer, 0, count)
+            progress(bytes)
         }
     }
     if (bytes != expectedBytes || checksum.digest().toHex() != sha256) throw IOException("Model verification failed")

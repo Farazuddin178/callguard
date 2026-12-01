@@ -62,7 +62,7 @@ internal class SemanticModelStore(
     }
 
     @Synchronized
-    fun install(bundle: SemanticBundle) {
+    fun install(bundle: SemanticBundle, progress: (Int) -> Unit = {}) {
         if (installed(bundle) != null) return
         val uri = URI(base)
         require(uri.scheme == "https" && uri.host != null && uri.userInfo == null &&
@@ -71,12 +71,16 @@ internal class SemanticModelStore(
         val staging = root.resolve(".install")
         if (!staging.deleteRecursively() || !staging.mkdir()) throw IOException("Cannot prepare model directory")
         try {
+            var completed = 0L
             for (asset in bundle.files) {
                 val file = staging.resolve(asset.path)
                 file.parentFile?.mkdirs()
                 download(uri.resolve(asset.path).toString()) { input ->
-                    copyVerifiedModel(input, file, asset.bytes, asset.sha256)
+                    copyVerifiedModel(input, file, asset.bytes, asset.sha256) { bytes ->
+                        progress(((completed + bytes) * 100 / bundle.totalBytes).toInt())
+                    }
                 }
+                completed += asset.bytes
             }
             staging.resolve("manifest.json").writeText(bundle.manifest)
             val destination = root.resolve(bundle.verifiedHash)

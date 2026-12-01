@@ -13,6 +13,8 @@ const formatted = new Set([
   'android_model_download', 'android_model_download_both', 'android_model_languages',
   'android_hearing', 'android_models_missing', 'android_live_words', 'android_practice_warning_time',
   'android_platform_status', 'android_semantic_download',
+  'android_setup_language', 'android_setup_speech', 'android_setup_working',
+  'android_setup_vosk_size', 'android_setup_vosk_progress', 'android_setup_ai_size',
 ])
 
 function xmlText(value: string): string {

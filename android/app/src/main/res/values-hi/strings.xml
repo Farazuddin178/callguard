@@ -19,6 +19,38 @@
     <string name="silence" formatted="false">"60 सेकंड तक आवाज़ न आने पर CallGuard ने सुनना बंद कर दिया।"</string>
     <string name="close" formatted="false">"बंद करें"</string>
     <string name="language" formatted="false">"भाषा"</string>
+    <string name="android_setup_title" formatted="false">"CallGuard सेटअप"</string>
+    <string name="android_setup_language">"कॉल की भाषा: %1$s"</string>
+    <string name="android_setup_microphone" formatted="false">"माइक्रोफ़ोन"</string>
+    <string name="android_setup_accessibility" formatted="false">"सुलभता (Accessibility)"</string>
+    <string name="android_setup_speech">"%1$s की बोली की पहचान"</string>
+    <string name="android_setup_ai" formatted="false">"फ़ोन पर चलने वाला AI मॉडल"</string>
+    <string name="android_setup_done" formatted="false">"तैयार"</string>
+    <string name="android_setup_needed" formatted="false">"ज़रूरी"</string>
+    <string name="android_setup_working">"डाउनलोड हो रहा है · %1$d%%"</string>
+    <string name="android_setup_failed" formatted="false">"ध्यान दें"</string>
+    <string name="android_setup_unavailable" formatted="false">"उपलब्ध नहीं"</string>
+    <string name="android_setup_get_ready" formatted="false">"CallGuard तैयार करें"</string>
+    <string name="android_setup_retry" formatted="false">"फिर कोशिश करें"</string>
+    <string name="android_setup_open" formatted="false">"CallGuard सेटअप खोलें"</string>
+    <string name="android_setup_unbound" formatted="false">"CallGuard चालू है, लेकिन सेवा जुड़ी नहीं है। सुलभता सेटिंग में CallGuard बंद करें और फिर चालू करें।"</string>
+    <string name="android_setup_blocked_microphone" formatted="false">"CallGuard शुरू करने से पहले माइक्रोफ़ोन की अनुमति दें।"</string>
+    <string name="android_setup_blocked_accessibility" formatted="false">"शुरू करने से पहले सुलभता सेटिंग में CallGuard चालू करें।"</string>
+    <string name="android_setup_blocked_speech" formatted="false">"चुनी हुई भाषा की बोली पहचानने के लिए ऑफ़लाइन मॉडल चाहिए। डाउनलोड करने के लिए सेटअप खोलें।"</string>
+    <string name="android_setup_call_unavailable" formatted="false">"कॉल जुड़ने के बाद CallGuard शुरू कर सकते हैं। स्पीकर चालू करके फिर कोशिश करें।"</string>
+    <string name="android_setup_platform_checking" formatted="false">"Android की ऑफ़लाइन बोली की पहचान जाँच रहे हैं…"</string>
+    <string name="android_setup_platform_ready" formatted="false">"Android की ऑफ़लाइन बोली की पहचान तैयार है।"</string>
+    <string name="android_setup_platform_downloadable" formatted="false">"सेटअप Android की ऑफ़लाइन पहचान माँगता है और बैकअप के लिए Vosk डाउनलोड करता है।"</string>
+    <string name="android_setup_platform_pending" formatted="false">"Android की बोली की पहचान अभी इंस्टॉल नहीं हुई है। तब तक Vosk से CallGuard तैयार कर सकते हैं।"</string>
+    <string name="android_setup_platform_unavailable" formatted="false">"इस भाषा के लिए Android की ऑफ़लाइन पहचान उपलब्ध नहीं है। CallGuard Vosk का इस्तेमाल करता है।"</string>
+    <string name="android_setup_platform_error" formatted="false">"Android की बोली की पहचान तैयार नहीं हो सकी या चल नहीं पाई। CallGuard Vosk इस्तेमाल कर सकता है।"</string>
+    <string name="android_setup_vosk_ready" formatted="false">"Vosk की ऑफ़लाइन बोली की पहचान तैयार है।"</string>
+    <string name="android_setup_vosk_size">"Vosk का डाउनलोड · लगभग %1$d MB"</string>
+    <string name="android_setup_vosk_progress">"Vosk बैकअप डाउनलोड हो रहा है · %1$d%%"</string>
+    <string name="android_setup_ai_size">"AI मॉडल का डाउनलोड · लगभग %1$d MB। डाउनलोड के दौरान CallGuard ऑफ़लाइन नियम इस्तेमाल कर सकता है।"</string>
+    <string name="android_setup_ai_unavailable" formatted="false">"इस ऐप में AI मॉडल का डाउनलोड उपलब्ध नहीं है। CallGuard ऑफ़लाइन नियम इस्तेमाल करता है।"</string>
+    <string name="android_setup_phone_help" formatted="false">"फ़ोन की स्थिति की वैकल्पिक अनुमति से कॉल वेटिंग और कॉल खत्म होने का पता लगाने में मदद मिलती है।"</string>
+    <string name="android_setup_phone_permission" formatted="false">"फ़ोन की स्थिति देखने की अनुमति दें"</string>
     <string name="android_semantic_model" formatted="false">"ठगी पहचानने वाला एआई मॉडल (बीटा), इसी डिवाइस पर चलता है"</string>
     <string name="android_semantic_help" formatted="false">"हिंदी और अंग्रेज़ी में ठगी पहचानने के लिए मॉडल डाउनलोड करें।"</string>
     <string name="android_semantic_download">"एआई मॉडल डाउनलोड करें (%1$d MB)"</string>

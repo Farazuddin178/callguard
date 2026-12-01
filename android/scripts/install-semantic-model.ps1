@@ -1,16 +1,14 @@
 param(
     [Parameter(Mandatory = $true)][string]$Bundle,
     [string]$Apk = 'android\app\build\outputs\apk\debug\app-debug.apk',
-    [string]$Adb = (Join-Path $env:LOCALAPPDATA 'Android\Sdk\platform-tools\adb.exe')
+    [string]$Adb
 )
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
-function Invoke-Adb([string[]]$Command) {
-    & $Adb @Command
-    if ($LASTEXITCODE -ne 0) { throw ('adb failed: ' + ($Command[0..1] -join ' ')) }
-}
+. (Join-Path $PSScriptRoot 'device-readiness.ps1')
+if (!$Adb) { $Adb = Resolve-CallGuardAdb }
 
 $package = 'org.callguard.android'
 $location = (Resolve-Path -LiteralPath $Bundle).Path
@@ -43,27 +41,28 @@ foreach ($path in $paths) {
     }
 }
 
-Invoke-Adb @('install', '-r', $Apk)
-Invoke-Adb @('shell', 'am', 'force-stop', $package)
+Invoke-CallGuardAdb @('install', '-r', $Apk)
+Invoke-CallGuardAdb @('shell', 'am', 'force-stop', '--user', 'current', $package)
 $suffix = [Guid]::NewGuid().ToString('N')
 $shellStage = "/data/local/tmp/cg-semantic-$suffix"
 $modelDir = 'no_backup/semantic-models'
 $appStage = "$modelDir/.bench-$suffix"
 try {
-    Invoke-Adb @('shell', 'mkdir', '-p', "$shellStage/onnx")
-    Invoke-Adb @('shell', 'chmod', '755', $shellStage, "$shellStage/onnx")
-    Invoke-Adb @('shell', 'run-as', $package, 'mkdir', '-p', "$appStage/onnx")
+    Invoke-CallGuardAdb @('shell', 'mkdir', '-p', "$shellStage/onnx")
+    Invoke-CallGuardAdb @('shell', 'chmod', '755', $shellStage, "$shellStage/onnx")
+    Invoke-CallGuardAdb @('shell', 'run-as', $package, 'mkdir', '-p', "$appStage/onnx")
     foreach ($path in ($paths + 'manifest.json')) {
-        Invoke-Adb @('push', (Join-Path $location $path), "$shellStage/$path")
-        Invoke-Adb @('shell', 'chmod', '644', "$shellStage/$path")
-        Invoke-Adb @('shell', 'run-as', $package, 'cp', "$shellStage/$path", "$appStage/$path")
+        Invoke-CallGuardAdb @('push', (Join-Path $location $path), "$shellStage/$path")
+        Invoke-CallGuardAdb @('shell', 'chmod', '644', "$shellStage/$path")
+        Invoke-CallGuardAdb @('shell', 'run-as', $package, 'cp', "$shellStage/$path", "$appStage/$path")
     }
-    Invoke-Adb @('shell', 'run-as', $package, 'rm', '-rf', "$modelDir/$pin")
-    Invoke-Adb @('shell', 'run-as', $package, 'mv', $appStage, "$modelDir/$pin")
+    Invoke-CallGuardAdb @('shell', 'run-as', $package, 'rm', '-rf', "$modelDir/$pin")
+    Invoke-CallGuardAdb @('shell', 'run-as', $package, 'mv', $appStage, "$modelDir/$pin")
 } finally {
     & $Adb shell rm -rf $shellStage
     & $Adb shell run-as $package rm -rf $appStage
 }
 
-Invoke-Adb @('shell', 'am', 'start', '-n', "$package/.MainActivity")
+Enable-CallGuardForDebug
+Assert-CallGuardReady -RequireAi | Format-List
 Write-Output "Verified and installed $($manifest.modelId) for local device benchmarking."

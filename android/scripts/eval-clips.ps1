@@ -43,9 +43,7 @@ function Get-LocalPathOutsideRepo([string]$Path) {
 }
 
 function Invoke-EvalAdb([string[]]$Arguments) {
-    $output = & $adb @Arguments
-    if ($LASTEXITCODE -ne 0) { throw "adb $($Arguments[0]) exited with code $LASTEXITCODE." }
-    $output
+    Invoke-CallGuardAdb $Arguments
 }
 
 function Remove-EvalCopy([string]$Location, [string[]]$Arguments) {
@@ -106,11 +104,11 @@ $jobs = foreach ($clip in $clips) {
     @{ Clip = $clip; Language = $language.ToLowerInvariant() }
 }
 
-$adb = Get-Command adb -ErrorAction SilentlyContinue
-if (!$adb) {
-    $sdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { Join-Path $env:LOCALAPPDATA 'Android/Sdk' }
-    $adb = Join-Path $sdk 'platform-tools/adb.exe'
-    if (!(Test-Path -LiteralPath $adb -PathType Leaf)) { throw 'Install Android platform-tools or add adb to PATH.' }
+. (Join-Path $PSScriptRoot 'device-readiness.ps1')
+$adb = Resolve-CallGuardAdb
+Enable-CallGuardForDebug
+foreach ($language in ($jobs | ForEach-Object { $_.Language } | Sort-Object -Unique)) {
+    Assert-CallGuardReady $language | Out-Null
 }
 
 $package = 'org.callguard.android'
@@ -121,7 +119,6 @@ Invoke-EvalAdb -Arguments @('shell', 'run-as', $package, 'mkdir', '-p', $evalDir
 Remove-EvalCopy -Location $legacyEvalDir -Arguments @('shell', 'rm', '-rf', $legacyEvalDir)
 [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($csvPath)) | Out-Null
 $rows = [Collections.Generic.List[object]]::new()
-$missing = 0
 $continueValue = $ContinueAfterRed.IsPresent.ToString().ToLowerInvariant()
 foreach ($job in $jobs) {
     $clip = $job.Clip
@@ -138,22 +135,19 @@ foreach ($job in $jobs) {
         Invoke-EvalAdb -Arguments $removeStaging | Out-Null
         $stagingPending = $false
         Invoke-EvalAdb -Arguments @(
-            'shell', 'am', 'broadcast', '-n', "$package/.EvalClipReceiver", '-a', "$package.debug.EVAL_CLIP",
+            'shell', 'am', 'broadcast', '--user', 'current', '-n', "$package/.EvalClipReceiver", '-a', "$package.debug.EVAL_CLIP",
             '--es', 'file', $id, '--es', 'lang', $job.Language,
             '--ei', 'max_seconds', $MaxSeconds, '--ez', 'continue_after_red', $continueValue
         ) | Out-Null
         $result = Wait-EvalResult $id $job.Language
         if ($result.Row['outcome'] -ceq 'ERROR') {
             $reason = if ($result.ErrorId) { $result.ErrorId } else { 'no eval_error reason in logcat' }
-            Write-Warning "$($clip.Name) returned ERROR ($reason)."
+            throw "Replay stopped at $($clip.Name) ($reason). Check CallGuard setup before retrying."
         }
         $result.Row['file'] = $clip.Name
         $row = [pscustomobject]$result.Row
         $row | Export-Csv -LiteralPath $csvPath -Append -NoTypeInformation -Encoding UTF8
         $rows.Add($row)
-    } catch {
-        $missing++
-        Write-Warning "$($clip.Name): $($_.Exception.Message)"
     } finally {
         try {
             if ($stagingPending) { Remove-EvalCopy -Location $staging -Arguments $removeStaging }
@@ -175,7 +169,5 @@ $median = if ($redTimes.Count -gt 0) {
     RED = @($rows | Where-Object outcome -eq 'RED').Count
     CAREFUL = @($rows | Where-Object outcome -eq 'CAREFUL').Count
     SAFE = @($rows | Where-Object outcome -eq 'SAFE').Count
-    ERROR = @($rows | Where-Object outcome -eq 'ERROR').Count
-    Missing = $missing
     median_first_red_ms = $median
 } | Format-Table -AutoSize
