@@ -63,6 +63,7 @@
   "overrides": {
     "@huggingface/transformers": {
       "sharp": "$sharp"
-    }
+    },
+    "tar": "^8.1.2"
   }
 }
