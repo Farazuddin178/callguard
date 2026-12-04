@@ -1220,3 +1220,45 @@ Genuine customer-care calls still often reach red with the on-device model. The 
 Scorer freshness, typecheck, ESLint, debug APK build, release isolation, and 61 Android JVM tests across 9 suites passed. The full in-process Vitest run passed 824 of 827 tests. A targeted rerun passed all 5 tests in the three affected suites after updating the dialog assertion and running without concurrent builds. PowerShell parsed all device scripts. Simulated ADB checks covered a permission grant, an unbound-service toggle that preserved other services, speech preflight, and reporting fresh state after a reset.
 
 GPT-6 used the workspace tools, `AGENTS.md`, the Android check and evidence skills, Gradle, and ADB for the initial Stage 18 work. Reasoning effort was unavailable. The redacted pack contained 97 session records at that point. GPT-6 used `AGENTS.md`, the evidence skill, workspace tools, Git and GitHub CLI to record the reviewer’s Redmi follow-up. Reasoning effort was unavailable for the follow-up.
+
+## Stage 19 website message checks
+
+The Try it box uses the shared scorer for both the approved on-device model and the TF-IDF fallback. Stage 19 adds a financial-action link rule and broadens written rules for parcel holds and reroutes, service cutoff, payment approval to receive money, mistaken transfers, gift-card codes, diverted invoice payments, advance fees, task earnings, investment pitches and loan offers. Written cue changes apply to single-text scoring. A standalone link stays below red, and a self-contained bank notice can suppress a model red alert. Requests for the code, a supplied callback or a link still count as evidence. [Scorer](../../src/detect/score.ts) · [Rules](../../src/detect/rules.ts) · [Training](../../training/README.md#stage-19-message-fallback)
+
+| Reviewer set | Scoring path | Main red / Careful / Safe | Stage 19 red / Careful / Safe |
+| --- | --- | ---: | ---: |
+| 50 scams | Approved on-device model | 46 / 3 / 1 | 50 / 0 / 0 |
+| 50 scams | TF-IDF fallback | 18 / 15 / 17 | 43 / 7 / 0 |
+| 10 genuine | Approved on-device model | 1 / 2 / 7 | 0 / 3 / 7 |
+| 10 genuine | TF-IDF fallback | 0 / 0 / 10 | 0 / 0 / 10 |
+
+The comparison used main at `29b6dd5`. The reviewer messages served as diagnostics and stay outside the repository. The fallback refit used 24 new synthetic training examples and regenerated 18 parity cases.
+
+| Fixed text gate | Main scam red | Stage 19 scam red | Main genuine red | Stage 19 genuine red |
+| --- | ---: | ---: | ---: | ---: |
+| Primary | 65/65 | 65/65 | 0/65 | 0/65 |
+| Paraphrase | 33/33 | 33/33 | 0/33 | 0/33 |
+| Stage 10 probe | 12/12 | 12/12 | 0/12 | 0/12 |
+| Stage 10 follow-up | 9/9 | 9/9 | 0/12 | 0/12 |
+| Stage 10 second probe | 12/12 | 12/12 | 0/12 | 0/12 |
+| Stage 12 message probe | 36/36 | 36/36 | 0/30 | 0/30 |
+
+The fixed gates passed with rules alone and with the TF-IDF fallback. The approved model matched main across all six fixed sets, including 36/36 scam reds and 3/30 genuine reds on the Stage 12 message probe.
+
+| Noisy-ASR scoring path | Scam red, main → Stage 19 | Scam Careful or above, main → Stage 19 | Genuine red, main → Stage 19 |
+| --- | ---: | ---: | ---: |
+| Approved on-device model | 34/45 → 34/45 | 42/45 → 42/45 | 0/45 → 0/45 |
+| TF-IDF fallback | 6/45 → 6/45 | 11/45 → 11/45 | 0/45 → 0/45 |
+
+| Real-call caption replay | Scam red, main → Stage 19 | Genuine red, main → Stage 19 |
+| --- | ---: | ---: |
+| realworld-dev2 | 21/23 → 21/23 | 9/14 → 9/14 |
+| realworld-dev3 | 17/23 → 17/23 | 8/16 → 8/16 |
+| realworld-new | 7/8 → 7/8 | 3/5 → 3/5 |
+| realworld-old | 5/5 → 5/5 | 1/1 → 1/1 |
+
+Typecheck, lint, and Android scorer regeneration and freshness passed. The final in-process Vitest run passed 871 tests across 33 files, including shared scorer parity. A separate check matched 54 Stage 19 scoring decisions between web and the packaged Android scorer. The live rule results matched main on 3,647 caption windows. Android JVM passed 61 tests across 9 suites.
+
+The test-mode web build passed. The Playwright smoke was blocked by a local `spawn EPERM` error. The direct Chromium retry could not reach the debugging endpoint.
+
+GPT-6 used Codex workspace tools, `AGENTS.md`, the CallGuard rule and evidence skills, Git, Vitest, and Gradle. Reasoning effort was unavailable. The redacted session pack covered 101 sessions and its credential-pattern scan found zero matches. No screenshots were captured.

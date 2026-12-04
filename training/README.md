@@ -325,6 +325,10 @@ The frozen 39,861,832-byte veto reached the 32/36 recall target and exceeded the
 
 The grounding gate was calibrated on the two synthetic call validation sets and rejected after replay. It returned 43/59 scam and 18/36 genuine reds on real dev and 36/54, 34/54 and 38/54 scam reds on C, D and E. With the Stage 16 veto restored, real dev returned 50/59 scam and 21/36 genuine reds. Holdouts C, D and E returned 44/54, 44/54 and 47/54 scam reds, with 11/54, 3/54 and 1/54 genuine reds. The E5 message probe (36/36 scam, 3/30 genuine red) and noisy ASR (34/45 scam red, 42/45 Careful or above, 0/45 genuine red) matched main. The model bundle also matched main. [Replay results and hash method](../docs/evidence/README.md#stage-17-real-call-accuracy-part-2)
 
+## Stage 19 message fallback
+
+`python training/train.py` refits the TF-IDF fallback on 400 examples after adding 12 synthetic scams and 12 genuine near-misses in English, Devanagari Hindi and romanised Hindi. It exports 158,043 model bytes and 18 scikit-learn parity cases. The standalone classifier reached 0.9288 ROC AUC on the fixed evaluation set. The approved E5 model weights and calibration stay pinned. The reviewer’s 60 messages stay outside training and the repository. [Stage 19 results](../docs/evidence/README.md#stage-19-website-message-checks)
+
 | Component | SHA-256 |
 | --- | --- |
 | Fallback training data | `81869e109740188b9ec2deaef5302e77f75fc47a03a2542b8666152b8b255d2b` |
