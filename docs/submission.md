@@ -2,6 +2,8 @@
 
 Submit one entry to the GeeksforGeeks × OpenAI Build with Codex challenge by **29 December 2026**. CallGuard is a solo project built with Codex. The owner supplies the workshop details, verifies the release and submits the entry.
 
+**AI assistance:** Codex wrote all of the code, tests, commits and pull requests. Another AI assistant was used to help write prompts for Codex.
+
 ## Form fields
 
 | Field | Value |

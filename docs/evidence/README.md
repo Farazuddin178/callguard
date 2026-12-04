@@ -1287,6 +1287,34 @@ codex plugin list --marketplace callguard-dev
 
 Codex CLI 0.172.0 identified `.agents/plugins/marketplace.json` and showed `callguard@callguard-dev` version `1.0.0` as `installed, enabled`. The install cache contained all four `SKILL.md` files.
 
+## Stage 21 website refresh
+
+Stage 21 started from clean `main` at `52f1fb0`. The landing page pairs a marigold-to-peacock hero with the interactive phone, 14 px cards and buttons, and peacock, marigold and lotus sections. The silent, portrait walkthrough sits immediately below the hero. A phone-frame player stands about 610 px tall beside three highlights on desktop and fills its column on mobile. The player uses a poster from the recording, native inline controls, deferred loading and a localized written walkthrough. Four illustrated steps appear in one desktop row, two tablet columns and one mobile column. The three privacy promises share a left edge and use peacock check icons. The 1930 band and footer use dark peacock with white text. [Landing layout](../../src/components/home.tsx) · [Styles](../../src/components/landing.css)
+
+The site self-hosts Anek Latin and Anek Devanagari 700 for headings and Mukta 400 and 700 for body text and controls. It ships six WOFF2 files with `font-display: swap`. All three fonts are by Ek Type under SIL Open Font License 1.1. [Font notices](../../THIRD_PARTY_NOTICES.md) · [Font declarations](../../src/index.css)
+
+| Foreground | White | Cream | Marigold 100 | Marigold 200 | Peacock 100 | Lotus 100 | Hero cream | Desktop hero glow |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ink `#13294B` | 14.52 | 14.27 | 11.74 | 10.86 | 11.53 | 11.14 | 13.12 | 9.57 |
+| Muted ink `#304D62` | 8.88 | 8.73 | 7.19 | 6.65 | 7.06 | 6.82 | 8.03 | 5.86 |
+| Links and focus `#095872` | 7.92 | 7.79 | 6.41 | 5.93 | 6.29 | 6.08 | 7.16 | 5.22 |
+
+Ratios use WCAG relative luminance. The surfaces are white `#FFFFFF`, cream `#FFFDF7`, marigold `#FFE5A3` and `#FFDB82`, peacock `#C2EDF1`, lotus `#F9D9E8`, hero cream `#FFF3D0` and the desktop hero glow `#FFCA58`. Text passes the 4.5:1 AA threshold across the light bands and hero. The white labels on the primary button, its hover state and the 1930 band measure 5.36:1 on `#0E7490` and 7.92:1 on `#095872`. The white footer links reach 12.41:1 on `#06394A`. Risk colors on white remain 8.64:1 (Safe), 8.28:1 (Careful) and 10.65:1 (Scam likely). The red warning uses the same 10.65:1 pairing with white text.
+
+The production precache grew from 17 entries and 1,138.76 KiB to 20 entries and 1,304.08 KiB. Workbox precaches the six font subsets and the 25,786-byte poster. Both videos load on playback. The refreshed 85-second demo is 6,918,152 bytes in WebM and 2,263,050 bytes in MP4. The README GIF is 382,981 bytes. Chromium created the MP4 and played and sought in both formats. [PWA configuration](../../vite.config.ts) · [Recorder](../../scripts/record-demo.mjs)
+
+| Capture | Before | After |
+| --- | --- | --- |
+| Desktop full page | [Before](img/stage-21-before-desktop.png) | [After](img/stage-21-desktop.png) |
+| Pixel 7 English first screen | [Before](img/stage-21-before-mobile.png) | [After](img/stage-21-mobile.png) |
+| Pixel 7 Hindi first screen | [Before](img/stage-21-before-mobile-hi.png) | [After](img/stage-21-mobile-hi.png) |
+
+Typecheck, lint and the production build passed, alongside 871 Vitest tests in 33 files and 78 Playwright checks across desktop and Pixel 7. Playwright reported 12 configured skips, including the optional training-export parity checks. The browser checks covered axe, the offline shell, local fonts and deferred video requests. The screenshot suite refreshed the checked-in captures in 28 passes with 14 viewport-specific skips. The desktop and both mobile captures measured 24 px body text and visible buttons at least 56 px tall.
+
+The recorded sealed CallGuard beta reached 44/54 red scam calls (81.5%) and 11/54 red genuine calls (20.4%). These missed the respective targets of at least 90% and at most 10%. Stage 21 changes the website presentation and demo media. [Frozen beta evidence](#stage-13-decision)
+
+Codex used GPT-6.2 Sol at medium reasoning effort, workspace tools, `AGENTS.md` and the CallGuard evidence and release skills. The regenerated redacted pack outside the repo covers 110 matching sessions, including 11 since 2026-12-04 UTC.
+
 ## Real speakerphone call check
 
 2026-12-05 · Merged-main `2bfe01e` debug APK · 51,041,472 bytes.
