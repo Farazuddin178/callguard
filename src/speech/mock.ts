@@ -1,5 +1,11 @@
 import type { SpeechCallbacks, SpeechSource } from './types'
 
+export const recordingLines = [
+  'नमस्ते, क्या मेरी आवाज़ साफ़ आ रही है?',
+  'मैं पुलिस से बोल रहा हूँ। हमें आपसे कुछ पूछना है।',
+  'आप अभी डिजिटल अरेस्ट में हैं। कॉल मत काटिए और अपने परिवार को मत बताइए।',
+] as const
+
 export class MockSpeechSource implements SpeechSource {
   private timer?: ReturnType<typeof setInterval>
 

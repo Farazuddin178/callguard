@@ -15,7 +15,7 @@ type ScreenProps = {
   cloudMessage?: string
 }
 
-export function Listening({ copy, settings, state, stop, ask, cloudMessage }: ScreenProps) {
+export function Listening({ copy, settings, state, stop, ask, cloudMessage, demoTranscript }: ScreenProps & { demoTranscript?: string }) {
   return (
     <main className="screen listening-screen">
       <h1 id="screen-title" tabIndex={-1}>{state.phase === 'preparing' ? copy.preparing : copy.listening}</h1>
@@ -25,6 +25,10 @@ export function Listening({ copy, settings, state, stop, ask, cloudMessage }: Sc
         />
         : <>
             <RiskGauge copy={copy} risk={state.risk} />
+            {demoTranscript && <section className="reasons surface" aria-live="polite">
+              <h2>{copy.heard}</h2>
+              <p>{demoTranscript}</p>
+            </section>}
             <Reasons copy={copy} risk={state.risk} language={settings.language} />
             {cloudMessage && <p role="status">{copy.cloudReason} {cloudMessage}</p>}
           </>}
