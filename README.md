@@ -298,6 +298,10 @@ The reviewer replayed YouTube auto-captions from 39 unseen public Hindi call rec
 
 The one scam call downgraded from red stayed at Careful. Real-call false alarms remain high at 8/16, and the on-device model is the limiting factor. The veto missed both targets of at least 90% scam reds and at most 10% genuine reds.
 
+### [Stage 22 notice checks](docs/evidence/README.md#stage-22--website-notice-scoring)
+
+0/27 · 1/27 · 50/50 · 43/50 · 42/45 · 34/45 · 0/45
+
 ## Stack and hosting
 
 Vite, React and strict TypeScript power the interface, with Tailwind CSS and shadcn/ui components. Vite PWA and Workbox cache the shell and fetch the threaded WASM runtime on demand. Transformers.js runs Whisper on the device. Web Speech Synthesis uses installed local voices. A Python/scikit-learn trainer exports JSON for browser inference. GitHub Actions runs Vitest, Playwright and the Python reproducibility check. Vercel serves the static `dist` build and the optional second opinion function. [Hosting configuration](vercel.json)

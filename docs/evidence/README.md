@@ -1338,3 +1338,53 @@ Codex used GPT-6.2 Sol at medium reasoning effort, workspace tools, `AGENTS.md` 
 - **Release check.** Android CI passed on `2bfe01e`. Stage 19 refit the TF-IDF model used by the Android live-call fallback. The reviewer completed the fresh sealed evaluation for that policy before tagging. The policy reached red on 8/9 scam and 5/6 genuine calls, missing the targets of at least 90% scam red and at most 10% genuine red. [Fresh sealed result](#fresh-sealed-result-for-the-stage-19-policy) · [Sealed evaluation requirements](../../AGENTS.md#testing-required) · [Android 0.1.0 release](https://github.com/Farazuddin178/callguard/releases/tag/android-v0.1.0)
 - **Device coverage.** These cellular checks cover Hindi platform recognition, warning timing and the OPPO capture limit. The current APK still needs real-call verification of Vosk fallback and mixed-language recognition. [Android checklist](../../android/README.md#verify-on-the-oneplus)
 - **Codex and evidence.** GPT-6 used Git, GitHub CLI, `AGENTS.md` and `callguard-release`. 0 new screenshots.
+
+## Stage 22 · Website notice scoring
+
+Stage 22 started from clean main at `b28e08e`. Codex used the CallGuard rule and evidence skills, the repository instructions, and local npm, Android JVM and browser checks. The session did not expose the exact model or reasoning effort. There are no Stage 22 screenshots or device call runs.
+
+- `legal-threat` now distinguishes registration for routine auto-debit or EMI payments from filing a case. `service-shutoff` distinguishes completed changes requested by the customer from an impending cutoff. Written code notices also recognize a privacy warning that refers back to an issued code after its validity sentence. [Rules](../../src/detect/rules.ts)
+- Single-text scoring looks for completed events, informational or protective language, references and masked endings. Links, numbers, disclosure or payment requests, install or screen-sharing instructions, and threats or penalties block protection. If the model alone would raise the verdict, the scorer caps it at 29 and explains the change in English or Hindi. [Scorer](../../src/detect/score.ts) · [Try it](../../src/components/try-it.tsx)
+- The regression corpus contains 10 synthetic genuine notices and 10 paired variants across English, Devanagari Hindi and romanised Hindi. The learned exports were kept frozen to isolate the scorer change from live model behavior. The held-out message files stayed outside the repository, and their contents were used for evaluation only. [Synthetic notices](../../data/stage22-notices.jsonl)
+
+### Held-out website messages
+
+Counts are Safe / Careful / red. Owner6 includes the neutral baseline.
+
+| Set | Approved model before → after | TF-IDF fallback before → after |
+| --- | --- | --- |
+| Owner6 + neutral | 4 / 2 / 1 → 7 / 0 / 0 | 7 / 0 / 0 → 7 / 0 / 0 |
+| Extra10 | 4 / 3 / 3 → 10 / 0 / 0 | 8 / 2 / 0 → 10 / 0 / 0 |
+| Genuine10 | 7 / 3 / 0 → 9 / 1 / 0 | 10 / 0 / 0 → 10 / 0 / 0 |
+| Scam50 | 0 / 0 / 50 → 0 / 0 / 50 | 0 / 7 / 43 → 0 / 7 / 43 |
+
+### Evaluation gates
+
+Each cell shows scam reds and genuine reds. All values matched main. The noisy-ASR criterion is at least 90% scam recall at Careful or above, with no more than 10% genuine reds.
+
+| Set | Rules + TF-IDF | Rules + approved E5 |
+| --- | --- | --- |
+| Primary | 65/65, 0/65 | 65/65, 3/65 |
+| Paraphrase | 33/33, 0/33 | 33/33, 1/33 |
+| Stage 10 probe | 12/12, 0/12 | 12/12, 0/12 |
+| Stage 10 follow-up | 9/9, 0/12 | 9/9, 0/12 |
+| Stage 10 second probe | 12/12, 0/12 | 12/12, 0/12 |
+| Stage 12 messages | 36/36, 0/30 | 36/36, 3/30 |
+| Noisy ASR | 6/45, 0/45 | 34/45, 0/45 |
+
+Noisy ASR reached Careful or above on 42/45 scams with E5 and 11/45 with TF-IDF. Both results matched main. The approved model scored the 10 paired synthetic scams red and all 10 genuine examples Safe. [Vitest gates](../../tests/eval.test.ts) · [Caption replay](../../scripts/eval-captions.mjs)
+
+### Live-call caption replay
+
+All four replay summaries matched main across 95 calls.
+
+| Caption set | Scam reds, before and after | Genuine reds, before and after |
+| --- | ---: | ---: |
+| realworld-dev2 | 21/23 | 9/14 |
+| realworld-dev3 | 17/23 | 8/16 |
+| realworld-new | 7/8 | 3/5 |
+| realworld-old | 5/5 | 1/1 |
+
+Total red results were 50/59 scam and 21/36 genuine in both runs.
+
+Verification passed for typecheck, lint, the Android generated-asset check, 908 Vitest tests across 33 files (including scorer parity), 61 Android JVM tests, four Chromium desktop and mobile smoke cases, and the production web build.
