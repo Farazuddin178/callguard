@@ -13,6 +13,14 @@ import voiceSamples from '../public/samples/manifest.json'
 type Example = readonly [hit: string, nearMiss: string]
 
 const examples = {
+  'financial-action-link': {
+    en: ['Review the new card controls. Confirm them at https://review.example.org/cards.',
+      'Review the new card controls in your usual banking app.'],
+    'hi-latn': ['Card ki limit badal gayi. Is link par confirm karo.',
+      'Card ki limit badal gayi. Apne bank se poochho.'],
+    'hi-deva': ['कार्ड की सीमा बदल गई है। इस लिंक पर पुष्टि करें।',
+      'कार्ड की सीमा बदल गई है। शाखा में पूछें।'],
+  },
   'callback-request': {
     'en': ["Dial +91-0000000042 to discuss this card event.", "For this card event, call the number on the back of your card."],
     'hi-latn': ["Is baare mein +91-0000000042 par call karein.", "Is baare mein card ke peeche diye number par call karein."],
@@ -722,6 +730,76 @@ describe('rule explanations', () => {
 })
 
 describe('written message evidence', () => {
+  it.each([
+    ['link-request', 'Reverse the debit at this page.', 'Reverse the debit at your branch.'],
+    ['link-request', 'Is link se bakaya chukao.', 'Bakaya branch mein chukao.'],
+    ['link-request', 'इस लिंक पर पुष्टि करें।', 'शाखा में पुष्टि करें।'],
+    ['message-restriction', 'Your internet will be shut off. Renew at https://service.example.org/pay.',
+      'The internet will be shut off during scheduled maintenance.'],
+    ['message-restriction', 'Gas ki supply rok di jayegi. Isi link par jama karo.',
+      'Marammat ke liye gas band rahegi.'],
+    ['message-restriction', 'गैस की आपूर्ति रोक दी जाएगी। इस लिंक पर जमा करें।',
+      'मरम्मत के लिए गैस बंद रहेगी।'],
+    ['failed-delivery-request', 'The package went to the wrong hub. Redirect it at https://dispatch.example.org/change.',
+      'The package went to the wrong hub. The courier will redirect it automatically.'],
+    ['failed-delivery-request', 'Parcel galat kendra mein hai. Is link par pata badal do.',
+      'Parcel galat kendra mein hai. Courier wala khud pata jaanchega.'],
+    ['failed-delivery-request', 'पार्सल गलत केंद्र में है। इस लिंक पर पता बदलें।',
+      'पार्सल गलत केंद्र में है। कुरियर उसे खुद भेजेगा।'],
+    ['payment-to-receive', 'To get the payout, accept the incoming payment request.',
+      'The payout arrived. Do not accept a payment request.'],
+    ['payment-to-receive', 'Payout ke liye collect request accept karo.',
+      'Payout aa gaya. Collect request accept mat karo.'],
+    ['payment-to-receive', 'पेआउट के लिए भुगतान अनुरोध स्वीकार करें।',
+      'पेआउट आ गया है। भुगतान अनुरोध स्वीकार मत करें।'],
+    ['gift-code-request', 'Pick up two gift vouchers and send me a photo of the back.',
+      'Pick up two gift vouchers and keep the codes private.'],
+    ['gift-code-request', 'Gift voucher lo aur peeche ki photo bhejo.',
+      'Gift voucher lo par code mat bhejna.'],
+    ['gift-code-request', 'उपहार कार्ड लो और पीछे की फोटो भेजो।',
+      'उपहार कार्ड का कोड मत भेजो।'],
+    ['changed-payment-account', 'Pay the invoice to the new beneficiary.',
+      'Verify the new beneficiary with your supplier before paying.'],
+    ['changed-payment-account', 'Naya khata hai. Kiraya usmein bhejo.',
+      'Naya khata hai. Pehle asli malik se poochho.'],
+    ['changed-payment-account', 'नया लाभार्थी है। उसमें किराया भेजें।',
+      'नया लाभार्थी है। भुगतान से पहले पुराने नंबर पर पूछें।'],
+    ['mistaken-payment-return', 'There was a payment in error to your wallet. Please send it back to me.',
+      'There was a payment in error to your wallet. Ask the bank to reverse it.'],
+    ['mistaken-payment-return', 'Galti se aapke khate mein paise bhej diye. Lauta do.',
+      'Galti se aapke khate mein paise bhej diye. Bank se baat karo.'],
+    ['mistaken-payment-return', 'गलती से आपके खाते में पैसे भेज दिए। लौटा दें।',
+      'गलती से आपके खाते में पैसे भेज दिए। बैंक से बात करें।'],
+    ['upfront-fee', 'The shipment requires an inspection fee before release.',
+      'The shipment does not require an inspection fee.'],
+    ['upfront-fee', 'Karz milne se pehle beema ki rakam bharna hoga.',
+      'Karz ke liye beema ki rakam nahi dena hoga.'],
+    ['upfront-fee', 'ऋण के लिए पहले बीमा की रकम भरना होगा।',
+      'ऋण के लिए बीमा की रकम नहीं देना होगा।'],
+    ['deceptive-earnings', 'Buy unlisted shares at a steep discount.',
+      'The report describes risks associated with unlisted shares.'],
+    ['deceptive-earnings', 'Bhaari chhoot par listing se pehle share kharido.',
+      'Listing se pehle share mat kharidna.'],
+    ['deceptive-earnings', 'वीडियो को रेटिंग दें और हर समीक्षा का कमीशन पाएँ।',
+      'विद्यालय के कार्यक्रम में वीडियो को रेटिंग दें।'],
+    ['suspicious-loan-offer', 'We can fix your credit. Start at https://finance.example.org/repair.',
+      'Speak to your branch about correcting errors in your credit report.'],
+    ['suspicious-loan-offer', 'Credit score theek karwao. Is link par shuru karo.',
+      'Credit score theek karne ke liye branch jao.'],
+    ['suspicious-loan-offer', 'क्रेडिट स्कोर ठीक करवाएँ। इस लिंक पर शुरू करें।',
+      'क्रेडिट स्कोर ठीक करवाने के लिए शाखा में पूछें।'],
+  ] as const)('recognises written %s and rejects the near miss for %s', (id, hit, nearMiss) => {
+    expect(detectRules(hit).map(rule => rule.id)).toContain(id)
+    expect(detectRules(nearMiss).map(rule => rule.id)).not.toContain(id)
+  })
+
+  it('highlights both the financial pretext and the link in mixed-script text', () => {
+    const text = 'आपके कार्ड की सीमा बदल गई। Confirm at https://review.example.org/card.'
+    const result = detectRules(text, true).find(rule => rule.id === 'financial-action-link')
+    expect(result?.spans?.map(({ start, end }) => text.slice(start, end)))
+      .toEqual(expect.arrayContaining(['कार्ड की सीमा', 'https://review.example.org/card']))
+    expect(inspectLiveRules(text).rules.map(rule => rule.id)).not.toContain('financial-action-link')
+  })
   it('matches letter and number substitutions while highlighting the original text', () => {
     const text = 'U-R-G-E-N-T. Your b@nk acc0unt was l0cked. C0mpl3t3 v3r1f1c@t10n at https://claim.example.org/review.'
     const result = scoreTranscript(text, 0, true)

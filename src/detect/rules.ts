@@ -1,4 +1,4 @@
-import { vocabulary, type Cue } from './vocabulary.ts'
+import { messageVocabulary, vocabulary, type Cue } from './vocabulary.ts'
 import { aksharaEditLimit, indicSoundWord, joinIndicWords, matchIndicPattern, normalizeIndicToken, type IndicSoundWord } from './indic-matching.ts'
 
 export { patternLanguages, type PatternLanguage } from './vocabulary.ts'
@@ -17,6 +17,7 @@ type Clause = {
   offsets: MatchSpan[]
   cues: ReadonlyMap<Cue, readonly Span[]>
   wordCount: number
+  written: boolean
 }
 type Scope = {
   clause: Clause
@@ -57,6 +58,8 @@ const fuzzy = new Map<string, Pattern[]>()
 const fuzzyStems = new Map<string, Pattern[]>()
 const vocabularyWords = new Set<string>()
 const liveVocabularyWords = new Set<string>()
+const messageVocabularyWords = new Set<string>()
+const messageCues = new Set(Object.keys(messageVocabulary))
 const liveCues = new Set<Cue>(['explicitCredential', 'hypotheticalCredential', 'deliveryActor', 'bankingContext', 'explicitProtected'])
 let maxFuzzyWordLength = 0
 
@@ -77,7 +80,8 @@ function indexPattern<K>(index: Map<K, Pattern[]>, key: K, pattern: Pattern) {
 for (const cue of Object.keys(vocabulary) as Cue[]) {
   for (const entry of vocabulary[cue]) {
     const pattern = words(normalize(entry)).map(normalizeIndicToken)
-    const wordIndex = liveCues.has(cue) ? liveVocabularyWords : vocabularyWords
+    const wordIndex = liveCues.has(cue) ? liveVocabularyWords
+      : messageCues.has(cue) ? messageVocabularyWords : vocabularyWords
     for (const word of pattern) wordIndex.add(word.replace(/\*$/u, ''))
     const first = pattern[0]
     if (!first) continue
@@ -123,6 +127,7 @@ const spelledWord = /[a-z](?:[-‐‑][a-z]){2,}(?![a-z0-9])/iu
 const substitutedWord = /[a-z0-9@]+/iu
 const wordPattern = /[\p{L}\p{M}\p{N}\p{Pc}]+/u
 const wholeUrl = new RegExp(`^(?:${urlPattern.source})$`, 'iu')
+export const isBareLink = (text: string) => wholeUrl.test(text.trim())
 const wholePhone = new RegExp(`^(?:${phonePattern.source})$`, 'u')
 const scanPattern = new RegExp(
   `${emailPattern.source}|${urlPattern.source}|${phonePattern.source}|${spelledWord.source}|(?:${substitutedWord.source})(?!${wordPattern.source})|${wordPattern.source}`,
@@ -130,24 +135,25 @@ const scanPattern = new RegExp(
 )
 const substitutions: Readonly<Record<string, string>> = { '@': 'a', '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '8': 'b' }
 
-function comparisonWord(word: string, live: boolean): string {
+function comparisonWord(word: string, live: boolean, written: boolean): string {
   if (/^[a-z](?:[-‐‑][a-z])+$/iu.test(word)) return word.replace(/[-‐‑]/gu, '')
   if (!/^[a-z0134578@]+$/iu.test(word) || word.length < 4
     || !/[a-z].*[a-z]/iu.test(word) || !/[0134578@]/u.test(word)) return normalizeIndicToken(word)
   const decode = (one: string) => word.replace(/[0134578@]/gu, char => char === '1' ? one : substitutions[char]!)
   const decoded = decode('i')
   const known = (candidate: string) => vocabularyWords.has(candidate) || (live && liveVocabularyWords.has(candidate))
+    || (written && messageVocabularyWords.has(candidate))
   if (known(decoded)) return decoded
   const withL = decode('l')
   return known(withL) ? withL : word
 }
 
-function scan(text: string, offset: number, live: boolean): Clause {
+function scan(text: string, offset: number, live: boolean, written = !live): Clause {
   // An asterisk in a transcript is punctuation. Stems apply only in the vocabulary.
   const matches: RegExpExecArray[] = []
   for (let match = scanPattern.exec(text); match; match = scanPattern.exec(text)) matches.push(match)
   // Comparison keys can change length. Evidence offsets use the original tokens.
-  const tokens = matches.map(([word]) => comparisonWord(word, live))
+  const tokens = matches.map(([word]) => comparisonWord(word, live, written))
   const sounds = tokens.map(indicSoundWord)
   const offsets = matches.map(match => ({ start: offset + match.index, end: offset + match.index + match[0].length }))
   const cues = new Map<Cue, Span[]>()
@@ -164,12 +170,15 @@ function scan(text: string, offset: number, live: boolean): Clause {
       continue
     }
     if (wholePhone.test(token)) record('phoneNumber', start, start + 1)
-    if (/^\p{Nd}+$/u.test(token)) record('amount', start, start + 1)
+    if (/^\p{Nd}+$/u.test(token)) {
+      record('amount', start, start + 1)
+      if (written && token.length >= 4 && token.length <= 8) record('noticeValue', start, start + 1)
+    }
     let sound = sounds[start]
     const direct = new Set([...(literal.get(token) ?? []), ...(inflected.get(token.charAt(0)) ?? []),
       ...(phonetic.get(sound?.key.charAt(0) ?? '') ?? [])])
     for (const { cue, words, phonetic } of direct) {
-      if (!live && liveCues.has(cue)) continue
+      if ((!live && liveCues.has(cue)) || (!written && messageCues.has(cue))) continue
       const end = matchIndicPattern(words, phonetic, tokens, sounds, start)
       if (end !== undefined) record(cue, start, end)
     }
@@ -195,7 +204,7 @@ function scan(text: string, offset: number, live: boolean): Clause {
   for (const { cue, span } of approximations) {
     if (!cues.get(cue)?.some(point => overlaps(point, span))) record(cue, span.start, span.end)
   }
-  return { cues, wordCount: tokens.length, offsets, evidence: [] }
+  return { cues, wordCount: tokens.length, offsets, evidence: [], written }
 }
 
 const defaultGap = 6
@@ -330,6 +339,7 @@ function listenerInstruction(scope: Scope, action: Span, object: Span, following
 
 function requestCredential(scope: Scope, explicit = false): boolean {
   const { clause } = scope
+  if (clause.written && writtenCredentialDisclosure(scope)) return true
   const requested = (action: Span, object: Span) => {
     if (!instruction(scope, action, object)) return false
     if (spans(clause, 'credentialMessageNoun').some(noun => overlaps(noun, action))) return false
@@ -514,6 +524,10 @@ function demandFee(scope: Scope): boolean {
   const release = claimWasMade('releaseBenefit') || claimWasMade('parcel') || claimWasMade('prize')
     || claimWasMade('benefit') || claimWasMade('jobOffer') || claimWasMade('investmentPitch')
   if (release && hasDirectCue(scope, 'activationFee')) return true
+  if (clause.written && (release || claimWasMade('deliveryIssue') || claimWasMade('incomingPayment'))
+    && (['feePayment', 'writtenPayment', 'paymentRequired'] as const).some(action => pair(clause, action, 'feeRelease', 10,
+      (pay, fee) => requested(pay, fee) && !negated(clause, fee, pay, false, 2)
+        && !near(clause, enclosing(pay, fee), 'deliveryHandoff', 7)))) return true
   const releasePayment = (pay: Span, fee: Span) => {
     if (!requested(pay, fee) || negated(clause, fee, pay, false, 2)) return false
     if (nearbyScopes(scope).some(suppliedRoute)) return true
@@ -553,6 +567,8 @@ function linkRequest(scope: Scope): boolean {
       (action, destination) => listenerInstruction(scope, action, destination)))
     || messageLink(scope)
     || indirectVerificationLink(scope)
+    || (clause.written && (['transactionAction', 'deliveryAction', 'writtenPayment'] as const)
+      .some(action => tiedMessageRoute(scope, action)))
     || (['url', 'link', 'linkPointer'] as const).some(target =>
       (['verificationAction', 'linkPayment', 'collect', 'reschedule'] as const).some(action =>
         pair(clause, action, target, target === 'linkPointer' ? 4 : 16, (purpose, destination) => requested(purpose, destination)
@@ -589,11 +605,50 @@ function nearbyScopes(scope: Scope): Scope[] {
   return nearby
 }
 
+function messageScopes(scope: Scope): Scope[] {
+  const contexts = nearbyScopes(scope)
+  if (scope.thirdPrevious) contexts.push({ clause: scope.thirdPrevious, next: scope.earlier, afterComma: false })
+  return contexts
+}
+
 function hasDirectCue(scope: Scope, cue: Cue): boolean {
   return cueMatches(scope.clause, cue, point => direct(scope, point, point))
 }
 
+function writtenAction(scope: Scope, cue: Cue): boolean {
+  return cueMatches(scope.clause, cue, action => listenerInstruction(scope, action, action))
+}
+
+function tiedMessageRoute(scope: Scope, action: Cue): boolean {
+  const { clause, next } = scope
+  const requested = (verb: Span, route: Span) => !overlaps(verb, route)
+    && listenerInstruction(scope, verb, route)
+  return pair(clause, action, 'url', 18, requested)
+    || pair(clause, action, 'messageRoute', 12, requested)
+    || !!next && next.wordCount === 1 && has(next, 'url') && writtenAction(scope, action)
+}
+
+function writtenRoute(scope: Scope, action: Cue): boolean {
+  return tiedMessageRoute(scope, action) || writtenAction(scope, action) && linkRequest(scope)
+}
+
+function financialActionLink(scope: Scope): boolean {
+  return scope.clause.written && (writtenRoute(scope, 'transactionAction') || writtenRoute(scope, 'financialResponse'))
+    && messageScopes(scope).some(context => hasDirectCue(context, 'financialPretext')
+      || pair(context.clause, 'incomingPayment', 'payoutDetails', 6, (payout, details) => direct(context, payout, details))
+      || pair(context.clause, 'taxFiling', 'taxIssue', 14, (filing, issue) => direct(context, issue, filing)))
+}
+
+function writtenServiceRestriction(scope: Scope): boolean {
+  if (!scope.clause.written || !linkRequest(scope)) return false
+  const contexts = messageScopes(scope)
+  return !contexts.some(({ clause }) => has(clause, 'maintenance') || has(clause, 'planExpiry'))
+    && contexts.some(context => hasDirectCue(context, 'utilityCutoff'))
+    && contexts.some(({ clause }) => has(clause, 'service') || has(clause, 'restrictedAsset') || has(clause, 'onlineBanking'))
+}
+
 function writtenRestriction(scope: Scope): boolean {
+  if (writtenServiceRestriction(scope)) return true
   if (!suppliedRoute(scope)) return false
   return nearbyScopes(scope).some(context => {
     const { clause } = context
@@ -650,6 +705,9 @@ function paymentToReceive(scope: Scope): boolean {
     || pair(clause, 'detailsSubmit', 'paymentPin', 5, related)
     || pair(clause, 'writtenPayment', 'releaseCharge', 8, (action, fee) =>
       !overlaps(action, fee) && related(action, fee))
+    || (clause.written && pair(clause, 'approveRequest', 'paymentRequest', 8, (action, request) =>
+      listenerInstruction(scope, action, request) && nearbyScopes(scope).some(context =>
+        hasDirectCue(context, 'incomingPayment'))))
 }
 
 function giftCardRequest(scope: Scope): boolean {
@@ -657,6 +715,8 @@ function giftCardRequest(scope: Scope): boolean {
   return (['request', 'transfer', 'messageSubmit'] as const).some(action =>
     pair(clause, action, 'giftCode', 8, (send, code) =>
       instruction(scope, send, code) && nearbyScopes(scope).some(context => hasDirectCue(context, 'giftCard'))))
+    || (clause.written && pair(clause, 'noticeDisclosure', 'voucherCode', 10, (send, code) =>
+      listenerInstruction(scope, send, code) && nearbyScopes(scope).some(context => hasDirectCue(context, 'giftCard'))))
 }
 
 function changedPaymentAccount(scope: Scope): boolean {
@@ -664,7 +724,8 @@ function changedPaymentAccount(scope: Scope): boolean {
   return (['transferMoney', 'paymentBalance', 'paymentObligation', 'account', 'amount'] as const).some(object =>
     pair(clause, 'directedPayment', object, 8, (action, payment) =>
       instruction(scope, action, payment) && !overlaps(action, payment)
-      && nearbyScopes(scope).some(context => hasDirectCue(context, 'changedAccount'))))
+      && nearbyScopes(scope).some(context => hasDirectCue(context, 'changedAccount')
+        || clause.written && hasDirectCue(context, 'paymentChange'))))
 }
 
 function deceptiveEarnings(scope: Scope): boolean {
@@ -676,6 +737,13 @@ function deceptiveEarnings(scope: Scope): boolean {
     || cueMatches(clause, 'returnPitch', pitch => !negated(clause, pitch, pitch, false, 3)
       && !reported(scope, pitch) && nearbyScopes(scope).some(context => hasDirectCue(context, 'investmentPitch')))
     || (suppliedRoute(scope) && nearbyScopes(scope).some(context => hasDirectCue(context, 'advanceAllocation')))
+    || (clause.written && (cueMatches(clause, 'earningsTask', work => direct(scope, work, work)
+      && messageScopes(scope).some(context => hasDirectCue(context, 'taskPay')
+        || hasDirectCue(context, 'earningPromise')))
+      || messageScopes(scope).some(context => hasDirectCue(context, 'investmentLure'))
+        && messageScopes(scope).some(context => hasDirectCue(context, 'investmentProduct')
+          || hasDirectCue(context, 'investmentPitch'))
+        && (writtenRoute(scope, 'investmentOffer') || writtenAction(scope, 'investmentOffer'))))
 }
 
 function supportCallback(scope: Scope): boolean {
@@ -684,9 +752,12 @@ function supportCallback(scope: Scope): boolean {
 }
 
 function suspiciousLoan(scope: Scope): boolean {
-  return suppliedRoute(scope) && nearbyScopes(scope).some(context =>
-    cueMatches(context.clause, 'loanLure', point =>
-      !negated(context.clause, point, point, true) && !reported(context, point)))
+  const lure = (context: Scope, cue: Cue) => cueMatches(context.clause, cue, point =>
+    !negated(context.clause, point, point, true) && !reported(context, point))
+  const { written } = scope.clause
+  return (suppliedRoute(scope) || written && writtenRoute(scope, 'financialResponse'))
+    && (written ? messageScopes(scope) : nearbyScopes(scope)).some(context => lure(context, 'loanLure')
+      || written && lure(context, 'loanRepair'))
 }
 
 function writtenAppInstall(scope: Scope): boolean {
@@ -741,7 +812,15 @@ function failedDelivery(scope: Scope): boolean {
   const claim = (context: Scope) => pair(context.clause, 'deliveryFailure', 'parcel', 9,
     (failure, parcel) => !negated(context.clause, failure, parcel, true)
       && !reported(context, enclosing(failure, parcel)))
-  return withClaim(scope, claim, () =>
+  const writtenDelivery = () => {
+    if (!scope.clause.written || !(writtenRoute(scope, 'deliveryAction') || suppliedRoute(scope))) return false
+    const contexts = messageScopes(scope)
+    return contexts.some(context => cueMatches(context.clause, 'deliveryIssue', issue =>
+      !negated(context.clause, issue, issue, true) && !reported(context, issue)))
+      && contexts.some(({ clause }) => has(clause, 'parcel') || has(clause, 'redelivery') || has(clause, 'deliveryActor'))
+  }
+  return writtenDelivery()
+    || withClaim(scope, claim, () =>
     pair(clause, 'verificationAction', 'deliveryDetails', 7,
       (action, details) => instruction(scope, action, details))
     || linkRequest(scope)
@@ -805,7 +884,9 @@ function mistakenPaymentReturn(scope: Scope): boolean {
     const { clause: claim } = context
     return (['transferMoney', 'account', 'paymentApp', 'paymentBalance'] as const).some(cue =>
       pair(claim, 'paymentMistake', cue, 8, (mistake, payment) =>
-        direct(context, mistake, payment) && (!incoming || (['paymentReceipt', 'paymentSent'] as const).some(cue =>
+        direct(context, mistake, payment) && (!incoming
+          || claim.written && near(claim, enclosing(mistake, payment), 'incomingDestination', 6)
+          || (['paymentReceipt', 'paymentSent'] as const).some(cue =>
           cueMatches(claim, cue, receipt => gap(receipt, enclosing(mistake, payment)) <= 8
             && near(claim, receipt, 'target', 8) && direct(context, receipt, payment))))))
   }
@@ -818,6 +899,9 @@ function mistakenPaymentReturn(scope: Scope): boolean {
       cueMatches(clause, cue, destination => gap(request, destination) <= 7
         && instruction(scope, action, destination) && pressured(enclosing(request, destination))))
     const nearby = [scope, ...priorScopes(scope)]
+    if (clause.written && nearby.some(context => pretext(context, true))
+      && !(['bankReversal', 'bankHelp', 'inPerson', 'optionalReturn'] as const)
+        .some(cue => nearby.some(context => has(context.clause, cue)))) return true
     if (redirected) return nearby.some(context => pretext(context, false))
     return (complaint(scope, request) || !!upcoming && complaint(upcoming)
       || (!near(clause, request, 'bankReversal', 9)
@@ -972,6 +1056,7 @@ export const rules = [
   { id: 'link-request', category: 'remote-access', weight: 25, matches: linkRequest },
   { id: 'callback-request', category: 'remote-access', weight: 25, matches: callbackRequest },
   { id: 'message-restriction', category: 'threats', weight: 45, matches: writtenRestriction },
+  { id: 'financial-action-link', category: 'remote-access', weight: 75, matches: financialActionLink },
   { id: 'message-detail-request', category: 'credentials', weight: 75, matches: messageDetails },
   { id: 'support-callback', category: 'impersonation', weight: 75, matches: supportCallback },
   { id: 'protected-account-transfer', category: 'money-transfer', weight: 75, matches: scope => pushTransfer(scope) },
@@ -1023,7 +1108,7 @@ function originalOffsets(text: string) {
   return offsets
 }
 
-function scanScopes(transcript: string, classifyCall: boolean, previousSegment?: Clause): Scope[] {
+function scanScopes(transcript: string, classifyCall: boolean, previousSegment?: Clause, written = !classifyCall): Scope[] {
   const normalized = normalize(transcript)
   const separated = normalized
     .replace(urlPattern, match => 'x'.repeat(match.length))
@@ -1038,7 +1123,7 @@ function scanScopes(transcript: string, classifyCall: boolean, previousSegment?:
   let linked = false
   function addClause(end: number) {
     if (separated.slice(offset, end).trim()) {
-      clauses.push({ clause: scan(normalized.slice(offset, end), offset, classifyCall), afterComma, linked })
+      clauses.push({ clause: scan(normalized.slice(offset, end), offset, classifyCall, written), afterComma, linked })
     }
   }
   for (let match = delimiter.exec(separated); match; match = delimiter.exec(separated)) {
@@ -1060,6 +1145,43 @@ function scanScopes(transcript: string, classifyCall: boolean, previousSegment?:
 
 export function detectRules(transcript: string, includeSpans = false, classifyCall = false): RuleHit[] {
   return collectRules(transcript, scanScopes(transcript, classifyCall), includeSpans, classifyCall)
+}
+
+export function detectFallbackCallRules(transcript: string): RuleHit[] {
+  return collectRules(transcript, scanScopes(transcript, false, undefined, false), false, false)
+}
+
+function writtenCredentialDisclosure(scope: Scope): boolean {
+  return messageScopes(scope).some(context => issuedCode(context.clause)) && asksForNoticeCode(scope)
+}
+
+function asksForNoticeCode(scope: Scope): boolean {
+  const { clause } = scope
+  return !has(clause, 'deliveryProof')
+    && (['noticeCode', 'code', 'noticeValue', 'noticePronoun'] as const).some(target =>
+      pair(clause, 'noticeDisclosure', target, 8, (action, code) =>
+        !overlaps(action, code) && listenerInstruction(scope, action, code)))
+}
+
+function issuedCode(clause: Clause): boolean {
+  return pair(clause, 'noticeCode', 'noticeValue', 5)
+}
+
+export function isSelfContainedBankNotice(transcript: string): boolean {
+  const normalized = normalize(transcript)
+  if (!/\p{Nd}/u.test(normalized)) return false
+  const scopes = scanScopes(transcript, false)
+  const hasCode = scopes.some(({ clause }) => issuedCode(clause))
+  const timedCode = hasCode && scopes.some(({ clause }) => pair(clause, 'noticeValidity', 'amount', 5,
+    (validity, duration) => near(clause, enclosing(validity, duration), 'deadlineUnit', 3)
+      || /^:\p{Nd}{2}/u.test(normalized.slice(clause.offsets[duration.end - 1]!.end))))
+  const transaction = scopes.some(({ clause }) => pair(clause, 'noticeTransaction', 'amount', 6)
+    || has(clause, 'account') && pair(clause, 'noticeDebit', 'amount', 6))
+    && scopes.some(scope => hasDirectCue(scope, 'knownContact'))
+  if (!timedCode && !transaction) return false
+  return !scopes.some(scope => suppliedRoute(scope) || hasCode && asksForNoticeCode(scope)
+    || (['callback', 'messageCallback'] as const).some(cue => pair(scope.clause, cue, 'phoneNumber', 10,
+      (call, number) => listenerInstruction(scope, call, number))))
 }
 
 export function inspectLiveRules(transcript: string, previous = '') {

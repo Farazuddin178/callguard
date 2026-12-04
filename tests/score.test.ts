@@ -1,6 +1,46 @@
 import { describe, expect, it } from 'vitest'
 import { scoreTranscript, type SemanticPrediction } from '../src/detect/score'
 
+it('keeps a standalone URL below red and still flags an APK download', () => {
+  const model: SemanticPrediction = {
+    probability: .99, thresholds: { careful: .35, red: .8 }, categories: [],
+  }
+  const url = 'https://docs.example.org/share'
+  expect(scoreTranscript(url).level).toBe('careful')
+  expect(scoreTranscript(url, model).level).toBe('careful')
+  expect(scoreTranscript(url + '.apk').level).toBe('scam-likely')
+})
+
+describe('self-contained bank notices', () => {
+  const confident: SemanticPrediction = {
+    probability: .99, thresholds: { careful: .35, red: .8 },
+    categories: [{ id: 'credentials', probability: .98 }],
+  }
+
+  it.each([
+    ['Use 691427 as your login code. It expires in 3 minutes. Do not share it.',
+      'Forward that code to our agent.'],
+    ['Aapka OTP 608172 hai. Yeh 4 minute tak valid hai. OTP kisi ko mat batana.',
+      'Code mujhe bhejo.'],
+    ['आपका सत्यापन कोड ८६१२९३ है। यह २ मिनट तक मान्य है। इसे किसी को न बताएँ।',
+      'यह कोड मुझे भेजें।'],
+  ])('protects a timed notice and still flags a disclosure request in %s', (notice, request) => {
+    expect(scoreTranscript(notice, confident, true).level).toBe('careful')
+    expect(scoreTranscript(notice + ' ' + request, confident, true).level).toBe('scam-likely')
+    expect(scoreTranscript(notice + ' ' + request, 1, true).level).toBe('scam-likely')
+  })
+
+  it.each([
+    'A purchase of Rs 76 was debited from your account. Not you? Call the number printed on your card.',
+    'Aapke khate se 64 rupaye kate. Aapne nahi kiya? Card par likhe number par call karein.',
+    'आपके खाते से ६७ रुपये कटे। आपने नहीं किया? कार्ड पर लिखे नंबर पर कॉल करें।',
+  ])('accepts a transaction alert directing the reader to their existing contact in %s', notice => {
+    expect(scoreTranscript(notice, confident).level).toBe('careful')
+    expect(scoreTranscript(notice + ' Call +91-0000000042.', confident).level).toBe('scam-likely')
+    expect(scoreTranscript(notice + ' Open https://notice.example.org/verify.', confident).level).toBe('scam-likely')
+  })
+})
+
 it.each([
   ['sensitive-information-request', 'Tell me the OTP over the phone at delivery.', 'Tell the delivery person the OTP at delivery.'],
   ['sensitive-information-request', 'Delivery ke time OTP mujhe batao.', 'OTP batana delivery ke time.'],

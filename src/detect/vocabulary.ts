@@ -12,7 +12,124 @@ function terms(...columns: [string, string, string]) {
   return [...words]
 }
 
+export const messageVocabulary = {
+  transactionAction: terms(
+    'cancel|reverse|stop|dispute|confirm|update|unlock|enable|disable|activate|accept|correct|reconcile|settle|avoid|prevent|manage|renew|upgrade|claim',
+    'radd kar*|rok*|wapas kar*|badal*|chalu kar*|confirm kar*|jama kar*|bachne',
+    'रद्द कर*|रोक*|वापस कर*|बदल*|चालू कर*|पुष्टि कर*|जमा कर*|बचने',
+  ),
+  financialPretext: terms(
+    'wire transfer|bank transfer|pending transfer|scheduled debit|payment reversal|neft|rtgs|international usage|international transactions|debit card settings|card controls|card permissions|card settings|card limit|credit limit|card upgrade|limit increase|fixed deposit maturity|deposit maturity|maturity payout|maturity instructions|gst mismatch|gst penalty|tax penalty|tax discrepancy|tax refund',
+    'bank transfer|antar rashtriya len den|card ki limit|fd ki maturity|pakki jama|gst jurmana|kar refund',
+    'बैंक ट्रांसफर|अंतरराष्ट्रीय लेनदेन|कार्ड की सीमा|क्रेडिट सीमा|एफडी की अवधि|सावधि जमा|जीएसटी जुर्माना|कर जुर्माना|कर वापसी',
+  ),
+  taxFiling: terms('tax filing|filing record|tax return|gst return|gst filing', 'kar return|gst return', 'कर रिटर्न|जीएसटी रिटर्न'),
+  taxIssue: terms('mismatch|penalty|discrepancy|fine', 'jurmana|gadbad', 'जुर्माना|गड़बड़ी'),
+  payoutDetails: terms('instructions|routing details|bank details|account details', 'nirdesh|khate ki jaankari', 'निर्देश|खाते की जानकारी'),
+  financialResponse: terms(
+    'start|check|respond|submit|verify|apply|confirm|claim|clear|upgrade',
+    'shuru kar*|jawab de*|jaanch kar*|apply kar*', 'शुरू कर*|जवाब दें|जाँच कर*|आवेदन कर*',
+  ),
+  deliveryIssue: terms(
+    'delivery attempt|delivery failed|failed delivery|missed delivery|could not deliver|undeliverable|wrong hub|misrouted|routing error|missed handover|could not complete handover|held at customs|customs hold|customs clearance|unclaimed parcel|locker expires|locker pickup|pickup locker|delivery locker|parcel locker',
+    'delivery nahi hui|galat kendra|galat hub|customs mein atka|locker mein|delivery chhoot',
+    'डिलीवरी नहीं हुई|पहुंचाया नहीं जा सका|गलत केंद्र|गलत गोदाम|सीमा शुल्क में अटका|लॉकर में|डिलीवरी छूट',
+  ),
+  deliveryAction: terms(
+    'book|rebook|pick|choose|select|schedule|reschedule|redirect|reroute|re route|release|collect|unlock|extend|update|confirm|manage',
+    'chun*|badal*|dobara book kar*|chhuda*|nikaal*|pushti kar*',
+    'चुन*|बदल*|दोबारा बुक कर*|छुड़ा*|निकाल*|पुष्टि कर*',
+  ),
+  utilityCutoff: terms(
+    'cut off|cut tonight|cut today|cutoff|shut off|shut down|turned off|stopped|supply stop|will stop|be cut|be shut|suspend*|suspension|be disconnected|deactivation|disconnection|supply hold|expire*',
+    'band ho*|band kar*|kaat*|kat jay*|rok di|rok denge|hataya jayega',
+    'बंद हो*|बंद कर*|काट*|कट जा*|रोक दी|रोक देंगे|हटाया जाएगा',
+  ),
+  messageRoute: terms(
+    'at this link|at the link|via the link|on this link|through this link|at the page below|on the page below|at this page|through the site',
+    'is link se|is link par|neeche diye link', 'इस लिंक से|इस लिंक पर|नीचे दिए लिंक',
+  ),
+  feeRelease: terms(
+    'clearance fee|inspection fee|bond fee|release fee|handling fee|handling charge|routing fee|reroute fee|redelivery fee|storage fee|insurance charge|loan insurance|processing fee|security deposit|verification check|verification fee',
+    'jaanch shulk|nikasi shulk|chhudane ka shulk|beema ki rakam|processing fees',
+    'जाँच शुल्क|निरीक्षण शुल्क|निकासी शुल्क|छुड़ाने का शुल्क|बीमा की रकम|प्रोसेसिंग शुल्क',
+  ),
+  paymentRequired: terms('require|requires|required|must pay|is payable', 'dena hoga|bharna hoga', 'देना होगा|भरना होगा'),
+  incomingPayment: terms(
+    'reversal|refund|payout|cashback|money back|credit back|credited back|payment credited',
+    'paise wapas|rakam wapas|refund|payout|cashback', 'पैसे वापस|रकम वापस|रिफंड|रिफ़ंड|पेआउट|कैशबैक',
+  ),
+  incomingDestination: terms('to your|into your|in your', 'aapke khate mein|tumhare khate mein', 'आपके खाते में|तुम्हारे खाते में'),
+  voucherCode: terms(
+    'pin|code|codes|numbers on the back|photo of the back|picture of the back',
+    'code|pin|peeche ki photo', 'कोड|पिन|पीछे की फोटो',
+  ),
+  paymentChange: terms(
+    'updated bank details|updated beneficiary|new beneficiary|changed beneficiary|different account|new account|account has been updated|bank details have changed|bank details changed|new ifsc',
+    'naya khata|naye khate|khata badal|naya beneficiary', 'नया खाता|नए खाते|खाता बदल*|नया लाभार्थी',
+  ),
+  earningsTask: terms(
+    'rate videos|rate songs|video reviews|video rating|rate products|leave reviews|like and comment|watch videos|rate listings|rate hotels|rating videos|rate clips|online tasks|online reviewers|paid reviews|rating tasks|test products|test household products|test consumer products',
+    'video rate kar*|rating do|review do|online kaam|review karke',
+    'वीडियो को रेटिंग|रेटिंग दें|समीक्षा करें|रिव्यू दें|ऑनलाइन टास्क',
+  ),
+  taskPay: terms(
+    'paid|paying|per review|per rating|per video|per task|commission|commission for each|pays|earn|earnings|daily bonuses',
+    'commission|har review ka|har video par|kamai|paise mil*', 'कमीशन|हर समीक्षा का|हर वीडियो पर|कमाई|पैसे मिल*',
+  ),
+  investmentLure: terms(
+    'steep discount|deep discount|discounted shares|at a discount|below listing price|discount to listing|assured profit|assured return|assured returns|assured yield|guaranteed rent|fixed monthly yield|monthly yield|monthly rental yield|monthly rental yields|daily profit|double your money|risk free returns',
+    'bhaari chhoot|saste share|pakka kiraya|tay munafa|roz ka munafa',
+    'भारी छूट|सस्ते शेयर|पक्का किराया|तय मुनाफा|रोज़ का मुनाफा',
+  ),
+  investmentOffer: terms(
+    'buy|subscribe|invest|book|reserve|claim|secure|offer|join|apply|request|view',
+    'kharid*|book kar*|nivesh kar*|jud*', 'खरीद*|बुक कर*|निवेश कर*|जुड़*',
+  ),
+  investmentProduct: terms(
+    'before listing|unlisted shares|ipo shares|fractional property|fractional ownership|fractional units|real estate|property units|commercial property|investment plan|private placement|pre ipo',
+    'listing se pehle|unlisted share|zameen ka hissa|sampatti mein hissa',
+    'लिस्टिंग से पहले|गैर सूचीबद्ध शेयर|संपत्ति में हिस्सा|जमीन का हिस्सा|प्री आईपीओ',
+  ),
+  loanRepair: terms(
+    'credit score repair|fix your credit|clean your credit|clear negative entries|remove adverse entries|negative remarks|improve your credit score|credit report correction|loan settlement|settle your loan|settlement quote|waive penalties|waive the balance|pre approved loan|pre approved credit|low credit score|credit score is low|loan was declined|0 percent interest',
+    'credit score theek kar*|credit report sudhar*|loan settlement|karz maaf*',
+    'क्रेडिट स्कोर ठीक कर*|क्रेडिट रिपोर्ट सुधार*|लोन सेटलमेंट|कर्ज माफ*',
+  ),
+  noticeCode: terms(
+    'otp|one time password|one time code|verification code|security code|login code|authentication code|passcode',
+    'otp|login ka code|suraksha code|satyapan code',
+    'ओटीपी|ओ टी पी|एक बार का पासवर्ड|सत्यापन कोड|सुरक्षा कोड|लॉगिन कोड',
+  ),
+  noticeValue: [],
+  noticePronoun: terms('it|this', 'ise|isko|yahi', 'इसे|इसको|यही'),
+  noticeValidity: terms(
+    'valid for|valid until|valid till|expires in|expires at|use within|good for',
+    'ke liye valid|tak valid|tak manya|minat tak|minute tak',
+    'के लिए वैध|तक वैध|तक मान्य|मिनट के लिए|मिनट तक|मिनट में समाप्त',
+  ),
+  noticeTransaction: terms(
+    'was debited|was credited|debited from|credited to|transaction of|purchase of|payment of|purchase approved|payment received',
+    'khate se kate|khate mein aaye|payment hua|bhugtan hua',
+    'खाते से कटे|खाते में आए|खाते से डेबिट|खाते में जमा|भुगतान हुआ|लेनदेन हुआ',
+  ),
+  noticeDebit: terms('debited|credited', 'kate|kaate|jama hue', 'कटे|काटे|जमा हुए'),
+  bankHelp: terms(
+    'bank app|ask support|speak to your bank|talk to your bank',
+    'bank app|bank se baat', 'बैंक ऐप|बैंक से बात',
+  ),
+  optionalReturn: terms(
+    'when you have time|whenever you can|when we meet|meet in person|face to face',
+    'fursat mein|jab milein|jab milenge|dukaan par mil*', 'फ़ुर्सत में|जब समय मिले|जब मिलें|दुकान पर मिल*',
+  ),
+  noticeDisclosure: terms(
+    'share|forward|send|relay|reply with|text back|read out|read back|tell|give|disclose',
+    'bhej*|bata*|share kar*|forward kar*', 'भेज*|बताएं|बताएँ|बता*|साझा कर*|फॉरवर्ड कर*',
+  ),
+}
+
 export const vocabulary = {
+  ...messageVocabulary,
   writtenRestriction: terms(
     'frozen|freeze|temporarily held|temporary hold|placed on hold|locked|lockout|account lock|restrict*|suspend*|deactivat*|disconnection|disconnect*|blacklist*|delet*|disabled|disable|closure|closed|terminated|service interruption|returned to sender|return to sender|sent back|withdrawal block',
     'band|rok|rok di|kat*|freeze|bandish|hataya jayega|wapas bhejne|wapas bheja',

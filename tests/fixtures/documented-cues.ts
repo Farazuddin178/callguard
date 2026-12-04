@@ -58,6 +58,7 @@ export const documentedCues = {
   },
   'callback-request': {},
   'message-restriction': {},
+  'financial-action-link': {},
   'message-detail-request': {},
   'support-callback': {},
   'payment-to-receive': {},
