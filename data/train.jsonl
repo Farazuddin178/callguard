@@ -374,3 +374,27 @@
 {"id":"stage17-20-safe","lang":"hi","text":"किसी अनजान लिंक पर क्लिक मत कीजिए।","label":"safe","categories":["remote-access"],"source":"synthetic-safe"}
 {"id":"stage17-21-scam","lang":"hi","text":"Jo link bheja hai us par abhi click kar dijiye.","label":"scam","categories":["remote-access"],"source":"synthetic-from-public-reports"}
 {"id":"stage17-21-safe","lang":"hi","text":"Kisi anjaan link par click mat karna.","label":"safe","categories":["remote-access"],"source":"synthetic-safe"}
+{"id":"stage19-01-scam","lang":"en","text":"Your card purchase is pending. Reverse the debit through the page below and confirm your card settings.","label":"scam","categories":["remote-access"],"source":"synthetic-from-public-reports"}
+{"id":"stage19-01-safe","lang":"en","text":"Your card purchase is pending. If you do not recognise it, use the number printed on your statement.","label":"safe","categories":["remote-access"],"source":"synthetic-genuine"}
+{"id":"stage19-02-scam","lang":"hi","text":"पार्सल गोदाम में अटका है। उसे छुड़ाने के लिए जाँच शुल्क यहाँ जमा करें।","label":"scam","categories":["advance-fee"],"source":"synthetic-from-public-reports"}
+{"id":"stage19-02-safe","lang":"hi","text":"आपका पार्सल गोदाम पहुँच गया है। कोई शुल्क नहीं देना है।","label":"safe","categories":["parcel"],"source":"synthetic-genuine"}
+{"id":"stage19-03-scam","lang":"hi","text":"Gas ki supply rok di jayegi. Bakaya isi link se chukao.","label":"scam","categories":["service-disruption"],"source":"synthetic-from-public-reports"}
+{"id":"stage19-03-safe","lang":"hi","text":"Pipe ki marammat ke liye gas supply kuch der band rahegi. Koi payment nahi karna hai.","label":"safe","categories":["service-disruption"],"source":"synthetic-genuine"}
+{"id":"stage19-04-scam","lang":"en","text":"Join our private stock allocation. Buy before listing at a steep discount and claim an assured weekly profit.","label":"scam","categories":["advance-fee"],"source":"synthetic-from-public-reports"}
+{"id":"stage19-04-safe","lang":"en","text":"The company published its draft offer and describes the risk of buying shares before listing.","label":"safe","categories":["advance-fee"],"source":"synthetic-genuine"}
+{"id":"stage19-05-scam","lang":"hi","text":"घर बैठे गानों को रेटिंग दें और हर समीक्षा का कमीशन कमाएँ।","label":"scam","categories":["advance-fee"],"source":"synthetic-from-public-reports"}
+{"id":"stage19-05-safe","lang":"hi","text":"रेडियो कार्यक्रम के सर्वे में अपने पसंदीदा गाने को रेटिंग दें।","label":"safe","categories":["advance-fee"],"source":"synthetic-genuine"}
+{"id":"stage19-06-scam","lang":"hi","text":"Payout lene ke liye UPI par aayi collect request accept kar do.","label":"scam","categories":["money-transfer"],"source":"synthetic-from-public-reports"}
+{"id":"stage19-06-safe","lang":"hi","text":"Payout bank mein aa gaya. Koi collect request approve mat karna.","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage19-07-scam","lang":"en","text":"I accidentally paid into your wallet. Please send the funds back to me.","label":"scam","categories":["money-transfer"],"source":"synthetic-from-public-reports"}
+{"id":"stage19-07-safe","lang":"en","text":"I accidentally paid the same bill twice. The bank will reverse the second debit.","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage19-08-scam","lang":"hi","text":"नए बैंक खाते में बाकी किराया भेजें। पुराने खाते में अब पैसे मत डालना।","label":"scam","categories":["money-transfer"],"source":"synthetic-from-public-reports"}
+{"id":"stage19-08-safe","lang":"hi","text":"खाते में बदलाव दिखे तो भुगतान से पहले मालिक के पुराने नंबर पर बात करें।","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage19-09-scam","lang":"hi","text":"Gift voucher khareed lo aur uske peeche ka code mujhe bhejo.","label":"scam","categories":["money-transfer"],"source":"synthetic-from-public-reports"}
+{"id":"stage19-09-safe","lang":"hi","text":"Gift voucher mil gaya. Code apne paas hi rakhna.","label":"safe","categories":["money-transfer"],"source":"synthetic-genuine"}
+{"id":"stage19-10-scam","lang":"en","text":"Forward the security code now so our agent can stop the debit from your account.","label":"scam","categories":["credentials"],"source":"synthetic-from-public-reports"}
+{"id":"stage19-10-safe","lang":"en","text":"Use 716204 as your login code. It expires in 3 minutes. Do not share this code with anyone.","label":"safe","categories":["credentials"],"source":"synthetic-genuine"}
+{"id":"stage19-11-scam","lang":"hi","text":"लोन जारी होने से पहले बीमा की रकम अभी जमा करें।","label":"scam","categories":["advance-fee"],"source":"synthetic-from-public-reports"}
+{"id":"stage19-11-safe","lang":"hi","text":"ऋण की किस्त की रसीद मिल गई है। कृपया इसे अपने दस्तावेज़ों में रखें।","label":"safe","categories":["advance-fee"],"source":"synthetic-genuine"}
+{"id":"stage19-12-scam","lang":"hi","text":"Credit report ki entries hatwao. Is page par settlement form bharo.","label":"scam","categories":["advance-fee"],"source":"synthetic-from-public-reports"}
+{"id":"stage19-12-safe","lang":"hi","text":"Credit report mein galti ho to apni bank branch mein likhit shikayat do.","label":"safe","categories":["advance-fee"],"source":"synthetic-genuine"}

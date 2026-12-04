@@ -1,4 +1,4 @@
-import { inspectLiveRules, type RuleHit } from './rules.ts'
+import { detectFallbackCallRules, inspectLiveRules, type RuleHit } from './rules.ts'
 import { callPrefix, callProbability, isCallAction, isCallIntentRule, validCallAggregator, type CallAggregator } from './call-aggregator.ts'
 import { agreeingTactics, binaryScore, scoreTranscript, CAREFUL_THRESHOLD as CAREFUL, SCAM_LIKELY_THRESHOLD as RED,
   type LiveCallPolicy, type RiskResult, type SemanticCategory, type SemanticPrediction } from './score.ts'
@@ -28,7 +28,7 @@ export function inspectCallWindow(text: string, model?: SemanticPrediction | nul
 }
 
 export function scoreLiveFallback(text: string, probability: number): RiskResult {
-  const risk = scoreTranscript(text, probability)
+  const risk = scoreTranscript(text, probability, false, detectFallbackCallRules(text))
   return risk.level === 'scam-likely' && !risk.rules.some(isCallIntentRule)
     ? { ...risk, level: 'careful', score: RED - 1 }
     : risk

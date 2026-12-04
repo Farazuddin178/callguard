@@ -1,4 +1,4 @@
-import { categories, detectRules, type RuleHit, type RuleId } from './rules.ts'
+import { categories, detectRules, isBareLink, isSelfContainedBankNotice, type RuleHit, type RuleId } from './rules.ts'
 import type { CallAggregator } from './call-aggregator.ts'
 
 export const CAREFUL_THRESHOLD = 30
@@ -126,6 +126,15 @@ export function scoreTranscript(
       modelCategories = ranked.filter((category, index) => index === 0 || category.probability >= 0.5)
         .slice(0, 3).map(({ id }) => id)
     }
+  }
+  const bareLink = link && rules.length === 1 && isBareLink(transcript)
+  if (bareLink) score = Math.max(score, CAREFUL_THRESHOLD)
+  if (score >= SCAM_LIKELY_THRESHOLD
+    && !rules.some(rule => rule.weight >= SCAM_LIKELY_THRESHOLD)
+    && (bareLink || isSelfContainedBankNotice(transcript))) {
+    score = SCAM_LIKELY_THRESHOLD - 1
+    modelCategories = []
+    modelEscalated = false
   }
   const level = score >= SCAM_LIKELY_THRESHOLD ? 'scam-likely'
     : score >= CAREFUL_THRESHOLD ? 'careful'
