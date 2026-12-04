@@ -884,3 +884,21 @@ describe('Stage 17 ASR requests', () => {
     expect(detectRules(nearMiss).map(rule => rule.id)).not.toContain(id)
   })
 })
+
+it.each([
+  ['legal-threat', 'Your account is frozen because a case was filed against you.',
+    'Your account was registered for automatic EMI payments.'],
+  ['legal-threat', 'आपके खिलाफ मुकदमा दर्ज हुआ है और आपका खाता फ्रीज़ है।',
+    'आपके खाते से ईएमआई काटने के लिए आदेश दर्ज हो गया है।'],
+  ['legal-threat', 'Aapke khilaaf case darj hai aur khata freeze karenge.',
+    'Aapke khate se kist kaatne ka mandate darj ho gaya hai.'],
+  ['service-shutoff', 'Your SIM will be blocked today.',
+    'Your replacement SIM is active. Your previous SIM was disconnected at your request.'],
+  ['service-shutoff', 'आपकी सिम आज बंद हो जाएगी।',
+    'नई सिम चालू है। पुरानी सिम आपके कहने पर बंद कर दी गई।'],
+  ['service-shutoff', 'Aapki SIM aaj band ho jayegi.',
+    'Nayi SIM chalu hai. Aapke kehne par purani SIM band kar di gayi.'],
+])('distinguishes a %s threat from a routine change in %s', (rule, hit, nearMiss) => {
+  expect(detectRules(hit, true).map(({ id }) => id)).toContain(rule)
+  expect(detectRules(nearMiss, true).map(({ id }) => id)).not.toContain(rule)
+})

@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { isSelfContainedNotice } from '../src/detect/rules'
+import { predictScamProbability } from '../src/detect/model'
 import { scoreTranscript, type SemanticPrediction } from '../src/detect/score'
 
 it('keeps a standalone URL below red and still flags an APK download', () => {
@@ -11,7 +14,7 @@ it('keeps a standalone URL below red and still flags an APK download', () => {
   expect(scoreTranscript(url + '.apk').level).toBe('scam-likely')
 })
 
-describe('self-contained bank notices', () => {
+describe('self-contained notices', () => {
   const confident: SemanticPrediction = {
     probability: .99, thresholds: { careful: .35, red: .8 },
     categories: [{ id: 'credentials', probability: .98 }],
@@ -25,7 +28,7 @@ describe('self-contained bank notices', () => {
     ['आपका सत्यापन कोड ८६१२९३ है। यह २ मिनट तक मान्य है। इसे किसी को न बताएँ।',
       'यह कोड मुझे भेजें।'],
   ])('protects a timed notice and still flags a disclosure request in %s', (notice, request) => {
-    expect(scoreTranscript(notice, confident, true).level).toBe('careful')
+    expect(scoreTranscript(notice, confident, true)).toMatchObject({ level: 'safe', noticeReducedRisk: true })
     expect(scoreTranscript(notice + ' ' + request, confident, true).level).toBe('scam-likely')
     expect(scoreTranscript(notice + ' ' + request, 1, true).level).toBe('scam-likely')
   })
@@ -35,9 +38,46 @@ describe('self-contained bank notices', () => {
     'Aapke khate se 64 rupaye kate. Aapne nahi kiya? Card par likhe number par call karein.',
     'आपके खाते से ६७ रुपये कटे। आपने नहीं किया? कार्ड पर लिखे नंबर पर कॉल करें।',
   ])('accepts a transaction alert directing the reader to their existing contact in %s', notice => {
-    expect(scoreTranscript(notice, confident).level).toBe('careful')
+    expect(scoreTranscript(notice, confident)).toMatchObject({ level: 'safe', noticeReducedRisk: true })
     expect(scoreTranscript(notice + ' Call +91-0000000042.', confident).level).toBe('scam-likely')
     expect(scoreTranscript(notice + ' Open https://notice.example.org/verify.', confident).level).toBe('scam-likely')
+  })
+  const cases = readFileSync('data/stage22-notices.jsonl', 'utf8').trimEnd().split('\n')
+    .map((line): { id: string; text: string; label: 'scam' | 'safe' } => JSON.parse(line))
+
+  it.each(cases)('$id', ({ text, label }) => {
+    const risk = scoreTranscript(text, confident, true)
+    if (label === 'scam') {
+      expect(isSelfContainedNotice(text)).toBe(false)
+      expect(risk.level).toBe('scam-likely')
+      expect(risk.noticeReducedRisk).toBeUndefined()
+    } else {
+      expect(risk).toMatchObject({ level: 'safe', noticeReducedRisk: true })
+      expect(risk.modelCategories).toBeUndefined()
+      expect(scoreTranscript(text, predictScamProbability(text))).toMatchObject({ level: 'safe' })
+      expect(scoreTranscript(text, { ...confident, probability: .1 }).noticeReducedRisk).toBeUndefined()
+    }
+  })
+
+  it('recognizes a notice that waives both paperwork and a fee', () => {
+    const text = 'Your clinic booking is confirmed. No forms or fees are required for this appointment.'
+    expect(scoreTranscript(text, confident)).toMatchObject({ level: 'safe', noticeReducedRisk: true })
+  })
+
+  it.each([
+    'tiny.example',
+    '००००० ०००४२',
+    'WhatsApp us to confirm.',
+    'Send a copy of your passport.',
+    'Pay a fee to release it.',
+    'Processing charge to reserve the placement.',
+    'Share your screen with our team.',
+    'Your card will be suspended today.',
+    'A penalty applies if you miss the deadline.',
+  ])('preserves the model warning when the notice adds %s', cue => {
+    const text = 'Your application has been processed. ' + cue
+    expect(isSelfContainedNotice(text)).toBe(false)
+    expect(scoreTranscript(text, confident).level).toBe('scam-likely')
   })
 })
 

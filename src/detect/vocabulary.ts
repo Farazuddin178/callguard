@@ -113,6 +113,39 @@ export const messageVocabulary = {
     'khate se kate|khate mein aaye|payment hua|bhugtan hua',
     'खाते से कटे|खाते में आए|खाते से डेबिट|खाते में जमा|भुगतान हुआ|लेनदेन हुआ',
   ),
+  noticeStatus: terms(
+    'completed|credited|processed|confirmed|renewed|delivered|generated|received|successfully|e verified|verified successfully|now active|finished reviewing|recharged|activated|upgraded|refund issued|receipt',
+    'poora ho gaya|poori hui|poori ho gayi|jama ho gay*|jama kar di|mil gay*|ban gay*|chalu ho gay*|ho chuk*|rasid|pahunch gay*|safaltapoorvak',
+    'पूरा हो गया|पूरी हुई|पूरी हो गई|प्रक्रिया पूरी|जमा कर दी गई|जमा हो गई|जमा हो गया|प्राप्त हुई|प्राप्त हुआ|सफलतापूर्वक|बन गया|पहुँच गया|पहुंच गया|रसीद|सक्रिय हो गया',
+  ),
+  noticeInfo: terms(
+    'no action required|no further action|nothing further is required|never share|keep this code private|official app|official banking app|official mobile banking app|official portal|as requested',
+    'koi karwai zaruri nahi|koi action nahi|kabhi share na karein|kabhi mat bata*|official app|adhikarik app',
+    'कोई कार्रवाई आवश्यक नहीं|कोई कार्रवाई जरूरी नहीं|कभी साझा न करें|कभी न बताएं|कभी न बताएँ|आधिकारिक ऐप|आधिकारिक पोर्टल',
+  ),
+  noticeDocument: terms(
+    'document|documents|passport|aadhaar card|pan card|identity proof|id proof|bank statement|photo id|copy of your id',
+    'dastavez|aadhaar card|pan card|pehchan patra|bank statement', 'दस्तावेज़|दस्तावेज|आधार कार्ड|पैन कार्ड|पहचान पत्र|पासपोर्ट|बैंक स्टेटमेंट',
+  ),
+  noticeAnyone: terms('anyone|anybody', 'kisi|kisi ko', 'किसी|किसी को'),
+  noticeNegativeList: terms('or|nor', 'ya', 'या|अथवा'),
+  noticeFeePurpose: terms(
+    'to hold|to reserve|to secure|to claim|to release|to unlock|to proceed|required|payable',
+    'rokne ke liye|paane ke liye|zaruri hai|dena hoga', 'रोकने के लिए|पाने के लिए|जमा करना होगा|देना होगा|देय',
+  ),
+  noticePenalty: terms(
+    'penalty|late fee|fine will apply|face a fine|go to jail|criminal charges|legal action will follow',
+    'jurmana|dand lagega|jail jaoge|saza milegi', 'जुर्माना|दंड लगेगा|जेल जाओगे|सजा मिलेगी|सज़ा मिलेगी',
+  ),
+  noticeContact: terms(
+    'call us|call me|call back|call our|whatsapp|text us|message us|contact us|ring us|dial',
+    'hamein call kar*|humein call kar*|hamare number par call|whatsapp kar*|is number par call',
+    'हमें कॉल करें|हमें फोन करें|हमें फ़ोन करें|व्हाट्सऐप|व्हाट्सएप|वॉट्सऐप|इस नंबर पर कॉल|हमारे नंबर पर कॉल',
+  ),
+  noticeInstall: terms(
+    'install|download|sideload|screen share|share your screen', 'install kar*|download kar*|screen share kar*',
+    'डाउनलोड कर*|इंस्टॉल कर*|इनस्टॉल कर*|स्क्रीन शेयर कर*|स्क्रीन साझा कर*',
+  ),
   noticeDebit: terms('debited|credited', 'kate|kaate|jama hue', 'कटे|काटे|जमा हुए'),
   bankHelp: terms(
     'bank app|ask support|speak to your bank|talk to your bank',
@@ -365,6 +398,11 @@ export const vocabulary = {
     'giraf*|darj|register|dakhil|karwai|jaari|jari|nikaal denge|nikal denge|nikla|jaanch chal|hirasat mein|gair jamanati|gair zamanati|pakad',
     'गिरफ्तार*|अरेस्ट कर*|दर्ज|रजिस्टर|जारी|निकाल देंगे|निकाल दिया|निकला|जाँच चल|जांच चल|हिरासत में|गैर जमानती|गैर ज़मानती|फ्रीज|फ्रीज़|ब्लॉक|जब्त|सीज',
   ),
+  mandateRegistration: terms('registered|filed|registration', 'darj|register', 'दर्ज|रजिस्टर'),
+  routineDebit: terms(
+    'emi|instalment|installment|auto debit|auto debited|direct debit|debit mandate|payment mandate|standing instruction',
+    'emi|kist|apne aap kategi|khud kat*|auto debit|mandate', 'ईएमआई|ई एम आई|किस्त|अपने आप कट*|ऑटो डेबिट|मैंडेट|मैंडेट',
+  ),
   lossReport: terms('lost card|stolen card|reported it stolen|i reported|i asked the bank|reported a lost card', 'card gum|card kho', 'कार्ड खो|कार्ड गुम|कार्ड चोरी|मैंने खुद'),
   paymentUltimatum: terms('or|otherwise|or else|if you do not pay', 'warna|varna|nahi to', 'वरना|नहीं तो'),
   legalProceeding: terms('case|charges|arrest|warrant|fir', 'maamla|case|mukadma|giraftari|warrent', 'केस*|मामला|मुकदमा|एफआईआर|एफ आई आर|गिरफ्तारी|अरेस्ट|वारंट|वॉरंट'),
@@ -432,6 +470,20 @@ export const vocabulary = {
   service: terms('sim|mobile number|phone number|telephone number|kyc|power supply|electricity|electric supply|power connection|electrical connection|gas connection', 'bijli|bijalee|meter|k y c', 'केवाईसी|के वाई सी|सिम*|बिजली|विद्युत|मोबाइल नंबर|मीटर*'),
   shutoff: terms('blocked|block|disconnected|disconnect|cut|cut off|shut off|go off|goes off|suspend*|deactivat*|stop|stopped|expir*|terminated|lose service|taken out of service', 'band|block|kaat*|kat|katne|ruk*|khatam|samapt', 'बंद|ब्लॉक|काट*|कट*|रुक*|समाप्त|एक्सपायर|निष्क्रिय'),
   pastShutoff: terms('expired|was cut|was blocked|was disconnected|has been cut|has been blocked|has been disconnected|already blocked', 'band ho gayi|band ho gaya|kat gayi|kat gaya|block ho gaya|expire ho gaya|khatam ho gaya', 'बंद हो गई|बंद हो गया|बंद कर दी गई|कट गई|कट गया|ब्लॉक हो गया|ब्लॉक हो गई|खत्म हो गया|खत्म हो गई'),
+  requestedChange: terms(
+    'as requested|at your request|you requested|per your request',
+    'aapke anurodh par|aapki request par|aapke kehne par|jaisa aapne kaha',
+    'आपके अनुरोध पर|आपके कहने पर|जैसा आपने कहा|आपकी विनती पर',
+  ),
+  completedShutoff: terms(
+    'deactivated|was disabled|has been disabled|was blocked|has been blocked|blocked|was disconnected|has been disconnected',
+    'band kar di gayi|band kar diya gaya|band ho gayi|band ho gaya|block kar diya|block ho gaya|deactivate kar di',
+    'बंद कर दी गई|बंद कर दिया गया|बंद हो गई|बंद हो गया|निष्क्रिय कर दी गई|निष्क्रिय किया गया|ब्लॉक कर दिया|ब्लॉक हो गया',
+  ),
+  futureRestriction: terms(
+    'will|may be|shall|going to|to be|would be', 'ho jayeg*|ki jayeg*|kar deng*|hoga|hogi',
+    'हो जाएग*|हो जायेग*|की जाएग*|कर देंगे|कर दिया जाएग*|होगा|होगी',
+  ),
   maintenance: terms(
     'scheduled maintenance|planned maintenance|routine maintenance|planned outage|scheduled outage|planned cut|scheduled cut|planned power cut|scheduled power cut|scheduled transformer inspection|scheduled inspection|maintenance notice',
     'maintenance|marammat|rakhrakhav|pehle se tay katauti|nirdharit bijli katauti',

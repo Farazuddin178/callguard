@@ -28,7 +28,7 @@ export function inspectCallWindow(text: string, model?: SemanticPrediction | nul
 }
 
 export function scoreLiveFallback(text: string, probability: number): RiskResult {
-  const risk = scoreTranscript(text, probability, false, detectFallbackCallRules(text))
+  const risk = scoreTranscript(text, probability, false, detectFallbackCallRules(text), true)
   return risk.level === 'scam-likely' && !risk.rules.some(isCallIntentRule)
     ? { ...risk, level: 'careful', score: RED - 1 }
     : risk

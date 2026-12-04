@@ -17,7 +17,7 @@ function TryItResult({ copy, language, text, risk }: {
 }) {
   const id = useId()
   const Icon = verdictIcons[risk.level]
-  const noReasons = !risk.rules.length && !risk.modelCategories?.length
+  const noReasons = !risk.rules.length && !risk.modelCategories?.length && !risk.noticeReducedRisk
   const format = new Intl.NumberFormat(language)
   const score = `${format.format(risk.score)}/${format.format(100)}`
   return (
@@ -34,10 +34,10 @@ function TryItResult({ copy, language, text, risk }: {
         <RiskDial score={risk.score} />
       </div>
       {!noReasons && <section className="reasons" aria-labelledby={`${id}-reasons`}>
-        <h3 id={`${id}-reasons`}>{risk.rules.length ? copy.reasons : copy.modelReasons}</h3>
+        <h3 id={`${id}-reasons`}>{risk.rules.length || risk.noticeReducedRisk ? copy.reasons : copy.modelReasons}</h3>
         <ul role="list">{risk.rules.map(rule => <li id={`${id}-${rule.id}`} tabIndex={-1} key={rule.id}>
           <WarningCircle aria-hidden="true" />{getRuleExplanation(rule.id, language)}
-        </li>)}{(!risk.rules.length || risk.modelEscalated) && risk.modelCategories?.map(category => <li key={category}>
+        </li>)}{risk.noticeReducedRisk && <li><ShieldCheck aria-hidden="true" />{copy.noticeReducedRisk}</li>}{(!risk.rules.length || risk.modelEscalated) && risk.modelCategories?.map(category => <li key={category}>
           <WarningCircle aria-hidden="true" />{getModelCategoryExplanation(category, language)}
         </li>)}</ul>
       </section>}

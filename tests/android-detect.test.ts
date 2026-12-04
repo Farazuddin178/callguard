@@ -58,6 +58,24 @@ it('applies the same calibrated result and model explanations on Android and web
   expect(rulesOnly).toEqual(scoreTranscript(text))
 })
 
+it('matches the web notice cap and preserves a warning when the notice adds a request', () => {
+  const bundle = readFileSync(new URL('../android/app/src/main/assets/detect.js', import.meta.url), 'utf8')
+  const prediction: SemanticPrediction = {
+    probability: .98, thresholds: { careful: .35, red: .85 },
+    categories: [{ id: 'credentials', probability: .95 }],
+  }
+  const vm = createContext({ semanticJson: JSON.stringify(prediction) })
+  runInContext(bundle, vm)
+  const notice = 'Your savings account review is completed. No further action is needed.'
+  for (const [text, level] of [[notice, 'safe'], [notice + ' Send us your password.', 'scam-likely']] as const) {
+    const expected = scoreTranscript(text, prediction)
+    const result = JSON.parse(runInContext(
+      "JSON.stringify(CallGuardDetect.score(" + JSON.stringify(text) + ", 'en', semanticJson))", vm,
+    ))
+    expect(result).toMatchObject({ score: expected.score, level })
+  }
+})
+
 it('accumulates separate native final segments and clears evidence on a capture restart', () => {
   const bundle = readFileSync(new URL('../android/app/src/main/assets/detect.js', import.meta.url), 'utf8')
   const model: SemanticPrediction = {
