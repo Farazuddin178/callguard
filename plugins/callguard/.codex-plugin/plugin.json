@@ -1,0 +1,7 @@
+{
+  "name": "callguard",
+  "version": "1.0.0",
+  "description": "CallGuard workflows for writing detection rules, verifying Android, recording evidence and releasing builds.",
+  "skills": "./skills/",
+  "interface": { "displayName": "CallGuard", "category": "Developer Tools" }
+}

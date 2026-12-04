@@ -1,10 +1,53 @@
 # CallGuard
 
-CallGuard warns older adults in India about scam calls in Hindi or English while keeping their audio and words on their device.
+CallGuard helps older adults in India spot scam calls and messages, with Hindi and English warnings and private, on-device checks by default.
 
-The detector understands Devanagari Hindi, romanised Hindi and Hinglish. Older language preferences outside the supported choices switch to English when the app opens.
+![CallGuard's Hindi hang-up warning and English scam and genuine message checks](docs/evidence/img/callguard-demo.gif)
 
-Put the call on speaker and tap **Guard this call**. On the same Android phone, use the native APK. To guard with the web app, open it on a second phone or tablet next to the speakerphone. CallGuard gives a red **Hang up now** warning when it hears strong scam cues, explains those cues, and offers India's **1930** helpline for online financial fraud. It can speak the warning using an installed voice. Built for the GeeksforGeeks × OpenAI Build with Codex challenge. [Get the Android app](https://github.com/Farazuddin178/callguard/releases?q=android-v) · [Live web app](https://callguard-six.vercel.app) · [National Cyber Crime Reporting Portal](https://cybercrime.gov.in/Webform/Accept.aspx)
+[Watch the WebM demo (89 seconds)](docs/evidence/video/callguard-demo.webm)
+
+## Why it matters
+
+Scammers impersonate officials and pressure people to stay on the phone or transfer money. India reported 1,23,672 digital-arrest and related cybercrime incidents in 2024, with ₹1,935.51 crore lost. CallGuard gives people a reason to pause or hang up during the call. [I4C advisory](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2020570&lang=2&reg=48) · [Parliamentary figures](https://sansad.in/getFile/annex/267/AU1505_YvQaNC.pdf?source=pqars)
+
+## Try it in 1 minute
+
+[Live web app](https://callguard-six.vercel.app) · [Android APK releases](https://github.com/Farazuddin178/callguard/releases?q=android-v)
+
+1. Open the site and pick **English** or **हिन्दी**.
+2. Tap **Try a scam call**, then **Guard this call** on the practice phone. Watch for the red warning, its reasons and the **1930** helpline.
+3. Open **Try it yourself** and paste a suspicious message to see its risk and the reasons behind it.
+
+## How it works
+
+- Put a real call on speaker and tap **Guard this call**. Use the Android app on the same phone or open the web app on a second device to listen nearby.
+- Speech turns into text on the device. CallGuard shows when the microphone is on and can speak the warning aloud.
+- Scam rules and an on-device AI model look for tactics such as fake arrests, payment pressure and requests for secret codes.
+- Detection covers English, Devanagari Hindi, romanised Hindi and mixed Hindi–English (Hinglish).
+- Call audio stays on the device, and the session clears when listening stops. Only an explicitly enabled cloud second opinion can send redacted text.
+
+## Built with Codex
+
+| Feature | Where it helped |
+| --- | --- |
+| `AGENTS.md` | Privacy rules, test gates and project conventions. [Project instructions](AGENTS.md) |
+| Four project skills | [`callguard-rule`](.agents/skills/callguard-rule/SKILL.md), [`callguard-android-check`](.agents/skills/callguard-android-check/SKILL.md), [`callguard-evidence`](.agents/skills/callguard-evidence/SKILL.md) and [`callguard-release`](.agents/skills/callguard-release/SKILL.md) cover detection changes, device checks, evidence and releases. |
+| CallGuard plugin | From the checkout, run `codex plugin marketplace add .`, `codex plugin add callguard@callguard-dev`, then `codex plugin list --marketplace callguard-dev`. [Install and verification](docs/evidence/README.md#install-the-callguard-codex-plugin) |
+| `@codex review` | Requested on a pull request. [PR #4](https://github.com/Farazuddin178/callguard/pull/4#issuecomment-7227946509) |
+| GitHub Actions | CI, evaluation comments on PRs, nightly checks and tagged Android builds. [Workflows](.github/workflows) |
+| Sub-agents | Session records show independent test design, the submission audit and architecture work. [Submission work](docs/evidence/README.md#stage-9-submission-readiness) · [Independent message tests](docs/evidence/README.md#stage-12-message-style-scam-coverage) |
+| Models | GPT-6 and `gpt-6.2-sol`. [SDLC and session evidence](docs/evidence/README.md) |
+
+## Results
+
+- Fixed text gates · 6/6 passed · 167/167 scam warnings · 0/164 genuine red alerts (rules and fallback)
+- Noisy speech windows · 42/45 scams rated Careful or higher · 0/45 genuine red alerts (on-device AI)
+- Reviewer messages · 50/50 scam warnings · 0/10 genuine red alerts (on-device AI)
+- Redmi speaker replay · 8/8 scam warnings · 44 s median · 3/6 genuine red alerts
+- OPPO CPH2357 speaker test · Hindi Scam likely in 7.4 s · score 86 · Android on-device speech. [Test conditions](docs/evidence/README.md#stage-20-judge-demo-and-codex-plugin)
+- Sealed call test · 44/54 scam warnings (target ≥49/54) · 11/54 genuine red alerts (target ≤5/54)
+
+[Full results and test conditions](docs/evidence/README.md#stage-19-website-message-checks)
 
 ## Native Android
 
@@ -46,7 +89,7 @@ The Stage 4b reviewer ran a clean `npm ci` outside the sandbox. Lint and typeche
 
 Run `npm run screenshots` to capture the Stage 5 images. The listening and alert captures use a scripted speech source and simulated microphone indicator.
 
-## How it works
+## Technical architecture
 
 ```mermaid
 flowchart TB

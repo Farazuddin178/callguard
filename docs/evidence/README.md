@@ -1262,3 +1262,27 @@ Typecheck, lint, and Android scorer regeneration and freshness passed. The final
 The test-mode web build passed. The Playwright smoke was blocked by a local `spawn EPERM` error. The direct Chromium retry could not reach the debugging endpoint.
 
 GPT-6 used Codex workspace tools, `AGENTS.md`, the CallGuard rule and evidence skills, Git, Vitest, and Gradle. Reasoning effort was unavailable. The redacted session pack covered 101 sessions and its credential-pattern scan found zero matches. No screenshots were captured.
+
+## Stage 20 judge demo and Codex plugin
+
+- **Judge materials.** The README leads with the pitch, a one-minute walkthrough, evaluation results and Codex evidence. The submission guide includes all 23 merged PRs through #24 and the Vercel app, which returned HTTP 200. The Android tag and APK await the owner's real speakerphone cellular call. [Project README](../../README.md) · [Submission guide](../submission.md)
+- **Demo.** With development dependencies and `npx playwright install chromium` in place, `npm run demo:record` builds the optimized local demo variant, starts Vite preview, and walks a Pixel 7 viewport through the Hindi call warning and two English message checks. It uses scripted text and an in-memory clipboard fixture. Playwright records WebM, and `gifenc` and `pngjs` turn screenshots into a timed GIF. The script checks the verdicts, reasons, 1930 link, walkthrough time and both file-size limits. [Recorder](../../scripts/record-demo.mjs)
+- **Recorded media.** The WebM is 6,311,215 bytes and 89.08 s. The README GIF is 384,768 bytes, 480 px wide and 82.51 s per loop. Chromium playback verified the Hindi red warning, the scam parcel message with payment and link reasons, and the safe bank notice in both files. [WebM](video/callguard-demo.webm) · [GIF](img/callguard-demo.gif)
+- **OPPO clean install.** On 2026-12-05, the reviewer clean-installed the merged-main debug APK (51,041,472 bytes) on an OPPO CPH2357 running ColorOS, Android 14 (API 34). First launch showed the setup checklist. The reviewer selected Hindi and used the single setup button to move microphone, accessibility, Hindi speech and the AI model from Needed to Done. Accessibility returned to CallGuard automatically. The system offered the Android Hindi offline pack (61 MB), then the Vosk backup downloaded with live percentage progress.
+- **OPPO speaker test.** The built-in speaker test reached Scam likely (86, `illegal-parcel-claim`) 7.4 s after it started, using Android on-device Hindi speech. At media volume 2/16 it heard too little and stayed Safe. The setup card tells users to raise media volume. ColorOS blocks screenshots and `screenrecord` while the CallGuard overlay or microphone is active, so the reviewer recorded 0 images.
+- **Verification.** `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` passed. Vitest passed all 871 tests in 33 files. The production build generated 17 PWA precache entries. The live scorer went Safe → Careful → Scam likely across the three scripted lines. The courier message reached Scam likely with fee and link reasons, and the bank notice stayed Safe.
+- **Codex.** Codex used `AGENTS.md`, the OpenAI docs, skill-creator and CallGuard evidence and release skills, workspace tools, Playwright, GitHub CLI and Codex CLI plugin commands. The earlier Stage 20 session recorded GPT-6. Reasoning effort was unavailable. This stage used 0 sub-agents.
+- **Session pack.** The redacted export outside the repository covered 104 sessions with 0 unreadable rollouts and 0 credential-pattern matches. The session index and JSON manifest were verified. Manual review is pending before sharing.
+
+### Install the CallGuard Codex plugin
+
+Run the commands from a CallGuard checkout. Each plugin skill opens the corresponding `.agents/skills/callguard-*` workflow in that checkout. The catalog uses the Codex repository marketplace location. [Marketplace file](../../.agents/plugins/marketplace.json) · [Plugin manifest](../../plugins/callguard/.codex-plugin/plugin.json) · [Codex marketplace format](https://developers.openai.com/plugins/build/plugins#marketplace-metadata)
+
+```sh
+codex plugin marketplace add .
+codex plugin list --marketplace callguard-dev --available --json
+codex plugin add callguard@callguard-dev
+codex plugin list --marketplace callguard-dev
+```
+
+Codex CLI 0.172.0 identified `.agents/plugins/marketplace.json` and showed `callguard@callguard-dev` version `1.0.0` as `installed, enabled`. The install cache contained all four `SKILL.md` files.

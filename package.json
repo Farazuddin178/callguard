@@ -22,6 +22,7 @@
     "test:e2e": "playwright test",
     "eval:audio": "node --experimental-strip-types scripts/eval-audio.mjs",
     "evidence:pack": "node scripts/codex-evidence-pack.mjs",
+    "demo:record": "npm run build -- --mode demo --outDir .npm-cache/demo-dist && node scripts/record-demo.mjs",
     "screenshots": "playwright test --config playwright.screenshots.config.ts"
   },
   "dependencies": {
@@ -49,8 +50,10 @@
     "@vitejs/plugin-react": "^4.7.0",
     "eslint": "^9.39.0",
     "eslint-plugin-react-hooks": "^7.0.0",
+    "gifenc": "^1.0.3",
     "globals": "^16.5.0",
     "onnxruntime-web": "1.22.0-dev.20250409-89f8206ba4",
+    "pngjs": "^7.0.0",
     "regexpu-core": "6.5.4",
     "sharp": "0.35.5",
     "tailwindcss": "^4.2.0",

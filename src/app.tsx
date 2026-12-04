@@ -9,7 +9,7 @@ import { WebSemanticScorer } from './detect/web-semantic-scorer'
 import { getCopy } from './i18n'
 import { GuardSession } from './session/guard-session'
 import { loadSettings, saveSettings, type Settings } from './settings'
-import { MockSpeechSource } from './speech/mock'
+import { MockSpeechSource, recordingLines } from './speech/mock'
 import { isAndroidBrowser } from './speech/silent-mic'
 import { speakWarning } from './speech/speech-warning'
 import { WhisperSpeechSource } from './speech/whisper'
@@ -28,7 +28,9 @@ export function App() {
   const guidePage = route === '#/guide'
   const state = useSyncExternalStore(session.subscribe, session.getSnapshot)
   const copy = getCopy(settings.language)
-  const mock = import.meta.env.MODE === 'test' && new URLSearchParams(location.search).get('speech') === 'mock'
+  const mock = (import.meta.env.MODE === 'test' || import.meta.env.MODE === 'demo')
+    && new URLSearchParams(location.search).get('speech') === 'mock'
+  const recording = import.meta.env.MODE === 'demo' && mock
   const active = state.phase !== 'idle'
   const red = !checkPage && !clipPage && !guidePage && active && state.risk.level === 'scam-likely'
   const answer = state.cloudAnswer
@@ -96,9 +98,9 @@ export function App() {
 
   function guard() {
     setTestMode(mock)
-    const mockLines = new URLSearchParams(location.search).get('cloud-test') === '1'
+    const mockLines = recording ? recordingLines : new URLSearchParams(location.search).get('cloud-test') === '1'
       ? ['Your KYC has expired.', 'Your account will be blocked today.'] : copy.demoLines
-    session.start(mock ? new MockSpeechSource(mockLines, true)
+    session.start(mock ? new MockSpeechSource(mockLines, true, recording ? 7_000 : undefined)
       : new WhisperSpeechSource(settings.language, undefined, { detectMuted: android }), mock ? undefined : createSemanticScorer,
     settings.cloudAI ? settings.language : undefined)
   }
@@ -113,7 +115,7 @@ export function App() {
         : screen === 'clip' ? <CheckClip copy={copy} settings={settings} />
         : screen === 'guide' ? <Suspense fallback={null}><HowToGuide copy={copy} language={settings.language} change={language => update({ language })} /></Suspense>
         : screen === 'alert' ? <RedAlert {...screenProps} />
-          : screen === 'live' ? <Listening {...screenProps} />
+          : screen === 'live' ? <Listening {...screenProps} demoTranscript={recording ? session.getTranscript() : undefined} />
             : <Home copy={copy} settings={settings} update={update} start={guard} mockSpeech={mock} practiceRoute={route === '#/practice'}
                 notice={notice} hasError={!!state.error} muted={muted} android={android} />}
     </div>
