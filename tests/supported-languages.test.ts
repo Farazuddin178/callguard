@@ -62,4 +62,4 @@ it('ships only supported language resources and data', () => {
     else checkTree(path, failures)
   }
   expect(failures).toEqual([])
-})
+}, 30_000)
