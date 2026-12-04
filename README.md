@@ -174,6 +174,8 @@ The reviewer scored YouTube auto-captions from 34 unseen public Hindi call recor
 
 On sealed call text, Stage 17 matches main. Real-call false alarms remain high, and the sealed set leans toward pushy sales and loan-recovery calls. The expected gain is in on-device speech capture because Android now scores stable partials that never finalize. A OnePlus replay is pending.
 
+Stage 18 Redmi Hindi replay (14 recordings, 150 s cap per clip) — scam red 8/8 (median first red ≈44 s, range 11.6–120.7 s), genuine 3/6 red, 1/6 Careful and 2/6 Safe. [Stage 18 evidence](docs/evidence/README.md#stage-18-android-first-run-readiness)
+
 The rejected grounding gate reached 43/59 scam and 18/36 genuine reds on real dev. Its scam-red counts on C, D and E were 36/54, 34/54 and 38/54. [Stage 17 evidence](docs/evidence/README.md#stage-17-real-call-accuracy-part-2)
 
 | Component | SHA-256 |
