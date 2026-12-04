@@ -1,0 +1,20 @@
+{"id":"stage22-otp-genuine","lang":"en","text":"Bank purchase passcode: 628419 for a card purchase. Keep this code private.","label":"safe","categories":[],"source":"synthetic-genuine"}
+{"id":"stage22-otp-scam","lang":"en","text":"Bank purchase passcode: 628419 for a card purchase. Keep this code private. Send us the passcode.","label":"scam","categories":[],"source":"synthetic-from-public-reports"}
+{"id":"stage22-kyc-genuine","lang":"en","text":"We have finished reviewing your KYC records. Nothing further is required.","label":"safe","categories":[],"source":"synthetic-genuine"}
+{"id":"stage22-kyc-scam","lang":"en","text":"We have finished reviewing your KYC records. Nothing further is required. Go to https://review.example.test.","label":"scam","categories":[],"source":"synthetic-from-public-reports"}
+{"id":"stage22-identity-genuine","lang":"hi","text":"पैन में जन्मतिथि सुधार की प्रक्रिया पूरी हुई।","label":"safe","categories":[],"source":"synthetic-genuine"}
+{"id":"stage22-identity-scam","lang":"hi","text":"पैन में जन्मतिथि सुधार की प्रक्रिया पूरी हुई। अपना पैन कार्ड भेजें।","label":"scam","categories":[],"source":"synthetic-from-public-reports"}
+{"id":"stage22-pension-genuine","lang":"hi","text":"Aapke khate mein is mahine ki pension jama ho gayi.","label":"safe","categories":[],"source":"synthetic-genuine"}
+{"id":"stage22-pension-scam","lang":"hi","text":"Aapke khate mein is mahine ki pension jama ho gayi. Hamare number par call kijiye.","label":"scam","categories":[],"source":"synthetic-from-public-reports"}
+{"id":"stage22-emi-genuine","lang":"en","text":"The mandate for your instalments is now active. We received your first loan payment.","label":"safe","categories":[],"source":"synthetic-genuine"}
+{"id":"stage22-emi-scam","lang":"en","text":"The mandate for your instalments is now active. We received your first loan payment. Transfer the next instalment to our new account.","label":"scam","categories":[],"source":"synthetic-from-public-reports"}
+{"id":"stage22-refund-genuine","lang":"hi","text":"वापसी की रकम आपके खाते में जमा कर दी गई है।","label":"safe","categories":[],"source":"synthetic-genuine"}
+{"id":"stage22-refund-scam","lang":"hi","text":"वापसी की रकम आपके खाते में जमा कर दी गई है। रकम पाने के लिए शुल्क भरें।","label":"scam","categories":[],"source":"synthetic-from-public-reports"}
+{"id":"stage22-bill-genuine","lang":"hi","text":"Paani ka bill ban gaya hai. Rasid aapke app mein hai.","label":"safe","categories":[],"source":"synthetic-genuine"}
+{"id":"stage22-bill-scam","lang":"hi","text":"Paani ka bill ban gaya hai. Rasid aapke app mein hai. Is link se app install karein.","label":"scam","categories":[],"source":"synthetic-from-public-reports"}
+{"id":"stage22-delivery-genuine","lang":"en","text":"Your parcel was delivered to the building reception.","label":"safe","categories":[],"source":"synthetic-genuine"}
+{"id":"stage22-delivery-scam","lang":"en","text":"Your parcel was delivered to the building reception. Install our support app.","label":"scam","categories":[],"source":"synthetic-from-public-reports"}
+{"id":"stage22-sim-genuine","lang":"hi","text":"Aapki nayi SIM chalu ho gayi. Purani SIM aapke anurodh par band kar di gayi.","label":"safe","categories":[],"source":"synthetic-genuine"}
+{"id":"stage22-sim-scam","lang":"hi","text":"Aapki nayi SIM chalu ho gayi. Purani SIM aapke anurodh par band kar di gayi. Aaj aapka account block ho jayega.","label":"scam","categories":[],"source":"synthetic-from-public-reports"}
+{"id":"stage22-tax-genuine","lang":"hi","text":"कर रिटर्न की जाँच पूरी हुई। कोई कार्रवाई आवश्यक नहीं है।","label":"safe","categories":[],"source":"synthetic-genuine"}
+{"id":"stage22-tax-scam","lang":"hi","text":"कर रिटर्न की जाँच पूरी हुई। कोई कार्रवाई आवश्यक नहीं है। इस वेबसाइट पर अपना पासवर्ड दर्ज करें।","label":"scam","categories":[],"source":"synthetic-from-public-reports"}

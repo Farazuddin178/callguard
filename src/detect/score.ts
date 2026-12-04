@@ -1,4 +1,4 @@
-import { categories, detectRules, isBareLink, isSelfContainedBankNotice, type RuleHit, type RuleId } from './rules.ts'
+import { categories, detectRules, isBareLink, isSelfContainedBankNotice, isSelfContainedNotice, type RuleHit, type RuleId } from './rules.ts'
 import type { CallAggregator } from './call-aggregator.ts'
 
 export const CAREFUL_THRESHOLD = 30
@@ -69,6 +69,7 @@ export type RiskResult = {
   rules: RuleHit[]
   modelCategories?: SemanticCategory[]
   modelEscalated?: true
+  noticeReducedRisk?: true
   callEvidence?: { window: number; ruleIds: RuleId[]; tactics: SemanticCategory[] }[]
 }
 
@@ -91,6 +92,7 @@ export function scoreTranscript(
   model: number | SemanticPrediction = 0,
   includeSpans = false,
   rules = detectRules(transcript, includeSpans),
+  liveFallback = false,
 ): RiskResult {
   const link = rules.find(rule => rule.id === 'link-request')
   const callback = rules.find(rule => rule.id === 'callback-request')
@@ -131,8 +133,15 @@ export function scoreTranscript(
   if (bareLink) score = Math.max(score, CAREFUL_THRESHOLD)
   if (score >= SCAM_LIKELY_THRESHOLD
     && !rules.some(rule => rule.weight >= SCAM_LIKELY_THRESHOLD)
-    && (bareLink || isSelfContainedBankNotice(transcript))) {
+    && (bareLink || liveFallback && isSelfContainedBankNotice(transcript))) {
     score = SCAM_LIKELY_THRESHOLD - 1
+    modelCategories = []
+    modelEscalated = false
+  }
+  const noticeReducedRisk = !liveFallback && score >= CAREFUL_THRESHOLD && !rules.length
+    && isSelfContainedNotice(transcript)
+  if (noticeReducedRisk) {
+    score = CAREFUL_THRESHOLD - 1
     modelCategories = []
     modelEscalated = false
   }
@@ -141,5 +150,6 @@ export function scoreTranscript(
       : 'safe'
 
   return { score, level, rules, ...(modelCategories.length ? { modelCategories } : {}),
-    ...(modelEscalated && { modelEscalated: true as const }) }
+    ...(modelEscalated && { modelEscalated: true as const }),
+    ...(noticeReducedRisk && { noticeReducedRisk: true as const }) }
 }

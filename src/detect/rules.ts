@@ -411,9 +411,14 @@ function claimAuthority(scope: Scope, collect = true): boolean {
 function threaten(scope: Scope, collect = true): boolean {
   const { clause } = scope
   if (has(clause, 'lossReport')) return false
-  const separateThreat = (action: Span, object: Span) =>
-    !spans(clause, 'digitalArrest').some((point) => overlaps(point, action) || overlaps(point, object))
-    && direct(scope, action, object)
+  const separateThreat = (action: Span, object: Span) => {
+    const routineRegistration = spans(clause, 'mandateRegistration').some(registration => overlaps(action, registration))
+      && near(clause, action, 'routineDebit', 9) && near(clause, action, 'account', 7)
+      && !has(clause, 'legalProceeding')
+    return !routineRegistration
+      && !spans(clause, 'digitalArrest').some((point) => overlaps(point, action) || overlaps(point, object))
+      && direct(scope, action, object)
+  }
   return pair(clause, 'legalAction', 'case', 5, (action, object) =>
     near(clause, enclosing(action, object), 'target', 8) && separateThreat(action, object), collect,
   ) || pair(clause, 'legalAction', 'legalProceeding', 5, (action, object) => {
@@ -465,6 +470,13 @@ function controlVideo(scope: Scope): boolean {
 function demandSecrecy(scope: Scope): boolean {
   const { clause } = scope
   if (has(clause, 'surprise') || has(scope.next, 'surprise')) return false
+  // A warning about an issued code can refer back to it after a validity sentence.
+  const { previous, earlier } = scope
+  const followsIssuedCode = previous && (issuedCode(previous)
+    || has(previous, 'noticeValidity') && earlier && issuedCode(earlier))
+  if (clause.written && followsIssuedCode && spans(clause, 'family').every(person =>
+    spans(clause, 'noticeAnyone').some(anyone => overlaps(person, anyone)))
+    && pair(clause, 'noticeDisclosure', 'noticePronoun', 5, (action, code) => negated(clause, action, code), false)) return false
   return cueMatches(clause, 'secrecy', (point) =>
     !near(clause, point, 'credential', 5) && !near(clause, point, 'paymentPin', 5) && !reported(scope, point),
   ) || pair(clause, 'conceal', 'family', 4, (action, family) => instruction(scope, action, family))
@@ -924,6 +936,8 @@ function serviceShutoff(scope: Scope, check: (action: Span, service: Span) => bo
       || threaten(context, false) || linkRequest(context) || requestCredential(context)
   }
   const routineNotice = (action: Span) => {
+    if (spans(clause, 'completedShutoff').some(completed => overlaps(action, completed))
+      && near(clause, action, 'requestedChange', 7) && !near(clause, action, 'futureRestriction', 4)) return true
     if (!near(clause, action, 'planExpiry', 7) && ![clause, previous, next].some(part => has(part, 'maintenance'))) return false
     return !actionableNotice(scope)
       && !(previous && actionableNotice({ clause: previous, next: clause, afterComma: false }))
@@ -1182,6 +1196,41 @@ export function isSelfContainedBankNotice(transcript: string): boolean {
   return !scopes.some(scope => suppliedRoute(scope) || hasCode && asksForNoticeCode(scope)
     || (['callback', 'messageCallback'] as const).some(cue => pair(scope.clause, cue, 'phoneNumber', 10,
       (call, number) => listenerInstruction(scope, call, number))))
+}
+
+const noticeDomain = /(?:[a-z][a-z\d+.-]*:\/\/|www\.)|\b(?:[a-z\d](?:[a-z\d-]*[a-z\d])?\.)+[a-z]{2,}\b/iu
+const noticePhone = /(?:\d[ .()-]*){8,}\d/u
+const noticeReference = /(?:\b(?:ref(?:erence)?|receipt|transaction|booking)\s*(?:no\.?|number|id|#|:)\s*[a-z\d-]*\d|(?:[*x•]{2,}|\bending(?: in)?)\s*\d{2,6}\b)/iu
+
+export function isSelfContainedNotice(transcript: string): boolean {
+  const normalized = normalize(transcript)
+  if (noticeDomain.test(normalized) || noticePhone.test(normalized.replace(/[०-९]/gu, digit =>
+    String(digit.charCodeAt(0) - 0x966)))) return false
+  const scopes = scanScopes(transcript, false)
+  const marked = noticeReference.test(normalized)
+    || scopes.some(({ clause }) => has(clause, 'noticeStatus') || has(clause, 'noticeInfo'))
+    || isSelfContainedBankNotice(transcript)
+  return marked && !scopes.some(scope => {
+    const { clause } = scope
+    const requested = (action: Span, object: Span) => listenerInstruction(scope, action, object)
+      && !spans(clause, 'noticeStatus').some(status => status.start <= action.start && status.end > action.end)
+    return suppliedRoute(scope) || asksForNoticeCode(scope) || requestCredential(scope)
+      || (['credential', 'paymentPin', 'noticeDocument'] as const).some(cue =>
+        (['noticeDisclosure', 'detailsSubmit'] as const).some(action => pair(clause, action, cue, 8, requested)))
+      || (['fee', 'amount', 'account', 'recipientMarker'] as const).some(cue =>
+        (['feePayment', 'transfer', 'servicePayment'] as const).some(action => pair(clause, action, cue, 8, requested)))
+      || pair(clause, 'noticeFeePurpose', 'fee', 4, (purpose, fee) =>
+        requested(purpose, fee) && !spans(clause, 'negation').some(no =>
+          no.end <= fee.start && fee.start - no.end <= 5
+          && spans(clause, 'noticeNegativeList').some(join => no.end <= join.start && join.end === fee.start)))
+      || (['noticeContact', 'noticeInstall', 'screenShare', 'enforcementNotice', 'noticePenalty'] as const).some(cue =>
+        cueMatches(clause, cue, point => requested(point, point)))
+      || (['account', 'restrictedAsset', 'service', 'onlineBanking'] as const).some(asset =>
+        (['writtenRestriction', 'shutoff'] as const).some(cue =>
+          pair(clause, cue, asset, 10, (action, object) => direct(scope, action, object)
+            && near(clause, action, 'futureRestriction', 6))))
+      || pair(clause, 'paymentUltimatum', 'consequential', 7, (condition, outcome) => direct(scope, outcome, condition))
+  })
 }
 
 export function inspectLiveRules(transcript: string, previous = '') {
