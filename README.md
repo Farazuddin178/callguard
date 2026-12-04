@@ -4,7 +4,7 @@ CallGuard helps older adults in India spot scam calls and messages, with Hindi a
 
 ![CallGuard's Hindi hang-up warning and English scam and genuine message checks](docs/evidence/img/callguard-demo.gif)
 
-[Watch the WebM demo (89 seconds)](docs/evidence/video/callguard-demo.webm)
+[Watch the demo on the CallGuard website](https://callguard-six.vercel.app/#demo-video-title) · [Download the WebM demo](docs/evidence/video/callguard-demo.webm)
 
 ## Why it matters
 
@@ -27,6 +27,8 @@ Scammers impersonate officials and pressure people to stay on the phone or trans
 - Call audio stays on the device, and the session clears when listening stops. Only an explicitly enabled cloud second opinion can send redacted text.
 
 ## Built with Codex
+
+**AI assistance:** Codex wrote all of the code, tests, commits and pull requests. Another AI assistant was used to help write prompts for Codex.
 
 | Feature | Where it helped |
 | --- | --- |

@@ -1,8 +1,9 @@
-import { mkdir, mkdtemp, rm, stat, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, mkdtemp, rm, stat, writeFile } from 'node:fs/promises'
 import { setTimeout as wait } from 'node:timers/promises'
 import { chromium, devices, expect } from '@playwright/test'
 import gifenc from 'gifenc'
 import pngjs from 'pngjs'
+import sharp from 'sharp'
 import { preview } from 'vite'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import hi from '../src/i18n/hi.json' with { type: 'json' }
@@ -16,6 +17,7 @@ const width = 480
 const height = Math.round(width * viewport.height / viewport.width)
 const videoFile = 'docs/evidence/video/callguard-demo.webm'
 const gifFile = 'docs/evidence/img/callguard-demo.gif'
+const publicMedia = 'public/media'
 const { GIFEncoder, quantize, applyPalette } = gifenc
 const { PNG } = pngjs
 
@@ -80,6 +82,53 @@ async function playDemo(page, capture) {
   await expect(red).toHaveCount(0)
 }
 
+async function saveMp4(browser, baseURL) {
+  const page = await browser.newPage({ baseURL, acceptDownloads: true })
+  try {
+    await page.route('**/transcode', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.route('**/transcode-source.webm', route => route.fulfill({ contentType: 'video/webm', path: videoFile }))
+    await page.goto('/transcode')
+    const download = page.waitForEvent('download', { timeout: 110_000 })
+    await page.evaluate(async () => {
+      const document = globalThis.document
+      const video = document.createElement('video')
+      video.src = '/transcode-source.webm'
+      video.muted = true
+      await video.play()
+      video.pause()
+      const canvas = document.createElement('canvas')
+      canvas.width = video.videoWidth
+      canvas.height = video.videoHeight
+      const context = canvas.getContext('2d')
+      const draw = () => context.drawImage(video, 0, 0)
+      draw()
+      const chunks = []
+      const frameRate = 24
+      const recorder = new globalThis.MediaRecorder(canvas.captureStream(frameRate), {
+        mimeType: 'video/mp4;codecs=avc1.42001f',
+        videoBitsPerSecond: 900_000,
+      })
+      recorder.ondataavailable = event => chunks.push(event.data)
+      recorder.onstop = () => {
+        const link = document.createElement('a')
+        link.href = globalThis.URL.createObjectURL(new globalThis.Blob(chunks, { type: 'video/mp4' }))
+        link.download = 'callguard-demo.mp4'
+        link.click()
+      }
+      const frames = globalThis.setInterval(draw, 1000 / frameRate)
+      video.onended = () => {
+        globalThis.clearInterval(frames)
+        recorder.stop()
+      }
+      recorder.start()
+      await video.play()
+    })
+    await (await download).saveAs(`${publicMedia}/callguard-demo.mp4`)
+  } finally {
+    await page.close()
+  }
+}
+
 const server = await preview({ mode: 'demo', build: { outDir: '.npm-cache/demo-dist' }, preview: { host: '127.0.0.1', port: 0 } })
 let recordingDir
 try {
@@ -100,7 +149,7 @@ try {
     page.setDefaultTimeout(10_000)
     const gif = GIFEncoder()
     const start = performance.now()
-    let frame
+    let frame, poster
     function writeFrame(until) {
       if (!frame) return
       const { data, width, height } = PNG.sync.read(frame.png)
@@ -110,6 +159,7 @@ try {
 
     await playDemo(page, async (seconds = 0) => {
       const png = await page.screenshot()
+      poster ??= png
       const at = performance.now()
       writeFrame(at)
       frame = { png, at }
@@ -130,7 +180,11 @@ try {
     await mkdir('docs/evidence/video', { recursive: true })
     await video.saveAs(videoFile)
     await writeFile(gifFile, gifBytes)
+    await mkdir(publicMedia, { recursive: true })
+    await copyFile(videoFile, `${publicMedia}/callguard-demo.webm`)
+    await sharp(poster).resize(360).webp({ quality: 84 }).toFile(`${publicMedia}/callguard-demo-poster.webp`)
     console.log(`Captured ${duration.toFixed(1)} s, WebM ${videoBytes} bytes, GIF ${gifBytes.length} bytes at ${width} px wide.`)
+    await saveMp4(browser, baseURL)
   } finally {
     await browser.close()
   }

@@ -14,6 +14,8 @@ test('the generated shell precache stays under 2 MB and excludes speech assets',
     expect(files.some(file => file.startsWith(`assets/${chunk}-`) && file.endsWith('.js'))).toBe(true)
   }
   expect(files.filter(file => /\.wasm$|whisper\.worker|semantic\.worker|capture\.worklet|ort-wasm|^scam-model\//.test(file))).toEqual([])
+  expect(files).toContain('media/callguard-demo-poster.webp')
+  expect(files.filter(file => /\.(webm|mp4)$/.test(file))).toEqual([])
   const assets = readdirSync(new URL('assets/', dist))
   for (const extension of ['wasm', 'mjs']) {
     expect(assets.some(file => file.startsWith('ort-wasm-simd-threaded.jsep-') && file.endsWith(`.${extension}`))).toBe(true)
@@ -49,8 +51,10 @@ test('the isolated app loads both local fonts and decodes a bundled clip', async
   await page.goto('/')
   const assets = await page.evaluate(async () => {
     const fonts = await Promise.all([
-      document.fonts.load('400 20px "Anek Latin"', 'Hello'),
-      document.fonts.load('400 20px "Anek Devanagari"', 'नमस्ते'),
+      document.fonts.load('700 20px "Anek Latin"', 'Hello'),
+      document.fonts.load('700 20px "Anek Devanagari"', 'नमस्ते'),
+      document.fonts.load('400 20px "Mukta"', 'Hello'),
+      document.fonts.load('400 20px "Mukta"', 'नमस्ते'),
     ])
     const manifest = await fetch('/samples/manifest.json', { credentials: 'omit' })
     await manifest.body?.cancel()
@@ -58,7 +62,7 @@ test('the isolated app loads both local fonts and decodes a bundled clip', async
     const audio = await new OfflineAudioContext(1, 1, 16_000).decodeAudioData(await sample.arrayBuffer())
     return { fonts: fonts.map(faces => faces.some(face => face.status === 'loaded')), manifest: manifest.ok, duration: audio.duration }
   })
-  expect(assets.fonts).toEqual([true, true])
+  expect(assets.fonts).toEqual([true, true, true, true])
   expect(assets.manifest).toBe(true)
   expect(assets.duration).toBeGreaterThan(4)
 })

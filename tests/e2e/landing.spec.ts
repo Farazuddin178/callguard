@@ -180,51 +180,70 @@ test('the handset tilts under the pointer, resets off-screen and unmounts when g
   await expect(page.getByRole('heading', { name: en.ui.hangUp })).toBeVisible()
 })
 
-test('scrolling changes the pinned phone to the current step', async ({ page }, info) => {
-  test.skip(info.project.name === 'mobile-chromium', 'Small screens show all steps in a vertical story')
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
+test('the story fits four desktop columns, two tablet columns and one mobile column', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile-chromium', 'Exercises each breakpoint in one browser')
   await page.goto('/')
-  const story = page.locator('.story-layout')
-  await expect(story).toHaveAttribute('data-pinned', 'true')
-  await expect(story.locator('.story-stage')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
-  const handset = (await story.locator('.story-scene .handset').boundingBox())!
-  expect(handset.height).toBeGreaterThanOrEqual(440)
-  expect(handset.width).toBeGreaterThanOrEqual(340)
-  const scenes = [en.ui.practice.unknown, en.ui.practice.onSpeaker, en.ui.listening, en.ui.hangUp]
-  for (const [index, text] of scenes.entries()) {
-    await story.locator('.story-steps li').nth(index).evaluate(node => node.scrollIntoView({ block: 'center' }))
-    await expect(story.locator('.story-stage')).toContainText(text)
+  const story = page.getByRole('region', { name: en.ui.landing.works })
+  const list = story.getByRole('list')
+  await expect(list.getByRole('listitem')).toHaveCount(4)
+  await expect(list.locator('.handset')).toHaveCount(4)
+  for (const [width, columns] of [[1440, 4], [820, 2], [412, 1]] as const) {
+    await page.setViewportSize({ width, height: 900 })
+    await expect.poll(() => list.evaluate(node => getComputedStyle(node).gridTemplateColumns.split(' ').length)).toBe(columns)
+    if (columns === 4) expect((await story.boundingBox())!.height).toBeLessThan(900)
   }
 })
 
-test('reduced motion leaves the hero and story illustrations static', async ({ page }, info) => {
+test('reduced motion leaves the hero and story illustrations static', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
   await expect(page.getByRole('heading', { name: en.ui.landing.headline })).toBeVisible()
   await expect(page.locator('.phone-object')).toHaveCSS('transform', 'none')
   await expect(page.locator('.hero-field canvas')).toHaveCount(0)
-  if (info.project.name === 'mobile-chromium') {
-    await expect(page.locator('.story-layout .handset')).toHaveCount(1)
-    await expect(page.locator('.story-stage .story-scene')).toHaveCSS('animation-name', 'none')
-  } else {
-    await expect(page.locator('.story-stage')).toHaveCount(0)
-    await expect(page.locator('.story-steps .handset')).toHaveCount(4)
-  }
+  await expect(page.locator('.story-steps .handset')).toHaveCount(4)
 })
 
-test('the Hindi mobile story reuses one readable handset for each step', async ({ page }, info) => {
+test('the Hindi mobile story shows all four steps in reading order', async ({ page }, info) => {
   test.skip(info.project.name !== 'mobile-chromium', 'Uses the touch viewport')
   await page.goto('/')
   await page.getByRole('combobox', { name: en.ui.language }).selectOption('hi')
   const { ui } = hi
   const story = page.getByRole('region', { name: ui.landing.works })
-  const next = story.getByRole('button', { name: ui.guide.next })
-  for (const [index, step] of ui.landing.steps.entries()) {
-    await expect(story.getByRole('heading', { name: step })).toBeVisible()
-    await expect(story.locator('.handset')).toHaveCount(1)
-    await expectReadableText(story, 16)
-    if (index < ui.landing.steps.length - 1) await next.click()
+  await expect(story.getByRole('heading', { level: 3 })).toHaveText(ui.landing.steps)
+  await expect(story.locator('.handset')).toHaveCount(4)
+  await expectReadableText(story, 20)
+})
+
+test('the demo has a Hindi walkthrough and fetches video only on playback', async ({ page }) => {
+  const mediaRequests: string[] = []
+  page.on('request', request => {
+    if (/\/media\/callguard-demo\.(webm|mp4)$/.test(request.url())) mediaRequests.push(request.url())
+  })
+  await page.goto('/')
+  await page.getByRole('combobox', { name: en.ui.language }).selectOption('hi')
+  const demo = page.getByRole('region', { name: hi.ui.demoVideo.title })
+  const video = demo.locator('video')
+  await expect(video).toHaveAttribute('preload', 'none')
+  await expect(video).toHaveJSProperty('controls', true)
+  await expect(video).toHaveAccessibleDescription(hi.ui.demoVideo.description)
+  await expect(demo.getByRole('listitem')).toHaveText(hi.ui.demoVideo.highlights)
+  const frame = (await demo.locator('.demo-video-frame').boundingBox())!
+  if (page.viewportSize()!.width > 1000) {
+    expect(frame.height).toBeGreaterThanOrEqual(560)
+    expect(frame.height).toBeLessThanOrEqual(640)
+  } else {
+    const copy = (await demo.locator('.demo-video-copy').boundingBox())!
+    expect(frame.width).toBeCloseTo(copy.width, 0)
   }
+  await expect(video).toHaveAttribute('poster', '/media/callguard-demo-poster.webp')
+  await demo.getByText(hi.ui.demoVideo.transcript, { exact: true }).click()
+  await expect(demo.getByText(hi.ui.demoVideo.steps[0]!)).toBeVisible()
+  expect(mediaRequests).toEqual([])
+
+  await video.evaluate((element: HTMLVideoElement) => element.play())
+  await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.currentTime)).toBeGreaterThan(0)
+  await video.evaluate((element: HTMLVideoElement) => element.pause())
+  expect(mediaRequests.length).toBeGreaterThan(0)
 })
 
 for (const target of ['landing', 'voice clip', 'red alert']) {
@@ -245,7 +264,7 @@ for (const target of ['landing', 'voice clip', 'red alert']) {
         await expect(page.locator('.clip-sample')).toHaveCount(4)
       }
       if (target !== 'red alert') {
-        await expect(page.locator('.app-shell')).toHaveCSS('background-color', scheme === 'light' ? 'rgb(243, 244, 241)' : 'rgb(25, 28, 30)')
+        await expect(page.locator('.app-shell')).toHaveCSS('background-color', 'rgb(255, 253, 247)')
       }
       const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
       if (target === 'red alert') tags.push('wcag2aaa')

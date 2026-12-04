@@ -29,7 +29,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Stage 5 fonts and icons
+## Website fonts and icons
+
+- Mukta from Ek Type, self-hosted with Fontsource's Latin and Devanagari subsets. SIL Open Font License 1.1. [Mukta font project](https://github.com/EkType/Mukta)
 
 - Anek Latin and Anek Devanagari from Ek Type, self-hosted in CallGuard with Fontsource's Latin and Devanagari subsets. SIL Open Font License 1.1. [Anek font project](https://github.com/EkType/Anek)
 - Phosphor Icons for the interface and guide illustrations, with the regular weight throughout. MIT. [Phosphor React](https://github.com/phosphor-icons/react)
