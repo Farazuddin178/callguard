@@ -95,6 +95,22 @@
       "Hello, this is the police.",
       "You are under digital arrest until the inquiry is complete. Keep your camera on and don't tell your family about this call."
     ],
+    "demoVideo": {
+      "title": "See it in 90 seconds",
+      "description": "A silent walkthrough of the Hindi call warning and the English message checker.",
+      "highlights": [
+        "Start guarding a call on speaker.",
+        "See the Hindi warning and the 1930 button.",
+        "Check a scam message and a genuine bank notice."
+      ],
+      "transcript": "Read the walkthrough",
+      "steps": [
+        "Switch to Hindi on the home screen. Tap Guard a real call, put the call on speaker, then tap Guard this call to start listening.",
+        "The example caller claims to be police and threatens digital arrest. CallGuard shows a red Hang up now warning, explains the threat, and offers a button to call 1930.",
+        "Switch to English and paste a message demanding a parcel delivery fee. CallGuard marks it Scam likely and highlights the demand.",
+        "Paste a monthly bank statement notice that asks for no action. CallGuard shows No warning signs."
+      ]
+    },
     "landing": {
       "headline": "Could this be a scam call?",
       "works": "How it works",

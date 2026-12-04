@@ -1,4 +1,4 @@
-import { CaretDown, LockKey, Phone, ShieldCheck } from '@phosphor-icons/react'
+import { CaretDown, CheckCircle, LockKey, Phone, ShieldCheck } from '@phosphor-icons/react'
 import type { Copy } from '../i18n'
 import { Button } from './ui/button'
 
@@ -11,14 +11,16 @@ export function LandingDetails({ copy, openPrivacy }: { copy: Copy; openPrivacy:
   return <>
     <section className="privacy-editorial" id="privacy" aria-labelledby="privacy-title">
       <h2 id="privacy-title" data-read>{copy.landing.privacyTitle}</h2>
-      <ul role="list">{copy.landing.promises.map(promise => <li key={promise} data-read>{promise}</li>)}</ul>
+      <ul role="list">{copy.landing.promises.map(promise => <li key={promise}>
+        <CheckCircle weight="fill" aria-hidden="true" /><span data-read>{promise}</span>
+      </li>)}</ul>
       <Button variant="ghost" onClick={openPrivacy}><LockKey aria-hidden="true" />{copy.privacy}</Button>
     </section>
 
     <section className="help-band" aria-labelledby="danger-title">
       <div className="page-width">
         <div><h2 id="danger-title" data-read>{copy.landing.danger}</h2><p data-read>{copy.landing.national}</p></div>
-        <Button asChild className="help-call"><a href="tel:1930"><Phone aria-hidden="true" />{copy.helpline}</a></Button>
+        <Button asChild variant="outline" className="help-call"><a href="tel:1930"><Phone aria-hidden="true" />{copy.helpline}</a></Button>
         <div><p data-read>{copy.landing.report}</p><a className="large-link" href="https://cybercrime.gov.in">cybercrime.gov.in</a></div>
       </div>
     </section>

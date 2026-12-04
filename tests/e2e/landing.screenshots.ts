@@ -1,3 +1,4 @@
+import { writeFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import en from '../../src/i18n/en.json' with { type: 'json' }
 import hi from '../../src/i18n/hi.json' with { type: 'json' }
@@ -117,3 +118,17 @@ test('capture the speaker and warning pictures in the guide', async ({ page }, i
     if (index < 6) await next.click()
   }
 })
+
+for (const [lang, suffix] of [['en', ''], ['hi', '-hi']] as const) {
+  test(`capture the Stage 21 ${lang} owner views`, async ({ page }, info) => {
+    const desktop = info.project.name === 'chromium-1440'
+    test.skip(desktop ? lang !== 'en' : info.project.name !== 'mobile-chromium', 'Desktop English and both Pixel 7 views')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    if (!desktop) await page.setViewportSize({ width: 412, height: 839 })
+    await openLanding(page, lang)
+    await prepareHeroCapture(page)
+    const name = desktop ? 'desktop' : `mobile${suffix}`
+    const png = await page.screenshot({ fullPage: desktop, animations: 'disabled' })
+    await writeFile(`docs/evidence/img/stage-21-${name}.png`, png)
+  })
+}

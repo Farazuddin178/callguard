@@ -79,7 +79,7 @@ export function LandingHero({ copy, language, start, notice, hasError, practiceR
     demo.current?.scrollIntoView({ block: 'nearest' })
   }
 
-  return <section className="landing-hero page-width">
+  return <section className="landing-hero page-width" aria-labelledby="screen-title">
     <div className="hero-content">
       <h1 id="screen-title" tabIndex={-1} data-read>{headline.map((word, index) =>
         <Fragment key={index}><span className="hero-word">{word}</span>{index < headline.length - 1 ? ' ' : ''}</Fragment>)}</h1>

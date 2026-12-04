@@ -90,9 +90,31 @@ export function Home({ copy, settings, update, start, mockSpeech, practiceRoute,
       <HomeTopBar key={settings.language} copy={copy} settings={settings} update={update} page={page} openSettings={() => setPanel('settings')} />
       <main ref={page} className="landing-main">
         {muted && <div className="page-width"><AndroidCallOptions copy={copy} muted /></div>}
-        <LandingHero key={settings.language} copy={copy} language={settings.language} start={() => setPanel('guard')}
-          practiceRoute={practiceRoute} notice={notice} hasError={hasError} />
+        <div className="hero-band">
+          <LandingHero key={settings.language} copy={copy} language={settings.language} start={() => setPanel('guard')}
+            practiceRoute={practiceRoute} notice={notice} hasError={hasError} />
+        </div>
         <div className="landing-content page-width">
+          <section className="demo-video" aria-labelledby="demo-video-title">
+            <div className="demo-video-copy">
+              <h2 id="demo-video-title" data-read>{copy.demoVideo.title}</h2>
+              <p id="demo-video-description" data-read>{copy.demoVideo.description}</p>
+              <ul className="demo-video-highlights" role="list">
+                {copy.demoVideo.highlights.map(item => <li key={item} data-read>{item}</li>)}
+              </ul>
+              <details>
+                <summary>{copy.demoVideo.transcript}</summary>
+                <ol>{copy.demoVideo.steps.map(step => <li key={step}>{step}</li>)}</ol>
+              </details>
+            </div>
+            <div className="demo-video-frame">
+              <video controls muted playsInline preload="none" aria-labelledby="demo-video-title"
+                aria-describedby="demo-video-description" poster="/media/callguard-demo-poster.webp">
+                <source src="/media/callguard-demo.webm" type="video/webm" />
+                <source src="/media/callguard-demo.mp4" type="video/mp4" />
+              </video>
+            </div>
+          </section>
           {android && !muted && <section aria-labelledby="android-call-title">
             <h2 id="android-call-title">{copy.androidWeb.title}</h2>
             <AndroidCallOptions copy={copy} />
