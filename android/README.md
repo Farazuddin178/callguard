@@ -84,6 +84,13 @@ try {
 
 The summary writes `.stage13-work/phone-latency.json` with the number of inference windows and p50 and p95 milliseconds for each model. Each sample times the bridge and model inference for one window after model load. After the selected bundle passes the gates, serve its static files and verify the setup download on a fresh install using the same pinned manifest. `CALLGUARD_SCAM_MODEL_BASE` can override the download base for a build. It defaults to `https://callguard-six.vercel.app/scam-model/`. Use `training/stage13-release-manifest.json` as the small reviewed pin for builds without a generated `public/scam-model/manifest.json`.
 
+## Device notes
+
+- **OnePlus CPH2707 (Android 16).** On a cellular speakerphone call with Hindi selected, Android on-device speech kept the guard Safe through about 50 s of ordinary conversation. The scripted digital-arrest segment reached Careful at 55 s after the Guard tap and red 3.1 s later. The measured time from audio chunk to alert was 411 ms.
+- **OPPO CPH2357 (ColorOS, Android 14).** Setup and the built-in speaker test worked, with red in 7.4 s. During a cellular call with speaker routing active and call volume at maximum, `VOICE_RECOGNITION` peaked at about 1,950 of 32,767 and recognized almost no words. Guard stopped after 60 s of silence in both attempts. ColorOS in-call processing appears to filter the far-end voice from the microphone. Testing other audio sources would require a privacy review.
+
+[Real speakerphone call evidence](../docs/evidence/README.md#real-speakerphone-call-check)
+
 ## Verify on the OnePlus
 
 Use a test call with a consenting caller and synthetic phrases. Keep any screenshot free of call identifiers.

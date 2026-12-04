@@ -44,7 +44,8 @@ Scammers impersonate officials and pressure people to stay on the phone or trans
 - Noisy speech windows · 42/45 scams rated Careful or higher · 0/45 genuine red alerts (on-device AI)
 - Reviewer messages · 50/50 scam warnings · 0/10 genuine red alerts (on-device AI)
 - Redmi speaker replay · 8/8 scam warnings · 44 s median · 3/6 genuine red alerts
-- OPPO CPH2357 speaker test · Hindi Scam likely in 7.4 s · score 86 · Android on-device speech. [Test conditions](docs/evidence/README.md#stage-20-judge-demo-and-codex-plugin)
+- OnePlus CPH2707 real speakerphone call · Safe during about 50 s of ordinary conversation · Careful at 55 s · red 3.1 s later · 411 ms from audio chunk to alert. [Test conditions](docs/evidence/README.md#real-speakerphone-call-check)
+- OPPO CPH2357 built-in speaker test · Hindi Scam likely in 7.4 s · score 86 · Android on-device speech. [Test conditions](docs/evidence/README.md#stage-20-judge-demo-and-codex-plugin)
 - Sealed call test · 44/54 scam warnings (target ≥49/54) · 11/54 genuine red alerts (target ≤5/54)
 
 [Full results and test conditions](docs/evidence/README.md#stage-19-website-message-checks)
@@ -54,6 +55,8 @@ Scammers impersonate officials and pressure people to stay on the phone or trans
 Android silences Chrome’s microphone during a cellular call on the same device. The Kotlin app uses an explicitly enabled accessibility service and `VOICE_RECOGNITION` microphone input to hear the speakerphone on supported devices. On Android 13 or later, CallGuard can feed that audio to the phone’s on-device speech service when the selected model is installed. Recognition stays on the phone. Download models in setup and keep Vosk models as an offline backup. During a call, turn on the speaker and tap **Guard this call**. The listening pill names the engine and active languages and previews a few words until capture stops. [Build, install and verify on a phone](android/README.md) · [Android privacy](PRIVACY.md#android) · [Reviewer device evidence](docs/evidence/README.md#stage-8-native-android)
 
 The debug APK can play local public recordings through the phone speaker and measure the microphone-to-warning path. The reviewer script collects timing, risk scores and recognition counts in a local CSV. [Acoustic evaluation instructions](android/README.md#acoustic-evaluation-with-public-recordings)
+
+On the OPPO CPH2357 (ColorOS, Android 14), Guard stopped twice after 60 s of silence on cellular speakerphone calls. In-call audio processing appears to filter the far-end voice from `VOICE_RECOGNITION` even at maximum call volume. Testing other audio sources would require a privacy review. [Device measurements](docs/evidence/README.md#real-speakerphone-call-check)
 
 ### First run on a new phone
 
