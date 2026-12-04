@@ -48,7 +48,7 @@ Scammers impersonate officials and pressure people to stay on the phone or trans
 - Redmi speaker replay · 8/8 scam warnings · 44 s median · 3/6 genuine red alerts
 - OnePlus CPH2707 real speakerphone call · Safe during about 50 s of ordinary conversation · Careful at 55 s · red 3.1 s later · 411 ms from audio chunk to alert. [Test conditions](docs/evidence/README.md#real-speakerphone-call-check)
 - OPPO CPH2357 built-in speaker test · Hindi Scam likely in 7.4 s · score 86 · Android on-device speech. [Test conditions](docs/evidence/README.md#stage-20-judge-demo-and-codex-plugin)
-- Sealed call test · 44/54 scam warnings (target ≥49/54) · 11/54 genuine red alerts (target ≤5/54)
+- Sealed call test · 8/9 scam warnings (target ≥9/9) · 5/6 genuine red alerts (target ≤0/6)
 
 [Full results and test conditions](docs/evidence/README.md#stage-19-website-message-checks)
 
