@@ -1286,3 +1286,16 @@ codex plugin list --marketplace callguard-dev
 ```
 
 Codex CLI 0.172.0 identified `.agents/plugins/marketplace.json` and showed `callguard@callguard-dev` version `1.0.0` as `installed, enabled`. The install cache contained all four `SKILL.md` files.
+
+## Real speakerphone call check
+
+2026-12-05 · Merged-main `2bfe01e` debug APK · 51,041,472 bytes.
+
+| Device | Test conditions | Result |
+| --- | --- | --- |
+| OnePlus CPH2707, Android 16 | Hindi selected. Cellular call answered on speakerphone. Guard tapped. Android on-device Hindi speech. | Safe for about 50 s of ordinary family conversation with 12 final segments heard. The synthetic digital-arrest script reached Careful (50, `legal-threat`) at 55 s after the Guard tap, then Scam likely (75, `digital-arrest`) with a full-screen red warning 3.1 s later. Audio chunk to alert took 411 ms. The first 60 s contained 161 partials and 12 final segments. |
+| OPPO CPH2357, ColorOS, Android 14 | Setup and built-in speaker test passed. In the cellular test, speaker routing was active and call volume was at maximum as the caller read the script. | Built-in speaker test reached red in 7.4 s. In-call `VOICE_RECOGNITION` peaked at about 1,950 of 32,767 and recognized almost no words. Guard stopped after 60 s of silence in both attempts. In-call audio processing appears to filter the far-end voice. Testing other sources would require a privacy review. |
+
+- **Release check.** Android CI passed on `2bfe01e`. Stage 19 refit the TF-IDF model used by the Android live-call fallback. Its caption comparison uses previously evaluated sets. A fresh sealed result is required before tagging. The earlier sealed result of 44/54 scam reds and 11/54 genuine reds missed both targets (at least 90% and at most 10%, respectively). [Stage 19 evidence](#stage-19-website-message-checks) · [Sealed evaluation requirements](../../AGENTS.md#testing-required)
+- **Device coverage.** These cellular checks cover Hindi platform recognition, warning timing and the OPPO capture limit. The current APK still needs real-call verification of Vosk fallback and mixed-language recognition. [Android checklist](../../android/README.md#verify-on-the-oneplus)
+- **Codex and evidence.** GPT-6 used Git, GitHub CLI, `AGENTS.md` and `callguard-release`. 0 new screenshots.

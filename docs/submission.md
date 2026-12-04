@@ -13,7 +13,7 @@ Submit one entry to the GeeksforGeeks × OpenAI Build with Codex challenge by **
 | Public GitHub repository | [Farazuddin178/callguard](https://github.com/Farazuddin178/callguard) |
 | Codex evidence pack | [Owner's read-only Google Drive link to the reviewed ZIP]. See [generation and sharing instructions](evidence/README.md#generate-the-codex-session-pack). |
 | Live URL | [CallGuard on Vercel](https://callguard-six.vercel.app) |
-| Android APK | `android-v0.1.0` is pending the owner's real speakerphone cellular call and release. [Android APK releases](https://github.com/Farazuddin178/callguard/releases?q=android-v) |
+| Android APK | The real speakerphone check is recorded. Publishing `android-v0.1.0` requires a fresh sealed evaluation of the Stage 19 live-call fallback. [Device and release evidence](evidence/README.md#real-speakerphone-call-check) |
 | Demo video | Hindi digital-arrest warning and English message checks. [Watch the 89-second WebM](evidence/video/callguard-demo.webm) · [Recording command and evidence](evidence/README.md#stage-20-judge-demo-and-codex-plugin) |
 | Codex plugin | `callguard@callguard-dev` includes four CallGuard workflows. [Install and verification](evidence/README.md#install-the-callguard-codex-plugin) |
 
@@ -24,13 +24,13 @@ Submit one entry to the GeeksforGeeks × OpenAI Build with Codex challenge by **
 | Requirements and research | The problem, audience, advisory research, misuse risks and device constraints. [Understand](understand.md), [project requirements](../AGENTS.md) |
 | Design and architecture | Elderly-friendly interaction design and the web and Android speech and scoring paths. [Design notes](design.md), [architecture diagram](architecture.md) |
 | Plan | Delivery stages, acceptance criteria and verification assignments. [Plan](plan.md) |
-| Development | Nine merged pull requests on the owner's repository. See the list below. |
+| Development | Pull requests through #26 cover the work on the owner's repository. See the list below. |
 | Testing | Multilingual rule hits and near misses, Python/browser parity, and a Playwright smoke test that drives a mock live call to the red alert. The Android JVM suite covers capture state, recognition fallback and scoring integration. Stage 8 recorded 30 direct JVM tests passing and 184 web/Android scorer parity cases. [Rule tests](../tests/rules.test.ts), [classifier tests](../tests/model.test.ts), [Playwright guard smoke](../tests/e2e/guard.spec.ts), [Android JVM tests](../android/app/src/test/java/org/callguard/android), [scorer parity](../tests/android-detect.test.ts) |
 | Detector evaluation | The combined scorer must reach at least 90% recall and at most 10% false positives on every held-out set at the red alert threshold of 70. The Stage 12b evaluation keeps English, Devanagari Hindi and romanised Hindi across the primary, paraphrase, Stage 10 and Stage 12 sets. These results measure synthetic text. [Evaluation gates and per-category reporting](../tests/eval.test.ts), [recorded results](evidence/README.md#stage-12b-telugu-dropped) |
-| Device testing | OnePlus verified native microphone capture on a cellular speakerphone call. Redmi covered clean install and speaker replay. OPPO CPH2357 (ColorOS, Android 14, API 34) covered clean install and reached a Hindi red warning in 7.4 s in the built-in speaker test. The release still awaits the owner’s final cellular speakerphone checks. [OnePlus](evidence/README.md#stage-8-native-android) · [Redmi](evidence/README.md#stage-18-android-first-run-readiness) · [OPPO](evidence/README.md#stage-20-judge-demo-and-codex-plugin) · [Android checklist](../android/README.md#verify-on-the-oneplus) |
+| Device testing | The OnePlus stayed Safe during ordinary conversation and reached red during a synthetic digital-arrest script on a cellular call. The OPPO reached red in the built-in speaker test and timed out on two cellular calls. The Redmi covered clean install and speaker replay. [Real call checks](evidence/README.md#real-speakerphone-call-check) · [Redmi](evidence/README.md#stage-18-android-first-run-readiness) |
 | Review | The owner requested `@codex review` on PR #4. `codex review --uncommitted` reported the Stage 8 findings and the evidence records their fixes. [PR #4 request](https://github.com/Farazuddin178/callguard/pull/4#issuecomment-7227946509), [Stage 8 review](evidence/README.md#codex-review-of-stage-8), [detector review rounds](evidence/README.md#review) |
 | Docs | The project overview, setup, known limitations, privacy rules, reviewer demo and stage records. [README](../README.md), [privacy notice](../PRIVACY.md), [demo script](evidence/demo-script.md), [evidence index](evidence/README.md) |
-| Ship | Vercel serves the PWA. The recorded production smoke checked privacy headers and exercised the English demo through the red alert. The APK release awaits device verification. [Live site](https://callguard-six.vercel.app), [web shipping evidence](evidence/README.md#ship), [Android APK steps](../android/README.md#release-apks) |
+| Ship | Vercel serves the PWA. The recorded production smoke checked privacy headers and exercised the English demo through the red alert. The tagged APK requires a fresh sealed evaluation of the Stage 19 live-call fallback. [Live site](https://callguard-six.vercel.app), [web shipping evidence](evidence/README.md#ship), [Android APK steps](../android/README.md#release-apks) |
 | Automate | CI checks web and Android changes, PRs receive the detector evaluation table, the nightly workflow checks the live site, and the `android-v*` workflow builds and attaches the APK. [CI](../.github/workflows/ci.yml), [PR evaluation comment](../.github/workflows/eval-comment.yml), [nightly live check](../.github/workflows/nightly.yml), [Android release](../.github/workflows/android-release.yml) |
 
 ### Merged pull requests
@@ -58,6 +58,8 @@ Submit one entry to the GeeksforGeeks × OpenAI Build with Codex challenge by **
 21. [PR #22](https://github.com/Farazuddin178/callguard/pull/22) fixed the nightly dependency audit.
 22. [PR #23](https://github.com/Farazuddin178/callguard/pull/23) recorded the Redmi clean install and replay results.
 23. [PR #24](https://github.com/Farazuddin178/callguard/pull/24) expanded scam SMS detection and reduced red alerts on genuine bank notices.
+24. [PR #25](https://github.com/Farazuddin178/callguard/pull/25) updated the README for judges and added the demo and Codex plugin.
+25. [PR #26](https://github.com/Farazuddin178/callguard/pull/26) recorded the OnePlus real-call warning and the OPPO capture limit.
 
 ## Codex capabilities
 
@@ -81,10 +83,10 @@ Submit one entry to the GeeksforGeeks × OpenAI Build with Codex challenge by **
 | 2. One-picture architecture | One diagram covers both platforms and their on-device privacy boundaries. [Architecture](architecture.md) |
 | 3. Characterization tests before fixes | The initial detector corpus was committed before the rule engine. The second review added paraphrases in `4486816` before the relayed-warning fix in `647c098`. The final Stage 7 review also preserves the original scores alongside the results after fixes. [Initial corpus commit](https://github.com/Farazuddin178/callguard/commit/fdabd48), [second review PR](https://github.com/Farazuddin178/callguard/pull/1), [Stage 7 before and after](evidence/README.md#stage-7-final-review) |
 | 4. Smallest fix and `/review` | One focused fix scoped the three-second exact-zero microphone cutoff to Android after `codex review --uncommitted` identified the behavior on other browsers. A regression test verifies that the worklet keeps running on other platforms. Interactive `/review` is planned. [Review and fix](evidence/README.md#codex-review-of-stage-8), [regression tests](../tests/silent-mic.test.ts) |
-| 5. PR on the owner's repository | The project merged 23 PRs through #24, including the native Android app and the latest message checker update. [Merged PRs](#merged-pull-requests) |
+| 5. PR on the owner's repository | The PR list runs through #26 and includes the native Android app, message checker, judge demo and real-call verification. [Merged PRs](#merged-pull-requests) |
 
 ## Innovativeness
 
 CallGuard helps elderly users recognize scam tactics while a call is underway. Large controls and spoken warnings support Hindi and English. The detector also recognizes romanised Hindi and Hinglish. After the initial model downloads, speech recognition and scoring run offline. Audio and transcripts stay in memory on the device. The rules and lightweight classifier share one scorer across web and Android, and each red warning names the rule that triggered it. [Privacy](../PRIVACY.md), [rules](../src/detect/rules.ts), [scorer](../src/detect/score.ts)
 
-On the tested OnePlus, Chrome received zero samples during a real cellular call. The native accessibility-service path picked up the remote speaker's voice through the speakerphone when the owner stayed quiet. The owner’s final recognition and warning-latency checks are pending. [Real-call capture evidence](evidence/README.md#stage-8-native-android)
+On the tested OnePlus, Chrome received zero samples during a real cellular call. The native accessibility-service path picked up the remote speaker's voice through the speakerphone when the owner stayed quiet. In the final Hindi check, the full-screen warning appeared 3.1 s after Careful and 411 ms after the measured audio chunk. [Real speakerphone call check](evidence/README.md#real-speakerphone-call-check)
